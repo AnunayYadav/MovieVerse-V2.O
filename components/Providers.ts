@@ -151,12 +151,12 @@ export const PROVIDERS: Provider[] = [
     getMovieUrl: (tmdbId, color, progress) => {
       const hexColor = color ? `%23${color.replace('#', '')}` : '%23EF4444';
       const startAt = progress && progress > 0 ? `&t=${Math.floor(progress)}&continueprompt=false` : '';
-      return `https://cinesrc.st/embed/movie/${tmdbId}?autoplay=true&controls=false&color=${hexColor}&back=close${startAt}`;
+      return `https://cinesrc.st/embed/movie/${tmdbId}?autoplay=true&controls=true&color=${hexColor}&back=close${startAt}`;
     },
     getTvUrl: (tmdbId, season, episode, color, progress) => {
       const hexColor = color ? `%23${color.replace('#', '')}` : '%23EF4444';
       const startAt = progress && progress > 0 ? `&t=${Math.floor(progress)}&continueprompt=false` : '';
-      return `https://cinesrc.st/embed/tv/${tmdbId}?s=${season}&e=${episode}&autoplay=true&controls=false&color=${hexColor}&back=close${startAt}`;
+      return `https://cinesrc.st/embed/tv/${tmdbId}?s=${season}&e=${episode}&autoplay=true&controls=true&color=${hexColor}&back=close${startAt}`;
     },
     supportsPostMessage: true
   },
