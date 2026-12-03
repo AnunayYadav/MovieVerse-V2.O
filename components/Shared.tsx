@@ -601,16 +601,6 @@ export const MovieCard = React.memo(React.forwardRef<HTMLDivElement, MovieCardPr
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-x-4 group-hover:translate-x-0 z-30">
-          <button
-            onClick={(e) => { e.stopPropagation(); onToggleWatched(movie); }}
-            className={`p-2 rounded-full backdrop-blur-md shadow-lg transition-all hover:scale-110 active:scale-95 ${isWatched ? 'text-green-400 bg-black/60' : 'text-white/80 bg-black/40 hover:bg-white hover:text-black'}`}
-            title={isWatched ? "Mark Unwatched" : "Mark Watched"}
-          >
-            {isWatched ? <Check size={16} strokeWidth={3} /> : <Eye size={16} />}
-          </button>
-        </div>
       </div>
     );
   }
@@ -647,17 +637,6 @@ export const MovieCard = React.memo(React.forwardRef<HTMLDivElement, MovieCardPr
             />
           </div>
         )}
-
-        {/* Action Buttons */}
-        <div className="absolute top-2 right-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0 z-30">
-          <button
-            onClick={(e) => { e.stopPropagation(); onToggleWatched(movie); }}
-            className={`p-2 rounded-full backdrop-blur-md shadow-lg transition-all hover:scale-110 active:scale-95 ${isWatched ? 'text-green-400 bg-black/60' : 'text-white/80 bg-black/40 hover:bg-white hover:text-black'}`}
-            title={isWatched ? "Mark Unwatched" : "Mark Watched"}
-          >
-            {isWatched ? <Check size={14} strokeWidth={3} /> : <Eye size={14} />}
-          </button>
-        </div>
       </div>
 
         {/* Details below poster */}

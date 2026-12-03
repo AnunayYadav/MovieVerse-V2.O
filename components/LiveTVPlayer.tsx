@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle,X, Loader2, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Radio, ArrowLeft, RefreshCw, SkipBack, SkipForward, Calendar, Clock, List, ExternalLink, Tv, Cast } from 'lucide-react';
 import { LiveChannel } from '../types';
 import { getCurrentProgram, generateEPG } from '../utils/epgGenerator';
@@ -488,7 +489,7 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
         };
     }, []);
 
-    return (
+    return createPortal(
         <div 
             ref={containerRef}
             className={`fixed bg-black z-[100] flex flex-col group select-none overflow-hidden transition-all duration-300 ease-out ${
@@ -959,6 +960,7 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                     })}
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };

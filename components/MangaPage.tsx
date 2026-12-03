@@ -5959,7 +5959,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
 
       {/* 1. Spotlight Hero Banner */}
       {!searchQuery && trending[heroIndex] && (
-        <div className="relative w-full h-[65vh] md:h-[75vh] overflow-hidden group mb-10 border-b border-white/5 select-none">
+        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none overflow-hidden group mb-4 md:mb-10 border-b border-white/5 select-none">
           <div className="absolute inset-0">
             <img
               src={(trending[heroIndex] as any)?.bannerImage || getMangaCover(trending[heroIndex])}
@@ -5971,8 +5971,8 @@ export const MangaPage: React.FC<MangaPageProps> = ({
             <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col items-start gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
-            <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-left">
+          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
+            <h1 className="text-2xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-left">
               {getMangaTitle(trending[heroIndex])}
             </h1>
 
@@ -5992,11 +5992,11 @@ export const MangaPage: React.FC<MangaPageProps> = ({
               </span>
             </div>
 
-            <p className="text-gray-300 text-xs md:text-sm line-clamp-3 max-w-2xl leading-relaxed text-left font-medium drop-shadow-md">
+            <p className="text-gray-300 text-xs md:text-sm line-clamp-2 max-w-2xl leading-relaxed text-left font-medium drop-shadow-md">
               {cleanDescription(trending[heroIndex].attributes.description?.en || null)}
             </p>
 
-            <div className="flex flex-row items-center gap-3 w-full sm:w-auto mt-2">
+            <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
               <TvFocusButton
                 onClick={() => handleMangaSelect(trending[heroIndex].id)}
                 className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
@@ -6006,12 +6006,13 @@ export const MangaPage: React.FC<MangaPageProps> = ({
             </div>
           </div>
 
-          <div className="absolute right-6 bottom-12 z-30 flex flex-col gap-2">
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
             {[...Array(Math.min(trending.length, 5))].map((_, i) => (
               <button
                 key={i}
+                aria-label={`Slide ${i + 1}`}
                 onClick={() => setHeroIndex(i)}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${heroIndex === i ? 'bg-white h-6 shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'bg-white/30 hover:bg-white/60'}`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
               />
             ))}
           </div>

@@ -243,6 +243,85 @@ export interface LiveTVCardProps {
     className?: string;
 }
 
+// Cache logo brightness classification across channel cards
+const logoToneCache = new Map<string, 'dark' | 'light' | 'unknown'>();
+
+const ChannelLogoDisplay: React.FC<{ src: string; alt: string; className?: string }> = ({ src, alt, className = '' }) => {
+    const [tone, setTone] = useState<'dark' | 'light' | 'unknown'>(() => logoToneCache.get(src) || 'unknown');
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        setFailed(false);
+        const cached = logoToneCache.get(src);
+        if (cached) {
+            setTone(cached);
+            return;
+        }
+        let cancelled = false;
+        const probe = new Image();
+        probe.crossOrigin = 'anonymous';
+        probe.onload = () => {
+            if (cancelled) return;
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 32;
+                canvas.height = 32;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                ctx.drawImage(probe, 0, 0, 32, 32);
+                const data = ctx.getImageData(0, 0, 32, 32).data;
+                let lumSum = 0;
+                let count = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    const a = data[i + 3];
+                    if (a > 30) {
+                        lumSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                        count++;
+                    }
+                }
+                const result: 'dark' | 'light' = count > 0 && lumSum / count < 75 ? 'dark' : 'light';
+                logoToneCache.set(src, result);
+                setTone(result);
+            } catch {
+                logoToneCache.set(src, 'unknown');
+                setTone('unknown');
+            }
+        };
+        probe.onerror = () => {
+            if (cancelled) return;
+            logoToneCache.set(src, 'unknown');
+            setTone('unknown');
+        };
+        probe.src = src;
+        return () => { cancelled = true; };
+    }, [src]);
+
+    if (failed) {
+        return <Globe className="text-zinc-600 group-hover:text-zinc-400 transition-colors duration-300" size={32} />;
+    }
+
+    const wrapperClass =
+        tone === 'dark'
+            ? 'bg-white/95 rounded-xl px-3 py-1.5 shadow-sm'
+            : '';
+
+    return (
+        <div className={`inline-flex items-center justify-center max-w-[82%] transition-all duration-300 group-hover:scale-105 ${wrapperClass}`}>
+            <img
+                src={src}
+                alt={alt}
+                className={`${
+                    tone === 'dark'
+                        ? 'w-auto min-w-[72px] max-w-full h-11 md:h-12'
+                        : 'w-[140px] md:w-[165px] h-12 md:h-14'
+                } object-contain ${className}`}
+                loading="lazy"
+                onError={() => setFailed(true)}
+            />
+        </div>
+    );
+};
+
 // Apple TV-style clean minimal channel card
 export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({ 
     channel, 
@@ -283,18 +362,18 @@ export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({
         <div 
             ref={ref}
             onClick={handlePlay}
-            className={`relative aspect-[16/9] rounded-2xl overflow-hidden bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] hover:border-white/20 cursor-pointer shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group select-none flex flex-col justify-between ${className}`}
+            className={`relative aspect-[16/9] rounded-2xl overflow-hidden bg-[#0c0d11] hover:bg-[#13141b] border border-white/[0.07] hover:border-white/20 cursor-pointer shadow-md hover:-translate-y-1 transition-transform duration-200 group select-none flex flex-col justify-between ${className}`}
         >
-            <div className="absolute inset-0 bg-gradient-to-tr from-black/80 via-transparent to-white/[0.02] pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-tr from-black/70 via-transparent to-white/[0.02] pointer-events-none" />
             
             {/* Top metadata - clean, minimal live indicator and country pill */}
             <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-20 pointer-events-none">
-                <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span className="text-[10px] font-normal tracking-wide text-zinc-300">Live</span>
                 </div>
                 {channel.country && (
-                    <span className="text-[10px] font-normal tracking-wider bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/5 text-zinc-400 group-hover:text-zinc-200 transition-colors ml-auto">
+                    <span className="text-[10px] font-normal tracking-wider bg-black/60 px-2 py-0.5 rounded-full border border-white/5 text-zinc-400 group-hover:text-zinc-200 transition-colors ml-auto">
                         {channel.country}
                     </span>
                 )}
@@ -303,19 +382,10 @@ export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({
             {/* Logo Center Display */}
             <div className="flex-1 w-full flex items-center justify-center px-4 pt-6 pb-2 min-h-0">
                  {channel.logo ? (
-                     <img 
-                        src={channel.logo} 
-                        alt={displayName} 
-                        className="w-auto h-full max-h-14 md:max-h-16 max-w-[85%] object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] group-hover:scale-105 transition-transform duration-300" 
-                        loading="lazy" 
-                        onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                            const sibling = e.currentTarget.nextElementSibling;
-                            if (sibling) sibling.classList.remove('hidden');
-                        }}
-                     />
-                 ) : null}
-                 <Globe className={`text-zinc-600 group-hover:text-zinc-400 transition-colors duration-300 ${channel.logo ? 'hidden' : ''}`} size={32} />
+                     <ChannelLogoDisplay src={channel.logo} alt={displayName} />
+                 ) : (
+                     <Globe className="text-zinc-600 group-hover:text-zinc-400 transition-colors duration-300" size={32} />
+                 )}
             </div>
 
             {/* Title Footer */}
@@ -330,9 +400,9 @@ export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({
                 )}
             </div>
 
-            {/* Subtle Frosted Apple TV Play Button on Hover */}
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-15 backdrop-blur-[2px]">
-                <div className="w-11 h-11 rounded-full bg-white/20 backdrop-blur-xl border border-white/30 text-white flex items-center justify-center shadow-2xl group-hover:scale-105 transition-transform duration-300">
+            {/* Subtle Apple TV Play Button on Hover */}
+            <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-15">
+                <div className="w-11 h-11 rounded-full bg-white/20 border border-white/30 text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-200">
                     <Play size={16} fill="currentColor" className="ml-0.5" />
                 </div>
             </div>
@@ -504,8 +574,7 @@ const LiveTVRow: React.FC<{
     return (
         <div className="mb-10 animate-in fade-in duration-500 text-left">
             <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2.5">
-                    <span className="w-1.5 h-4.5 rounded-full bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.7)] shrink-0" />
+                <div className="flex items-center">
                     <h3 className="text-lg md:text-xl font-semibold text-white tracking-tight select-none">
                         {title}
                     </h3>
@@ -855,30 +924,29 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                 />
             )}
 
-            {/* Compact Apple TV-style Live TV Hero Spotlight */}
-            <div className="relative w-full overflow-hidden flex items-center bg-[#070709] py-7 md:py-9 px-4 md:px-12 select-none border-b border-white/[0.06]">
+            {/* Live TV Hero Spotlight */}
+            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[70vh] md:max-h-none overflow-hidden group select-none bg-black border-b border-white/[0.06]">
                 {(() => {
                     const activeHeroChannel = trendingChannels[heroIndex];
                     const currentProg = activeHeroChannel ? getCurrentProgram(activeHeroChannel) : null;
                     const heroName = activeHeroChannel ? cleanChannelName(activeHeroChannel.name) : "";
                     return activeHeroChannel ? (
-                        <div className="max-w-7xl mx-auto w-full relative flex flex-col md:flex-row items-start md:items-center justify-between gap-6 z-20">
-                            {/* Subtle Ambient Backdrop Blend */}
-                            <div className="absolute -inset-x-12 -inset-y-10 pointer-events-none overflow-hidden -z-10">
-                                <img 
-                                    src={getChannelBackdrop(activeHeroChannel)} 
-                                    alt=""
-                                    className="w-full h-full object-cover opacity-15 scale-105 blur-[1px] transition-all duration-1000"
+                        <>
+                            {/* Backdrop Background */}
+                            <div className="absolute inset-0">
+                                <img
+                                    src={getChannelBackdrop(activeHeroChannel)}
+                                    alt={heroName}
+                                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-70"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-r from-[#070709] via-[#070709]/90 to-transparent" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-transparent to-transparent" />
-                                <div className="absolute -top-24 left-1/4 w-96 h-96 bg-red-600/5 blur-[100px] rounded-full" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent" />
+                                <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
                             </div>
-                            
-                            {/* Channel Info & Actions */}
-                            <div className="max-w-2xl text-left space-y-3 animate-in fade-in duration-500">
-                                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-red-600/10 backdrop-blur-xl border border-red-500/20 text-white/90 text-[11px] font-normal">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_6px_rgba(239,68,68,0.8)]" />
+
+                            {/* Foreground Details Overlay */}
+                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
+                                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-red-600/15 border border-red-500/25 text-white/90 text-[11px] font-normal">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                                     <span className="text-red-400 font-medium">Live Broadcast</span>
                                     {activeHeroChannel.country && (
                                         <>
@@ -889,7 +957,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                 </div>
 
                                 <div className="flex items-center gap-3">
-                                    <div className="w-11 h-11 md:w-12 md:h-12 bg-white/[0.06] backdrop-blur-2xl rounded-xl p-1.5 border border-white/10 flex items-center justify-center shadow-xl relative overflow-hidden shrink-0">
+                                    <div className="w-11 h-11 md:w-14 md:h-14 bg-white/[0.08] rounded-xl p-1.5 border border-white/10 flex items-center justify-center shadow-xl relative overflow-hidden shrink-0">
                                         {activeHeroChannel.logo ? (
                                             <img src={activeHeroChannel.logo} className="max-w-[90%] max-h-[90%] object-contain" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }}/>
                                         ) : (
@@ -897,12 +965,12 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                         )}
                                     </div>
                                     <div>
-                                        <h2 className="text-xl md:text-2xl font-semibold tracking-tight text-white leading-tight">{heroName}</h2>
+                                        <h2 className="text-2xl md:text-5xl font-black tracking-tight text-white leading-tight drop-shadow-2xl">{heroName}</h2>
                                         {currentProg && (
-                                            <div className="flex items-center gap-2 text-xs text-zinc-300 font-normal mt-0.5">
+                                            <div className="flex items-center gap-2 text-xs md:text-sm text-zinc-300 font-normal mt-0.5">
                                                 <span className="text-white font-medium">{currentProg.current.title}</span>
                                                 <span className="text-zinc-500">•</span>
-                                                <span className="text-zinc-400 text-[11px]">
+                                                <span className="text-zinc-400 text-[11px] md:text-xs">
                                                     {currentProg.current.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} – {currentProg.current.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
                                                 </span>
                                             </div>
@@ -910,37 +978,40 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2.5 pt-0.5">
+                                <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-auto mt-1 md:mt-2">
                                     <TvFocusButton
                                         onClick={() => handleChannelPlay(activeHeroChannel, trendingChannels)}
-                                        className="px-5 py-2 text-xs font-medium rounded-full flex items-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+                                        className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
                                     >
-                                        <Play size={13} fill="currentColor" /> Watch Live
+                                        <Play size={16} fill="currentColor" /> Watch Live
                                     </TvFocusButton>
                                     <TvFocusButton
                                         onClick={() => setShowGridEpg(true)}
-                                        className="px-4 py-2 text-xs font-normal rounded-full flex items-center gap-1.5 transition-all active:scale-95 bg-white/10 hover:bg-white/15 backdrop-blur-xl text-white border border-white/10"
+                                        className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap bg-white/20 hover:bg-white/35 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
                                     >
-                                        <Calendar size={13} className="text-zinc-300" /> Schedule
+                                        <Calendar size={16} /> Schedule
                                     </TvFocusButton>
                                 </div>
                             </div>
 
-                            {/* Minimal Slider Dot Indicators with Red Active Pill */}
-                            <div className="flex md:flex-col items-center gap-1.5 self-center md:self-end">
-                                {trendingChannels.slice(0, 5).map((_, idx) => (
-                                    <button 
-                                        key={idx}
-                                        onClick={() => setHeroIndex(idx)}
-                                        className={`transition-all duration-300 ${heroIndex === idx ? 'bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.7)] h-1.5 w-6 rounded-full' : 'bg-white/20 hover:bg-white/40 h-1.5 w-1.5 rounded-full'}`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
+                            {/* Horizontal Carousel Indicator Dots */}
+                            {trendingChannels.length > 1 && (
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
+                                    {trendingChannels.slice(0, 5).map((_, idx) => (
+                                        <button
+                                            key={idx}
+                                            aria-label={`Slide ${idx + 1}`}
+                                            onClick={() => setHeroIndex(idx)}
+                                            className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </>
                     ) : (
-                        <div className="max-w-7xl mx-auto w-full text-left py-4">
-                            <h2 className="text-xl md:text-2xl font-semibold tracking-tight text-white">Global Live TV</h2>
-                            <p className="text-xs text-zinc-400 font-normal mt-1">
+                        <div className="h-full flex flex-col justify-end px-5 pb-8 md:p-12 text-left">
+                            <h2 className="text-2xl md:text-4xl font-bold tracking-tight text-white">Global Live TV</h2>
+                            <p className="text-xs md:text-sm text-zinc-400 font-normal mt-1">
                                 Stream free-to-air international television channels in real-time.
                             </p>
                         </div>
@@ -974,7 +1045,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                             </TvFocusButton>
 
                             {isCountryDropdownOpen && (
-                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#0c0d12]/95 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden w-56 max-h-80 overflow-y-auto custom-scrollbar animate-in zoom-in-95 duration-200 z-50 p-2">
+                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-56 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
                                     {COUNTRIES.map(country => (
                                         <TvFocusButton 
                                             key={country.id}
@@ -1004,7 +1075,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                             </TvFocusButton>
 
                             {isLanguageDropdownOpen && (
-                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#0c0d12]/95 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden w-52 max-h-80 overflow-y-auto custom-scrollbar animate-in zoom-in-95 duration-200 z-50 p-2">
+                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-52 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
                                     {LANGUAGES.map(lang => (
                                         <TvFocusButton 
                                             key={lang.id}
@@ -1053,8 +1124,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                 ) : (
                     // Sleek grid layout for active searches
                     <div className="text-left relative z-10">
-                        <div className="flex items-center gap-2.5 mb-6">
-                            <span className="w-1.5 h-4.5 rounded-full bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.7)] shrink-0" />
+                        <div className="flex items-center mb-6">
                             <h3 className="text-lg md:text-xl font-semibold text-white tracking-tight">
                                 Search Results for "{searchQuery}"
                             </h3>

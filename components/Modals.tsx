@@ -1137,7 +1137,7 @@ export const PersonPage: React.FC<PersonPageProps> = ({ personId, personName, is
     };
   
     return (
-      <div className={`fixed inset-0 z-[100] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
+      <div className={`fixed inset-0 z-[160] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
           {loading ? (
              <div className="h-screen flex items-center justify-center flex-col gap-4 relative">
                  <button 
@@ -2238,7 +2238,7 @@ export const CharacterPage: React.FC<CharacterPageProps> = ({
     if (!characterId) return null;
 
     return (
-        <div className={`fixed inset-0 z-[110] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
+        <div className={`fixed inset-0 z-[160] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
             {loading ? (
                 <div className="h-screen flex items-center justify-center flex-col gap-4">
                     <div className="w-20 h-20 rounded-full border-4 border-white/5 border-t-red-600 animate-spin"></div>
@@ -2649,7 +2649,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({ studioId, studioName, is
     if (!studioId && !studioName) return null;
 
     return (
-        <div className={`fixed inset-0 z-[110] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
+        <div className={`fixed inset-0 z-[160] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
             {loading ? (
                 <div className="h-screen flex items-center justify-center flex-col gap-4 relative">
                     <button 

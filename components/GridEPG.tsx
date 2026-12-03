@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Clock, Tv, AlertCircle, Loader2, Search, Globe, ChevronDown } from 'lucide-react';
 import { LiveChannel } from '../types';
 import { generateEPG } from '../utils/epgGenerator';
@@ -88,9 +89,8 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ value, options, onChang
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="h-10 px-4 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] hover:border-white/20 transition-all text-xs font-medium text-zinc-200 outline-none flex items-center gap-2.5 active:scale-95"
+                className="h-9 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.05] hover:bg-white/[0.07] hover:border-white/10 transition-all text-xs font-medium text-zinc-200 outline-none flex items-center gap-2 active:scale-95"
             >
-                {renderDropdownIcon(activeOption.id, activeOption.icon)}
                 <span className="truncate max-w-[130px] sm:max-w-none">{activeOption.name}</span>
                 <ChevronDown size={13} className={`text-zinc-500 transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-zinc-300' : ''}`} />
             </button>
@@ -110,13 +110,12 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ value, options, onChang
                                     onChange(opt.id);
                                     setIsOpen(false);
                                 }}
-                                className={`w-full text-left px-3.5 py-2.5 text-xs rounded-xl transition-all flex items-center gap-2.5 outline-none ${
+                                className={`w-full text-left px-3.5 py-2 text-xs rounded-lg transition-all flex items-center outline-none ${
                                     isActive
-                                        ? 'bg-red-600 text-white font-medium shadow-sm'
-                                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                                        ? 'bg-white/10 text-white font-medium'
+                                        : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                                 }`}
                             >
-                                {renderDropdownIcon(opt.id, opt.icon)}
                                 <span className="truncate">{opt.name}</span>
                             </button>
                         );
@@ -138,6 +137,7 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCat, setSelectedCat] = useState("ALL");
     const [selectedCountryCode, setSelectedCountryCode] = useState(selectedCountry || "ALL");
+    const [visibleCount, setVisibleCount] = useState(50);
 
     const gridScrollContainerRef = useRef<HTMLDivElement>(null);
     const timelineScrollContainerRef = useRef<HTMLDivElement>(null);
@@ -270,16 +270,32 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
         return diffMins * (HOUR_WIDTH / 60);
     }, [epgStartTime]);
 
-    // Keep horizontal and vertical scrolls in sync
+    // Reset visible channel count when filters/search change
+    useEffect(() => {
+        setVisibleCount(50);
+    }, [searchQuery, selectedCat, selectedCountryCode]);
+
+    // Filter channels client-side by search query
+    const allFilteredChannels = channels.filter(c => 
+        cleanChannelName(c.name).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    const filteredChannels = allFilteredChannels.slice(0, visibleCount);
+
+    // Keep horizontal and vertical scrolls in sync + load more on scroll
     const handleGridScroll = (e: React.UIEvent<HTMLDivElement>) => {
-        const scrollTop = e.currentTarget.scrollTop;
-        const scrollLeft = e.currentTarget.scrollLeft;
+        const el = e.currentTarget;
+        const scrollTop = el.scrollTop;
+        const scrollLeft = el.scrollLeft;
 
         if (timelineScrollContainerRef.current) {
             timelineScrollContainerRef.current.scrollLeft = scrollLeft;
         }
         if (logoScrollContainerRef.current) {
             logoScrollContainerRef.current.scrollTop = scrollTop;
+        }
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 300 && visibleCount < allFilteredChannels.length) {
+            setVisibleCount(prev => Math.min(allFilteredChannels.length, prev + 50));
         }
     };
 
@@ -290,12 +306,6 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
         }
     };
 
-    // Filter channels client-side by search query
-    const filteredChannels = channels.filter(c => 
-        cleanChannelName(c.name).toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.name.toLowerCase().includes(searchQuery.toLowerCase())
-    ).slice(0, 50);
-
     // Render timeline hour headers
     const timelineHours: Date[] = [];
     for (let i = 0; i < 6; i++) {
@@ -304,35 +314,27 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
 
     const currentIndicatorPos = getXPosition(now);
 
-    return (
-        <div className="fixed inset-0 z-[120] bg-[#07070a]/98 backdrop-blur-3xl flex flex-col text-white animate-in fade-in duration-300 select-none">
+    return createPortal(
+        <div className="fixed inset-0 z-[120] bg-[#07070a]/98 backdrop-blur-2xl flex flex-col text-white animate-in fade-in duration-200 select-none">
             {/* EPG Grid Header */}
-            <div className="h-16 px-6 border-b border-white/10 flex items-center justify-between bg-black/50">
-                <div className="flex items-center gap-3">
-                    <span className="w-1.5 h-5 rounded-full bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
-                    <div className="text-left flex items-center gap-3">
-                        <h2 className="text-base font-semibold tracking-tight text-white">Interactive TV Guide</h2>
-                        <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-600/20 border border-red-500/30 text-[10px] font-semibold text-red-400 uppercase tracking-wider">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                            Live Broadcasts
-                        </span>
-                    </div>
+            <div className="h-14 px-6 border-b border-white/[0.04] flex items-center justify-between bg-black/40">
+                <div className="text-left flex items-center">
+                    <h2 className="text-base font-semibold tracking-tight text-white">Interactive TV Guide</h2>
                 </div>
                 
                 <button 
                     onClick={onClose}
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white transition-all flex items-center justify-center active:scale-95 border border-white/10"
+                    className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition-all flex items-center justify-center active:scale-95 border border-white/[0.05]"
                     title="Close Guide"
                 >
-                    <X size={18} />
+                    <X size={16} />
                 </button>
             </div>
 
             {/* Filter and Search Bar Row */}
-            <div className="h-16 px-6 border-b border-white/5 bg-[#09090d]/80 backdrop-blur-xl flex items-center justify-between gap-4 select-none relative z-50">
-                {/* Search Input Pill */}
-                <div className="flex items-center gap-2.5 px-4 h-10 rounded-full bg-white/[0.04] border border-white/10 focus-within:border-red-500/50 focus-within:ring-1 focus-within:ring-red-500/20 transition-all flex-1 max-w-xs md:max-w-sm">
-                    <Search size={14} className="text-zinc-500 shrink-0" />
+            <div className="h-14 px-6 border-b border-white/[0.04] bg-[#08080b] flex items-center justify-between gap-4 select-none relative z-50">
+                {/* Search Input */}
+                <div className="flex items-center gap-2.5 px-3.5 h-9 rounded-xl bg-white/[0.03] border border-white/[0.05] focus-within:border-white/15 transition-all flex-1 max-w-xs md:max-w-sm">
                     <input 
                         type="text"
                         value={searchText}
@@ -382,9 +384,8 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
                     <div className="h-12 border-b border-white/5 flex bg-[#0a0a0e] sticky top-0 z-30 select-none">
                         {/* Channel column header spacer */}
                         <div className="w-56 md:w-64 shrink-0 border-r border-white/5 h-full bg-[#0a0a0e] flex items-center px-4 gap-2 text-zinc-400">
-                            <Tv size={14} className="text-red-500" />
                             <span className="text-xs font-semibold text-zinc-300">Channels</span>
-                            <span className="text-[10px] text-zinc-500 ml-auto font-normal">({filteredChannels.length})</span>
+                            <span className="text-[10px] text-zinc-500 ml-auto font-normal">({allFilteredChannels.length})</span>
                         </div>
                         {/* Time Grid Timeline ticks */}
                         <div 
@@ -484,10 +485,10 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
                                                         onClick={() => onChannelSelect(channel, channels)}
                                                         className={`absolute top-1 bottom-1 rounded-lg border flex flex-col justify-center px-3 cursor-pointer transition-all duration-200 overflow-hidden select-none text-left group ${
                                                             isPlayingNow
-                                                                ? 'bg-gradient-to-r from-red-600/20 via-red-950/30 to-[#121217]/95 border-red-500/40 text-white shadow-[0_2px_14px_rgba(239,68,68,0.18)]'
+                                                                ? 'bg-red-600/12 border-red-500/20 text-white'
                                                                 : isPast
-                                                                    ? 'bg-white/[0.015] border-white/[0.03] text-zinc-600/80 hover:text-zinc-500 hover:bg-white/[0.03]'
-                                                                    : 'bg-white/[0.035] hover:bg-white/[0.07] border-white/5 hover:border-white/15 text-zinc-300 hover:text-white'
+                                                                    ? 'bg-white/[0.01] border-white/[0.02] text-zinc-600/80 hover:text-zinc-500 hover:bg-white/[0.025]'
+                                                                    : 'bg-white/[0.025] hover:bg-white/[0.05] border-white/[0.04] hover:border-white/[0.1] text-zinc-300 hover:text-white'
                                                         }`}
                                                         style={{ 
                                                             left: `${Math.max(0, startLeft)}px`, 
@@ -524,10 +525,10 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
                                 {/* Vertical Current Time Red indicator line (Renders ON TOP of all program boxes, but under dropdown menu) */}
                                 {currentIndicatorPos >= 0 && currentIndicatorPos <= 6 * HOUR_WIDTH && (
                                     <div 
-                                        className="absolute top-0 bottom-0 w-[2px] bg-red-500 z-20 pointer-events-none shadow-[0_0_12px_rgba(239,68,68,0.95)]"
+                                        className="absolute top-0 bottom-0 w-[1.5px] bg-red-500/80 z-20 pointer-events-none"
                                         style={{ left: `${currentIndicatorPos}px` }}
                                     >
-                                        <div className="w-2.5 h-2.5 rounded-full bg-red-500 absolute top-0 -left-[4px] shadow-[0_0_8px_rgba(239,68,68,1)] animate-pulse" />
+                                        <div className="w-2 h-2 rounded-full bg-red-500 absolute top-0 -left-[3.25px]" />
                                     </div>
                                 )}
                             </div>
@@ -535,7 +536,8 @@ export const GridEPG: React.FC<GridEPGProps> = ({ selectedCountry, onClose, onCh
                     </div>
                 </div>
             )}
-        </div>
+        </div>,
+        document.body
     );
 };
 

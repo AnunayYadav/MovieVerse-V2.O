@@ -763,16 +763,22 @@ const TrendingMovieItem = ({ movie, idx, onMovieClick }: { movie: Movie, idx: nu
         <div 
             ref={ref}
             key={movie.id} 
-            className="relative shrink-0 w-[155px] sm:w-[180px] md:w-[190px] flex items-end group cursor-pointer focus:outline-none select-none" 
+            className="relative shrink-0 w-[130px] sm:w-[148px] md:w-[158px] flex items-end group cursor-pointer focus:outline-none select-none" 
             onClick={() => onMovieClick(movie)}
         >
             <div 
-                className="absolute -bottom-4 sm:-bottom-5 md:-bottom-6 left-0 z-0 text-[100px] sm:text-[120px] md:text-[140px] font-black leading-none select-none pointer-events-none transition-all duration-500 transform group-hover:scale-105 text-zinc-400/50 group-hover:text-zinc-300/75 tracking-tighter drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]"
-                style={{ transform: 'translateX(-20%)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                className="absolute bottom-0 left-0 z-0 text-[86px] sm:text-[102px] md:text-[116px] font-black leading-[0.9] select-none pointer-events-none transition-all duration-500 transform group-hover:scale-105 tracking-tighter"
+                style={{
+                    transform: 'translateX(-18%)',
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                    color: '#030303',
+                    WebkitTextStroke: '3px rgba(161, 161, 170, 0.45)',
+                    paintOrder: 'stroke fill',
+                }}
             >
                 {idx + 1}
             </div>
-            <div className="relative z-10 w-[125px] sm:w-[145px] md:w-[150px] ml-auto aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 shadow-xl transition-all duration-500 group-hover:-translate-y-2 border border-white/5 group-hover:border-red-500/50 group-hover:shadow-[0_0_20px_rgba(239,68,68,0.25)]">
+            <div className="relative z-10 w-[105px] sm:w-[120px] md:w-[128px] ml-auto aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 shadow-xl transition-all duration-500 group-hover:-translate-y-2 border border-white/5 group-hover:border-red-500/50 group-hover:shadow-[0_0_20px_rgba(239,68,68,0.25)]">
                 {(() => {
                     const rawPath = movie.poster_path || (movie as any).coverImage?.extraLarge || (movie as any).coverImage?.large || (movie as any).image;
                     const posterSrc = rawPath ? (rawPath.startsWith('http://') || rawPath.startsWith('https://') ? rawPath : `${TMDB_IMAGE_BASE}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`) : "https://placehold.co/300x450";
@@ -786,15 +792,14 @@ const TrendingMovieItem = ({ movie, idx, onMovieClick }: { movie: Movie, idx: nu
     );
 };
 
-const RankingRow = ({ title, items, icon: Icon, onMovieClick }: { title: string, items: Movie[], icon: any, onMovieClick: (m: Movie) => void }) => (
-    <div className="mb-10 px-4 md:px-12 animate-in fade-in duration-500">
-        <div className="flex items-center gap-2 mb-4">
-            <Icon size={18} className="text-red-600 shrink-0" />
+const RankingRow = ({ title, items, onMovieClick }: { title: string, items: Movie[], icon?: any, onMovieClick: (m: Movie) => void }) => (
+    <div className="mb-8 px-4 md:px-12 animate-in fade-in duration-500">
+        <div className="flex items-center mb-4">
             <h3 className="text-lg font-bold text-white tracking-tight select-none">
                 {title}
             </h3>
         </div>
-        <div className="flex gap-4 md:gap-8 overflow-x-auto overflow-y-hidden pb-6 pt-2 px-2 hide-scrollbar scroll-smooth">
+        <div className="flex gap-3 md:gap-6 overflow-x-auto overflow-y-hidden pb-6 pt-3 px-2 hide-scrollbar scroll-smooth">
             {items.map((movie, idx) => (
                 <TrendingMovieItem 
                     key={movie.id}
@@ -2036,7 +2041,7 @@ export default function App() {
     const hasHeroBanner = !!(
         (!searchQuery && featuredMovie && !["People", "Coming", "Collections", "Franchise", "LiveTV", "Anime", "Manga"].includes(selectedCategory)) ||
         (selectedCategory === "Franchise" && franchiseList.length > 0) ||
-        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "Manga"))
+        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "Manga" || selectedCategory === "LiveTV"))
     );
 
     const matchingCollections = searchQuery
@@ -4611,7 +4616,6 @@ export default function App() {
                             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 pb-5 border-b border-white/5 text-left">
                                 <div>
                                     <div className="flex items-center gap-2.5 mb-1.5">
-                                        <span className="w-1.5 h-5 rounded-full bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.7)]" />
                                         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
                                             Upcoming Releases
                                         </h1>
@@ -4698,7 +4702,7 @@ export default function App() {
                             {selectedCategory !== "Coming" && selectedCategory !== "Genres" && selectedCategory !== "Franchise" && (
                                 <>
                                     {!searchQuery && featuredMovie && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive"].includes(selectedCategory) && (
-                                        <div className="relative w-full h-[70vh] md:h-[80vh] overflow-hidden group select-none bg-black">
+                                        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none overflow-hidden group select-none bg-black">
                                             {/* Backdrop Background */}
                                             <div className="absolute inset-0">
                                                 <img
@@ -4710,15 +4714,15 @@ export default function App() {
                                                 <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
                                             </div>
                                             {/* Foreground details overlay */}
-                                            <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 pb-16 z-20 flex flex-col items-start gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
+                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
                                                 {featuredLogo ? (
                                                     <img 
                                                         src={`https://image.tmdb.org/t/p/w500${featuredLogo}`} 
                                                         alt={featuredMovie.title || featuredMovie.name} 
-                                                        className="max-h-16 md:max-h-24 max-w-[85%] object-contain object-left mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
+                                                        className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-left mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
                                                     />
                                                 ) : (
-                                                    <h1 className="text-4xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
+                                                    <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
                                                         {featuredMovie.title || featuredMovie.name}
                                                     </h1>
                                                 )}
@@ -4737,11 +4741,11 @@ export default function App() {
                                                     </span>
                                                 </div>
 
-                                                <p className="text-gray-300 text-sm md:text-lg line-clamp-3 md:line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
+                                                <p className="text-gray-300 text-xs md:text-lg line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
                                                     {featuredMovie.overview}
                                                 </p>
 
-                                                <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-auto mt-2">
+                                                <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-auto mt-1 md:mt-2">
                                                     {isExclusive && (
                                                         <TvFocusButton
                                                             onClick={() => setSelectedMovie(featuredMovie)}
@@ -4763,12 +4767,13 @@ export default function App() {
 
                                             {/* Carousel Indicator Dots */}
                                             {featuredMovies.length > 1 && (
-                                                <div className="absolute right-6 bottom-12 z-30 flex flex-col gap-2">
+                                                <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
                                                     {featuredMovies.map((_, i) => (
                                                         <button
                                                             key={i}
+                                                            aria-label={`Slide ${i + 1}`}
                                                             onClick={() => setFeaturedIndex(i)}
-                                                            className={`w-2 h-2 rounded-full transition-all duration-300 ${featuredIndex === i ? 'bg-white h-6 shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'bg-white/30 hover:bg-white/60'}`}
+                                                            className={`h-1.5 rounded-full transition-all duration-300 ${featuredIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
                                                         />
                                                     ))}
                                                 </div>
@@ -4778,7 +4783,7 @@ export default function App() {
 
 
 
-                                    <div className="px-4 md:px-12 py-8 space-y-8 relative z-10">
+                                    <div className="px-4 md:px-12 pt-3 pb-8 md:py-8 space-y-8 relative z-10">
                                         {fetchError && !loading && !searchQuery && movies.length === 0 && (
                                             <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in">
                                                 <CloudOff size={48} className="text-red-500 mb-4 opacity-80" />
@@ -4802,8 +4807,7 @@ export default function App() {
                                                 {/* OTT Platforms Hub Row */}
                                                 {ottPlatforms.length > 0 && (
                                                     <div className="mb-10 px-4 md:px-12">
-                                                        <div className="flex items-center gap-2 mb-4">
-                                                            <Sparkles size={16} className="text-red-500" />
+                                                        <div className="flex items-center mb-4">
                                                             <h3 className="text-lg font-bold text-white tracking-tight select-none">
                                                                 Your Platforms
                                                             </h3>
