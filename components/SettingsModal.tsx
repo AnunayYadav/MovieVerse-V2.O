@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserCircle, X, Check, Settings, ShieldCheck, RefreshCcw, HelpCircle, FileText, Lock, LogOut, Calendar, Mail, User, BrainCircuit, Pencil, CheckCheck, Loader2, ChevronDown, ChevronUp, Fingerprint, Copy, Crown, History, Trash2, Search, Clock, ArrowLeft, Upload, Dice5, PaintBucket, AlertCircle, Sparkles, Bookmark, Heart, Download } from 'lucide-react';
+import { UserCircle, X, Check, Settings, ShieldCheck, RefreshCcw, HelpCircle, FileText, Lock, LogOut, Calendar, Mail, User, BrainCircuit, Pencil, CheckCheck, Loader2, ChevronDown, ChevronUp, Fingerprint, Copy, Crown, History, Trash2, Search, Clock, ArrowLeft, Upload, Dice5, PaintBucket, AlertCircle, Sparkles, Bookmark, Heart, Download, Smartphone } from 'lucide-react';
+import { triggerInstallPromptModal, isStandaloneMode } from './InstallAppPrompt';
 import { UserProfile, MaturityRating, Movie, GENRES_LIST } from '../types';
 import { getSupabase, submitSupportTicket } from '../services/supabase';
 import { TMDB_IMAGE_BASE } from './Shared';
@@ -322,24 +323,46 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     </div>
                 )}
 
-                {/* APK DOWNLOAD BANNER (Apple Minimal Style) */}
-                <div className="mb-8 p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/15 transition-all flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5 text-center sm:text-left">
-                        <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shrink-0">
-                            <Download size={20} />
+                {/* APK & WEB APP INSTALL BANNERS (Apple Minimal Style) */}
+                <div className="mb-8 space-y-3">
+                    {!isStandaloneMode() && (
+                        <div className="p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/15 transition-all flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div className="flex items-center gap-3.5 text-center sm:text-left">
+                                <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shrink-0">
+                                    <Smartphone size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-semibold text-white tracking-tight">Install MovieVerse Web App (iOS & Mobile)</h3>
+                                    <p className="text-xs text-zinc-400 mt-0.5">Add MovieVerse to your iPhone, iPad, or Android Home Screen for a full-screen app experience.</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => { onClose(); triggerInstallPromptModal(); }}
+                                className="px-4 py-2 bg-white text-black font-semibold text-xs rounded-full hover:bg-zinc-200 transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2 cursor-pointer"
+                            >
+                                <Smartphone size={14} /> Add to Home Screen
+                            </button>
                         </div>
-                        <div>
-                            <h3 className="text-sm font-semibold text-white tracking-tight">MovieVerse for Android & TV</h3>
-                            <p className="text-xs text-zinc-400 mt-0.5">Dedicated cinematic console application for Android phones and televisions.</p>
+                    )}
+
+                    <div className="p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/15 transition-all flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5 text-center sm:text-left">
+                            <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shrink-0">
+                                <Download size={20} />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-semibold text-white tracking-tight">MovieVerse for Android & TV</h3>
+                                <p className="text-xs text-zinc-400 mt-0.5">Dedicated cinematic console application for Android phones and televisions.</p>
+                            </div>
                         </div>
+                        <a 
+                            href="/movieverse.apk" 
+                            download
+                            className="px-4 py-2 bg-white text-black font-semibold text-xs rounded-full hover:bg-zinc-200 transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2"
+                        >
+                            <Download size={14} /> Download APK
+                        </a>
                     </div>
-                    <a 
-                        href="/movieverse.apk" 
-                        download
-                        className="px-4 py-2 bg-white text-black font-semibold text-xs rounded-full hover:bg-zinc-200 transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2"
-                    >
-                        <Download size={14} /> Download APK
-                    </a>
                 </div>
 
                 {/* SECTION 1: MEMBERSHIP & BILLING */}

@@ -12,6 +12,7 @@ import { LoginPage } from './components/LoginPage';
 import { getSupabase, syncUserData, fetchUserData, signOut, getNotifications, markNotificationsRead, triggerSystemNotification, upsertWatchProgress, createWatchPartyRoom, getWatchPartyRoom, updateWatchPartyRoom, deleteWatchPartyRoom } from './services/supabase';
 import { WatchPartySection } from './components/WatchParty';
 import { WatchPartyRoomsPage } from './components/WatchPartyRoomsPage';
+import { InstallAppPrompt } from './components/InstallAppPrompt';
 const MoviePlayer = React.lazy(() => import('./components/MoviePlayer').then(m => ({ default: m.MoviePlayer })));
 import { PROVIDERS } from './components/Providers';
 import { LiveTV } from './components/LiveTV';
@@ -5565,6 +5566,8 @@ export default function App() {
                     <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
                 </div>
             )}
+
+            <InstallAppPrompt disabled={isTV || isWatching || !!activeMangaChapterId} />
         </div>
     );
 }
