@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { Search, Film, Menu, TrendingUp, Tv, Ghost, Calendar, Star, X, Sparkles, Settings, Globe, Bookmark, Heart, Folder, Languages, Filter, ChevronDown, Info, Plus, Cloud, CloudOff, Clock, Bell, History, Users, Tag, Dice5, Crown, Radio, LayoutGrid, Award, Baby, ChevronRight, PlayCircle, Play, Megaphone, CalendarDays, Compass, Home, Map, Loader2, Trophy, RefreshCcw, Check, MonitorPlay, Layers, LogOut, Download, User, FileText, MessageSquare, Zap, ArrowLeft, Inbox, Flame, MoreHorizontal } from 'lucide-react';
 import { Movie, UserProfile, GENRES_MAP, GENRES_LIST, INDIAN_LANGUAGES, MaturityRating, Keyword } from './types';
-import { LogoLoader, MovieSkeleton, MovieCard, PersonCard, TMDB_BASE_URL, TMDB_BACKDROP_BASE, TMDB_IMAGE_BASE, getTmdbKey, BrandLogo, getMovieVerseRating, MVRatingBadge, tvFetch, getMovieLogo, AnimeNavIcon, MangaNavIcon } from './components/Shared';
+import { LogoLoader, MovieSkeleton, MovieCard, PersonCard, UserAvatar, TMDB_BASE_URL, TMDB_BACKDROP_BASE, TMDB_IMAGE_BASE, getTmdbKey, BrandLogo, getMovieVerseRating, MVRatingBadge, tvFetch, getMovieLogo, AnimeNavIcon, MangaNavIcon } from './components/Shared';
 import { SearchDrawer } from './components/SearchDrawer';
 import { SearchPage } from './components/SearchPage';
 import { MoviePage } from './components/MovieDetails';
@@ -1257,23 +1257,21 @@ export default function App() {
 
     useEffect(() => { isWatchingRef.current = isWatching; }, [isWatching]);
 
-    // Reactive mobile viewport listener to handle mobile browser address bar / bottom toolbar geometry
+    // Keep mobile bottom bars above browser toolbars on resize without scroll-bounce jitter
     useEffect(() => {
         const updateMobileViewport = () => {
             if (typeof window === 'undefined') return;
             const vv = window.visualViewport;
             if (vv) {
-                const bottomDiff = window.innerHeight - (vv.height + vv.offsetTop);
-                // Address/navigation bars typically create an offset of 15px - 90px.
-                // We cap at 100px so virtual keyboards (> 150px) don't shove the pill to the center of screen.
-                const toolbarOffset = (bottomDiff > 0 && bottomDiff <= 100) ? bottomDiff : 0;
+                const bottomDiff = Math.max(0, window.innerHeight - vv.height);
+                // Browser toolbars are typically 15px-100px; ignore >120px (virtual keyboard)
+                const toolbarOffset = (bottomDiff > 0 && bottomDiff <= 120) ? bottomDiff : 0;
                 document.documentElement.style.setProperty('--mobile-viewport-offset', `${Math.round(toolbarOffset)}px`);
             }
         };
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', updateMobileViewport);
-            window.visualViewport.addEventListener('scroll', updateMobileViewport);
         }
         window.addEventListener('resize', updateMobileViewport);
         window.addEventListener('orientationchange', updateMobileViewport);
@@ -1282,7 +1280,6 @@ export default function App() {
         return () => {
             if (window.visualViewport) {
                 window.visualViewport.removeEventListener('resize', updateMobileViewport);
-                window.visualViewport.removeEventListener('scroll', updateMobileViewport);
             }
             window.removeEventListener('resize', updateMobileViewport);
             window.removeEventListener('orientationchange', updateMobileViewport);
@@ -4120,11 +4117,7 @@ export default function App() {
                                     className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg transition-all duration-300 overflow-hidden hover:scale-105 ${isProfileDropdownOpen ? 'ring-2 ring-red-600 ring-offset-2 ring-offset-black' : ''
                                         } ${userProfile.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-900 shadow-red-900/40'}`}
                                 >
-                                    {userProfile.avatar ? (
-                                        <img key={userProfile.avatar} src={userProfile.avatar} alt={userProfile.name} className="w-full h-full object-cover" />
-                                    ) : (
-                                        userProfile.name.charAt(0).toUpperCase()
-                                    )}
+                                    <UserAvatar src={userProfile.avatar} name={userProfile.name} />
                                     {hasUnread && (
                                         <span className="absolute top-0 right-0 w-2 h-2 rounded-full bg-red-600 ring-2 ring-black" />
                                     )}
@@ -5299,11 +5292,7 @@ export default function App() {
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.04]">
                     <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm text-white overflow-hidden shrink-0 shadow-md ${userProfile?.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-950'}`}>
-                            {userProfile?.avatar ? (
-                                <img src={userProfile.avatar} alt={userProfile.name} className="w-full h-full object-cover" />
-                            ) : (
-                                ((userProfile?.name) || 'M').charAt(0).toUpperCase()
-                            )}
+                            <UserAvatar src={userProfile?.avatar} name={userProfile?.name} />
                         </div>
                         <div className="flex flex-col min-w-0">
                             <span className="text-sm font-bold text-white truncate">
@@ -5512,9 +5501,9 @@ export default function App() {
                 return (
                     <div 
                         style={{
-                            bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))'
+                            bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))'
                         }}
-                        className={`fixed left-1/2 -translate-x-1/2 z-[80] ${(isTV || activeMangaChapterId || isWatching) ? 'hidden' : 'md:hidden'} w-[calc(100%-2rem)] max-w-[380px] h-[60px] p-1 bg-[#101013]/92 backdrop-blur-2xl border border-white/[0.04] rounded-full shadow-[0_16px_40px_rgba(0,0,0,0.9),0_2px_8px_rgba(0,0,0,0.6)] select-none transition-[bottom] duration-150`}
+                        className={`fixed left-1/2 -translate-x-1/2 z-[80] ${(isTV || activeMangaChapterId || isWatching) ? 'hidden' : 'md:hidden'} w-[calc(100%-2rem)] max-w-[380px] h-[60px] p-1 bg-[#101013]/92 backdrop-blur-2xl border border-white/[0.04] rounded-full shadow-[0_16px_40px_rgba(0,0,0,0.9),0_2px_8px_rgba(0,0,0,0.6)] select-none`}
                     >
                         <div className="relative h-full w-full flex items-center justify-between">
                             {/* Smooth sliding active indicator */}

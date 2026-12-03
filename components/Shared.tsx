@@ -727,3 +727,31 @@ export const PersonCard = React.memo(React.forwardRef<HTMLDivElement, PersonCard
     </div>
   );
 }));
+
+export const UserAvatar: React.FC<{
+  src?: string | null;
+  name?: string;
+  className?: string;
+}> = ({ src, name, className = 'w-full h-full object-cover' }) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
+    return (
+      <img
+        key={src}
+        src={src}
+        alt={name || 'User'}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={className}
+      />
+    );
+  }
+
+  const initial = (name || 'M').trim().charAt(0).toUpperCase() || 'M';
+  return <span aria-hidden="true">{initial}</span>;
+};

@@ -3,7 +3,7 @@ import { UserCircle, X, Check, Settings, ShieldCheck, RefreshCcw, HelpCircle, Fi
 import { triggerInstallPromptModal, isStandaloneMode } from './InstallAppPrompt';
 import { UserProfile, MaturityRating, Movie, GENRES_LIST } from '../types';
 import { getSupabase, submitSupportTicket } from '../services/supabase';
-import { TMDB_IMAGE_BASE } from './Shared';
+import { TMDB_IMAGE_BASE, UserAvatar } from './Shared';
 
 interface SettingsPageProps {
     isOpen: boolean;
@@ -578,12 +578,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             className="w-full flex items-center justify-between p-4 bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] rounded-2xl transition-all"
                         >
                             <div className="flex items-center gap-3.5 text-left">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-white shrink-0 border border-white/10 shadow-sm ${profileAvatarBg}`}>
-                                    {profileAvatar ? (
-                                        <img src={profileAvatar} className="w-full h-full object-cover rounded-xl" alt="avatar" />
-                                    ) : (
-                                        profileName.charAt(0).toUpperCase()
-                                    )}
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-white shrink-0 border border-white/10 shadow-sm overflow-hidden ${profileAvatarBg}`}>
+                                    <UserAvatar src={profileAvatar} name={profileName} className="w-full h-full object-cover rounded-xl" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-medium text-white">{profileName || "User"}</p>

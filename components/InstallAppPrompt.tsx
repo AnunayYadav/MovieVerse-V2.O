@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Download, Smartphone, PlusSquare, CheckCircle2, Sparkles } from 'lucide-react';
+import { X, Download, Smartphone, PlusSquare, CheckCircle2 } from 'lucide-react';
 
 export type MobileOS = 'ios' | 'android' | 'other';
 
@@ -131,7 +131,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
     const timer = window.setTimeout(() => {
       setVisible(true);
-    }, 2800);
+    }, 400);
 
     return () => window.clearTimeout(timer);
   }, [os, standalone, disabled, manualOpen]);
@@ -172,41 +172,34 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
   return (
     <div
-      className="fixed inset-x-0 z-[95] flex justify-center px-3 pointer-events-none"
+      className="fixed inset-x-0 z-[95] flex justify-center px-4 pointer-events-none"
       style={{
-        bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(2.25rem + 60px + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))',
       }}
     >
       <div
         role="dialog"
         aria-label="Install MovieVerse App"
-        className="pointer-events-auto w-full max-w-md rounded-3xl bg-[#111114]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-4 sm:p-5 text-white ios-sheet-enter"
+        className="pointer-events-auto w-full max-w-[380px] rounded-3xl bg-[#101013]/92 backdrop-blur-2xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-3.5 text-white ios-sheet-enter"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <img
               src="/apple-touch-icon.png"
               alt="MovieVerse"
-              className="w-12 h-12 rounded-2xl border border-white/15 bg-black object-cover shrink-0 shadow-md"
+              className="w-10 h-10 rounded-xl border border-white/10 bg-black object-cover shrink-0"
             />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-sm sm:text-base font-bold tracking-tight text-white">
-                  Install MovieVerse
-                </h3>
-                {os === 'ios' && (
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 border border-white/10">
-                    iOS Web App
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-zinc-400 mt-0.5 leading-snug">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold tracking-tight text-white truncate">
+                Install MovieVerse
+              </h3>
+              <p className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
                 {os === 'ios'
-                  ? 'Add to your Home Screen for a full-screen, native app experience.'
+                  ? 'Tap below, then choose "Add to Home Screen" in Share.'
                   : os === 'android'
-                  ? 'Install as a web app or download the native Android APK.'
-                  : 'Add MovieVerse to your device for quick full-screen access.'}
+                  ? 'Add to Home Screen or download the Android APK.'
+                  : 'Install MovieVerse for full-screen app access.'}
               </p>
             </div>
           </div>
@@ -214,104 +207,85 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
           <button
             onClick={() => dismissPrompt(false)}
             aria-label="Close install prompt"
-            className="p-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition-colors shrink-0"
+            className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
         {/* Success state */}
         {installedJustNow ? (
-          <div className="mt-4 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2.5 text-emerald-300 text-xs font-medium">
-            <CheckCircle2 size={18} className="shrink-0" />
+          <div className="mt-3 p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 text-emerald-300 text-xs font-medium">
+            <CheckCircle2 size={16} className="shrink-0" />
             <span>MovieVerse has been added to your device!</span>
           </div>
         ) : os === 'ios' ? (
-          /* iOS Step-by-step Add to Home Screen instructions */
-          <div className="mt-4 space-y-3">
-            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5 space-y-2.5">
-              <div className="flex items-center gap-3 text-xs text-zinc-200">
-                <span className="w-7 h-7 rounded-xl bg-blue-500/15 border border-blue-400/25 text-blue-400 flex items-center justify-center shrink-0">
-                  <IOSShareIcon className="w-4 h-4" />
-                </span>
-                <span>
-                  <strong className="text-white">1.</strong> Tap the{' '}
-                  <strong className="text-white">Share</strong> button in{' '}
-                  {safariOnIOS ? "Safari's toolbar" : 'your browser bar'}.
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 text-xs text-zinc-200">
-                <span className="w-7 h-7 rounded-xl bg-white/[0.08] border border-white/15 text-white flex items-center justify-center shrink-0">
-                  <PlusSquare size={15} />
-                </span>
-                <span>
-                  <strong className="text-white">2.</strong> Scroll down and tap{' '}
-                  <strong className="text-white">"Add to Home Screen"</strong>.
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 text-xs text-zinc-200">
-                <span className="w-7 h-7 rounded-xl bg-white/[0.08] border border-white/15 text-white flex items-center justify-center shrink-0">
-                  <Sparkles size={14} />
-                </span>
-                <span>
-                  <strong className="text-white">3.</strong> Tap{' '}
-                  <strong className="text-white">"Add"</strong> in the top-right to launch full-screen.
-                </span>
-              </div>
-            </div>
-
+          /* iOS Direct Share Sheet + Add to Home Screen */
+          <div className="mt-3 space-y-2">
             {!safariOnIOS && (
-              <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
-                Tip: If "Add to Home Screen" isn't visible here, open this site in{' '}
-                <strong>Safari</strong>.
+              <p className="text-[11px] text-amber-300/90 px-1">
+                Tip: Open in <strong>Safari</strong> if "Add to Home Screen" is missing.
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-2">
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.share({
+                        title: 'MovieVerse',
+                        text: 'Add MovieVerse to your Home Screen',
+                        url: window.location.origin,
+                      });
+                    } catch {
+                      // User cancelled Share Sheet or unsupported context
+                    }
+                  }}
+                  className="flex-1 px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <PlusSquare size={14} />
+                  Add to Home Screen
+                </button>
+              ) : (
+                <div className="flex-1 flex items-center gap-2 text-[11px] text-zinc-300 bg-white/[0.05] rounded-full px-3 py-2">
+                  <IOSShareIcon className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <span>Tap Share → Add to Home Screen</span>
+                </div>
+              )}
+
               <button
                 onClick={() => dismissPrompt(true)}
-                className="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors px-2 py-1.5"
+                className="px-3 py-2 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0"
               >
-                Don't show again
-              </button>
-              <button
-                onClick={() => dismissPrompt(false)}
-                className="px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97]"
-              >
-                Got it
+                Not now
               </button>
             </div>
           </div>
         ) : (
           /* Android & Other Browsers */
-          <div className="mt-4 space-y-3">
+          <div className="mt-3 space-y-2">
             {!deferredPrompt && (
-              <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 text-xs text-zinc-300 leading-relaxed">
+              <p className="text-[11px] text-zinc-300 px-1">
                 {os === 'android' ? (
                   <>
-                    Tap your browser menu (<strong className="text-white">⋮</strong>) and select{' '}
-                    <strong className="text-white">"Add to Home screen"</strong> or{' '}
-                    <strong className="text-white">"Install app"</strong>.
+                    Tap browser menu (<strong className="text-white">⋮</strong>) →{' '}
+                    <strong className="text-white">"Add to Home screen"</strong>
                   </>
                 ) : (
-                  <>
-                    Use your browser's address bar install icon or menu to{' '}
-                    <strong className="text-white">Install MovieVerse</strong>.
-                  </>
+                  <>Use your browser's install icon to add MovieVerse.</>
                 )}
-              </div>
+              </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
               {deferredPrompt && (
                 <button
                   onClick={handleNativeInstall}
-                  className="flex-1 min-w-[140px] px-4 py-2.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97] flex items-center justify-center gap-2"
+                  className="flex-1 min-w-[130px] px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
                 >
-                  <Smartphone size={15} />
-                  Install Web App
+                  <Smartphone size={14} />
+                  Install App
                 </button>
               )}
 
@@ -319,7 +293,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
                 <a
                   href="/movieverse.apk"
                   download
-                  className={`px-4 py-2.5 rounded-full text-xs font-semibold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 ${
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 ${
                     deferredPrompt
                       ? 'bg-white/[0.08] hover:bg-white/[0.14] text-white border border-white/10'
                       : 'flex-1 bg-white text-black hover:bg-zinc-200'
@@ -332,7 +306,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
               <button
                 onClick={() => dismissPrompt(false)}
-                className="px-3.5 py-2.5 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                className="px-3 py-2 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
               >
                 Not now
               </button>
