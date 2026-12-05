@@ -362,7 +362,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
             <div
                 key={`card-${item.isMangaDirect ? 'manga-' : item.isAnimeDirect ? 'anime-' : ''}${item.id}`}
                 onClick={() => handleItemClick(item)}
-                className="flex items-center gap-3.5 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
+                className="w-[235px] shrink-0 snap-start sm:w-auto flex items-center gap-3 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
             >
                 <div className="w-12 h-16 sm:w-14 sm:h-20 rounded-lg overflow-hidden bg-[#18181b] shrink-0 border border-white/5">
                     <img
@@ -561,7 +561,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="max-h-[calc(100vh-16rem)] md:max-h-[58vh] overflow-y-auto pr-1 space-y-6">
+                                    <div className="max-h-[calc(100vh-14rem)] md:max-h-[58vh] overflow-y-auto pr-1 space-y-4 sm:space-y-6">
                                         {/* TAB: CONTENT (Categorized into separate rows) */}
                                         {activeTab === 'Content' && (
                                             <>
@@ -576,7 +576,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 ({results.movies.length})
                                                             </span>
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
                                                             {results.movies.map(renderCard)}
                                                         </div>
                                                     </div>
@@ -593,7 +593,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 ({results.tvShows.length})
                                                             </span>
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
                                                             {results.tvShows.map(renderCard)}
                                                         </div>
                                                     </div>
@@ -610,7 +610,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 ({results.anime.length})
                                                             </span>
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
                                                             {results.anime.map(renderCard)}
                                                         </div>
                                                     </div>
@@ -627,7 +627,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 ({results.manga.length})
                                                             </span>
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
                                                             {results.manga.map(renderCard)}
                                                         </div>
                                                     </div>
@@ -656,7 +656,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 <div
                                                                     key={`col-${item.id}`}
                                                                     onClick={() => handleItemClick(item)}
-                                                                    className="flex items-center gap-3.5 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
+                                                                    className="w-[235px] shrink-0 snap-start sm:w-auto flex items-center gap-3 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
                                                                 >
                                                                     <div className="w-12 h-16 sm:w-14 sm:h-20 rounded-lg overflow-hidden bg-[#18181b] shrink-0 border border-white/5">
                                                                         <img
@@ -704,7 +704,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                                 <div
                                                                     key={`person-${item.id}`}
                                                                     onClick={() => handleItemClick(item)}
-                                                                    className="flex items-center gap-3.5 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
+                                                                    className="w-[235px] shrink-0 snap-start sm:w-auto flex items-center gap-3 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
                                                                 >
                                                                     <div className="w-12 h-16 sm:w-14 sm:h-20 rounded-lg overflow-hidden bg-[#18181b] shrink-0 border border-white/5">
                                                                         <img

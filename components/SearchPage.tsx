@@ -53,6 +53,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 }) => {
     const [query, setQuery] = useState(initialQuery);
     const [activeTab, setActiveTab] = useState<SearchTab>('Content');
+    const [contentFilter, setContentFilter] = useState<'all' | 'movies' | 'tv' | 'anime' | 'manga'>('all');
     const [results, setResults] = useState<CategorizedSearchResults>(emptyResults);
     const [loading, setLoading] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +62,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     // Keep internal query in sync if parent initialQuery changes
     useEffect(() => {
         setQuery(initialQuery);
+        setContentFilter('all');
     }, [initialQuery]);
 
     // Perform multi-source search
@@ -462,7 +464,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     <div className="space-y-8 animate-pulse py-4">
                         <div className="space-y-3">
                             <div className="h-5 bg-white/10 rounded w-28" />
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
                                 {[...Array(6)].map((_, i) => (
                                     <div key={`skel-c-${i}`} className="flex flex-col gap-2">
                                         <div className="w-full aspect-[2/3] bg-white/5 rounded-xl border border-white/5" />
@@ -477,9 +479,40 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     <>
                         {/* TAB 1: CONTENT (Segregated Rows for Movies, TV Series, Anime, Manga) */}
                         {activeTab === 'Content' && (
-                            <div className="space-y-10">
+                            <div className="space-y-7">
+                                {totalContentMatches > 0 && (
+                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar select-none">
+                                        {[
+                                            { id: 'all' as const, label: 'All', count: totalContentMatches },
+                                            ...(results.movies.length > 0 ? [{ id: 'movies' as const, label: 'Movies', count: results.movies.length }] : []),
+                                            ...(results.tvShows.length > 0 ? [{ id: 'tv' as const, label: 'TV Shows', count: results.tvShows.length }] : []),
+                                            ...(results.anime.length > 0 ? [{ id: 'anime' as const, label: 'Anime', count: results.anime.length }] : []),
+                                            ...(results.manga.length > 0 ? [{ id: 'manga' as const, label: 'Manga', count: results.manga.length }] : []),
+                                        ].map((f) => {
+                                            const active = contentFilter === f.id;
+                                            return (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setContentFilter(f.id)}
+                                                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 border ${
+                                                        active
+                                                            ? 'bg-white text-black border-white font-semibold'
+                                                            : 'bg-white/[0.05] text-zinc-300 border-white/[0.08] hover:bg-white/[0.1] hover:text-white'
+                                                    }`}
+                                                >
+                                                    <span>{f.label}</span>
+                                                    <span className={`text-[10px] ${active ? 'text-black/70' : 'text-zinc-500'}`}>
+                                                        {f.count}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
                                 {/* Section A: Movies */}
-                                {results.movies.length > 0 && (
+                                {results.movies.length > 0 && (contentFilter === 'all' || contentFilter === 'movies') && (
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-2 select-none">
                                             <Film size={16} className="text-zinc-400" />
@@ -490,14 +523,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.movies.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.movies.map((m) => renderPosterCard(m, 'movie'))}
                                         </div>
                                     </div>
                                 )}
 
                                 {/* Section B: TV Series */}
-                                {results.tvShows.length > 0 && (
+                                {results.tvShows.length > 0 && (contentFilter === 'all' || contentFilter === 'tv') && (
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-2 select-none">
                                             <Tv size={16} className="text-zinc-400" />
@@ -508,14 +541,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.tvShows.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.tvShows.map((s) => renderPosterCard(s, 'tv'))}
                                         </div>
                                     </div>
                                 )}
 
                                 {/* Section C: Anime */}
-                                {results.anime.length > 0 && (
+                                {results.anime.length > 0 && (contentFilter === 'all' || contentFilter === 'anime') && (
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-2 select-none">
                                             <Sparkles size={16} className="text-zinc-400" />
@@ -526,14 +559,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.anime.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.anime.map((a) => renderPosterCard(a, 'anime'))}
                                         </div>
                                     </div>
                                 )}
 
                                 {/* Section D: Manga */}
-                                {results.manga.length > 0 && (
+                                {results.manga.length > 0 && (contentFilter === 'all' || contentFilter === 'manga') && (
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-2 select-none">
                                             <BookOpen size={16} className="text-zinc-400" />
@@ -544,7 +577,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.manga.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.manga.map((mg) => renderPosterCard(mg, 'manga'))}
                                         </div>
                                     </div>
@@ -579,7 +612,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.collections.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.collections.map((item) => {
                                                 const title = item.name || 'Collection';
                                                 const poster = item.poster_path
@@ -645,7 +678,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                                 ({results.cast.length})
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6">
+                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
                                             {results.cast.map((item) => {
                                                 const name = item.name || 'Artist';
                                                 const dept = item.known_for_department || 'Artist';
