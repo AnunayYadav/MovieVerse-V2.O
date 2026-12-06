@@ -2603,14 +2603,14 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
     const tabs = [
         { id: 'overview', label: 'Overview' },
+        ...(isTv ? [{ id: 'seasons', label: 'Seasons' }] : []),
+        ...(isDrama && mdlEpisodes.length > 0 ? [{ id: 'mdlEpisodes', label: 'Episodes' }] : []),
         { id: 'reviews', label: 'Reviews' },
         { id: 'media', label: 'Media' },
         ...(isAnime ? [{ id: 'social', label: 'Social' }] : []),
-        ...(isTv ? [{ id: 'seasons', label: 'Seasons' }] : []),
         ...(isAnime ? [{ id: 'characters', label: 'Characters' }] : []),
         ...(isAnime && animeThemes && (animeThemes.openings.length > 0 || animeThemes.endings.length > 0) ? [{ id: 'themes', label: 'Theme Songs' }] : []),
         ...(isDrama && mdlCast.length > 0 ? [{ id: 'mdlCast', label: 'MDL Cast' }] : []),
-        ...(isDrama && mdlEpisodes.length > 0 ? [{ id: 'mdlEpisodes', label: 'Episodes' }] : []),
         ...(isAnime && sortedRelations.length > 0 ? [{ id: 'relations', label: 'Relations' }] : []),
         ...(isDrama && mdlRecs.length > 0 ? [{ id: 'recs', label: 'Recommendations' }] : []),
         ...(displayData.similar?.results && displayData.similar.results.length > 0 ? [{ id: 'similar', label: 'Similar' }] : []),

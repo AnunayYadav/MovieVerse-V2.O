@@ -1991,32 +1991,40 @@ export const AiringCard: React.FC<AiringCardProps> = ({ item, apiKey, onAnimeCli
 
 export const AnimePageSkeleton: React.FC = () => {
   return (
-    <div className="min-h-screen bg-[#030303] pb-24 text-white font-sans text-left overflow-hidden">
-      {/* Hero Banner Skeleton */}
-      <div className="relative w-full h-[65vh] md:h-[75vh] bg-zinc-900/40 flex flex-col justify-end p-8 md:p-16 border-b border-white/5">
-        <div className="max-w-3xl space-y-4">
-          <div className="h-6 w-36 bg-white/10 rounded-full animate-pulse" />
-          <div className="h-12 w-3/4 bg-white/10 rounded-xl animate-pulse" />
-          <div className="h-4 w-full bg-white/10 rounded-lg animate-pulse" />
-          <div className="h-4 w-2/3 bg-white/10 rounded-lg animate-pulse" />
-          <div className="flex gap-3 pt-2">
-            <div className="h-10 w-28 bg-white/10 rounded-full animate-pulse" />
-            <div className="h-10 w-28 bg-white/10 rounded-full animate-pulse" />
+    <div className="min-h-screen bg-[#030303] pb-24 text-white font-sans text-left overflow-hidden animate-pulse">
+      {/* Hero Banner Skeleton (matches 52vh mobile / 80vh desktop + centered mobile details) */}
+      <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none bg-zinc-900/40 border-b border-white/5 overflow-hidden">
+        <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl">
+          <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
+          <div className="h-3.5 w-48 bg-white/10 rounded-full" />
+          <div className="space-y-1.5 w-full max-w-xl">
+            <div className="h-3 w-full bg-white/[0.07] rounded" />
+            <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
           </div>
+          <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
+            <div className="h-10 w-32 bg-white/15 rounded-full" />
+            <div className="h-10 w-24 bg-white/10 rounded-full" />
+          </div>
+        </div>
+        {/* Horizontal dot indicators placeholder */}
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 flex items-center gap-1.5">
+          <div className="h-1.5 w-5 bg-white/25 rounded-full" />
+          <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
+          <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
         </div>
       </div>
 
       {/* Rows Skeletons */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 mt-12 space-y-12">
+      <div className="px-4 md:px-12 mt-6 md:mt-10 space-y-10">
         {[1, 2, 3].map((i) => (
           <div key={i} className="space-y-4 text-left">
-            <div className="h-6 w-48 bg-white/10 rounded-md animate-pulse" />
-            <div className="flex gap-5 overflow-x-hidden pb-4">
+            <div className="h-5 w-44 bg-white/10 rounded-md" />
+            <div className="flex gap-4 overflow-x-hidden pb-2">
               {[1, 2, 3, 4, 5, 6, 7].map((j) => (
                 <div key={j} className="flex flex-col gap-2 shrink-0 w-[125px] sm:w-[145px] md:w-[150px]">
-                  <div className="w-full aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl animate-pulse" />
-                  <div className="h-3.5 bg-white/10 rounded-full w-3/4 animate-pulse" />
-                  <div className="h-2.5 bg-white/5 rounded-full w-1/2 animate-pulse" />
+                  <div className="w-full aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl" />
+                  <div className="h-3.5 bg-white/10 rounded w-3/4" />
+                  <div className="h-2.5 bg-white/5 rounded w-1/2" />
                 </div>
               ))}
             </div>

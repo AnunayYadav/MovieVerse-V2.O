@@ -4781,6 +4781,28 @@ export default function App() {
                                         </div>
                                     )}
 
+                                    {!searchQuery && !featuredMovie && loading && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive"].includes(selectedCategory) && (
+                                        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none bg-zinc-900/40 overflow-hidden animate-pulse">
+                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl">
+                                                <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
+                                                <div className="h-3.5 w-44 bg-white/10 rounded-full" />
+                                                <div className="space-y-1.5 w-full max-w-xl">
+                                                    <div className="h-3 w-full bg-white/[0.07] rounded" />
+                                                    <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
+                                                </div>
+                                                <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
+                                                    <div className="h-10 w-32 bg-white/15 rounded-full" />
+                                                    <div className="h-10 w-28 bg-white/10 rounded-full" />
+                                                </div>
+                                            </div>
+                                            <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 flex items-center gap-1.5">
+                                                <div className="h-1.5 w-5 bg-white/25 rounded-full" />
+                                                <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
+                                                <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
+                                            </div>
+                                        </div>
+                                    )}
+
 
 
                                     <div className="px-4 md:px-12 pt-3 pb-8 md:py-8 space-y-8 relative z-10">
@@ -4797,7 +4819,16 @@ export default function App() {
 
                                         {!searchQuery && selectedCategory === "All" && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId ? (
                                             <div className="space-y-4 animate-in fade-in duration-700 -mx-4 md:-mx-12">
-                                                {topMovies.length > 0 && (
+                                                {topMovies.length === 0 && loading ? (
+                                                    <div className="mb-8 px-4 md:px-12 animate-pulse">
+                                                        <div className="h-5 w-48 bg-white/10 rounded mb-4" />
+                                                        <div className="flex gap-3 md:gap-6 overflow-hidden pb-4">
+                                                            {[...Array(7)].map((_, i) => (
+                                                                <div key={i} className="w-[105px] sm:w-[120px] md:w-[128px] shrink-0 aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl" />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ) : topMovies.length > 0 && (
                                                     <RankingRow title="Today's Top 10 Movies" items={topMovies} icon={TrendingUp} onMovieClick={setSelectedMovie} />
                                                 )}
                                                 {topShows.length > 0 && (
