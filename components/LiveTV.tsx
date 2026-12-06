@@ -1023,29 +1023,39 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
             <div className="max-w-7xl mx-auto px-4 md:px-12 pt-6 relative z-30">
                 {/* Clean Section Header & Filter Toolbar */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-                    <div className="text-left">
-                        <h3 className="text-lg md:text-xl font-semibold text-white tracking-tight">
-                            {!searchQuery ? 'Live Channels' : `Search Results for "${searchQuery}"`}
-                        </h3>
+                    <div className="text-left w-full sm:w-auto">
+                        <div className="flex items-center justify-between gap-3 w-full">
+                            <h3 className="text-lg md:text-xl font-semibold text-white tracking-tight">
+                                {!searchQuery ? 'Live Channels' : `Search Results for "${searchQuery}"`}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowGridEpg(true)}
+                                className="sm:hidden flex items-center gap-0.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors shrink-0 active:scale-95"
+                            >
+                                <span>Schedule</span>
+                                <ChevronRight size={14} />
+                            </button>
+                        </div>
                         <p className="text-xs text-zinc-400 font-normal mt-0.5">
                             {!searchQuery ? 'Explore live broadcasts by category, region, and language' : 'Channels matching your search query'}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto flex-nowrap">
                         {/* Country Selector Dropdown */}
                         <div className="relative z-50" ref={dropdownRef}>
                             <TvFocusButton 
                                 onClick={() => { setIsCountryDropdownOpen(!isCountryDropdownOpen); setIsLanguageDropdownOpen(false); }}
-                                className="h-10 md:h-10.5 flex items-center gap-2.5 px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm"
+                                className="h-9 sm:h-10 md:h-10.5 flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm whitespace-nowrap"
                             >
-                                {renderCountryFlag(activeCountryObj.id, "w-4.5 h-3 object-cover rounded-sm shrink-0")}
-                                <span className="text-[13px] font-normal text-zinc-100 truncate max-w-[150px]">{activeCountryObj.name}</span>
-                                <ChevronDown size={14} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isCountryDropdownOpen ? 'rotate-180' : ''}`}/>
+                                {renderCountryFlag(activeCountryObj.id, "w-4 sm:w-4.5 h-3 object-cover rounded-sm shrink-0")}
+                                <span className="text-xs sm:text-[13px] font-normal text-zinc-100 truncate max-w-[115px] sm:max-w-[150px]">{activeCountryObj.name}</span>
+                                <ChevronDown size={13} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isCountryDropdownOpen ? 'rotate-180' : ''}`}/>
                             </TvFocusButton>
 
                             {isCountryDropdownOpen && (
-                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-56 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
+                                <div className="absolute top-full left-0 mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-56 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
                                     {COUNTRIES.map(country => (
                                         <TvFocusButton 
                                             key={country.id}
@@ -1067,11 +1077,11 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                         <div className="relative z-50" ref={langDropdownRef}>
                             <TvFocusButton 
                                 onClick={() => { setIsLanguageDropdownOpen(!isLanguageDropdownOpen); setIsCountryDropdownOpen(false); }}
-                                className="h-10 md:h-10.5 flex items-center gap-2.5 px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm"
+                                className="h-9 sm:h-10 md:h-10.5 flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm whitespace-nowrap"
                             >
-                                <span className="text-sm shrink-0">{activeLanguageObj.icon}</span>
-                                <span className="text-[13px] font-normal text-zinc-100 truncate max-w-[140px]">{activeLanguageObj.name}</span>
-                                <ChevronDown size={14} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`}/>
+                                <span className="text-xs sm:text-sm shrink-0">{activeLanguageObj.icon}</span>
+                                <span className="text-xs sm:text-[13px] font-normal text-zinc-100 truncate max-w-[115px] sm:max-w-[140px]">{activeLanguageObj.name}</span>
+                                <ChevronDown size={13} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`}/>
                             </TvFocusButton>
 
                             {isLanguageDropdownOpen && (
@@ -1093,10 +1103,10 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                             )}
                         </div>
 
-                        {/* Interactive Grid EPG Button */}
+                        {/* Interactive Grid EPG Button (Desktop) */}
                         <TvFocusButton
                             onClick={() => setShowGridEpg(true)}
-                            className="h-10 md:h-10.5 px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 text-zinc-200 hover:text-white transition-all active:scale-95 flex items-center justify-center gap-2 text-[13px] font-normal whitespace-nowrap shadow-sm"
+                            className="hidden sm:flex h-10 md:h-10.5 px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 text-zinc-200 hover:text-white transition-all active:scale-95 items-center justify-center gap-2 text-[13px] font-normal whitespace-nowrap shadow-sm"
                         >
                             <Calendar size={14} className="text-zinc-400" />
                             <span>Schedule</span>
