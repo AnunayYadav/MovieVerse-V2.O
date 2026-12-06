@@ -5230,6 +5230,7 @@ export default function App() {
                         onClick={setSelectedMovie}
                         isWatched={watched.some(m => m.id === item.id)}
                         onToggleWatched={handleToggleWatched}
+                        className="w-full"
                     />
                 )}
             />

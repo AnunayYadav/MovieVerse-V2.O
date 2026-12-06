@@ -427,6 +427,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
     const [ottSearchQuery, setOttSearchQuery] = useState("");
     const [ottSearchResults, setOttSearchResults] = useState<Movie[]>([]);
     const [searching, setSearching] = useState(false);
+    const [ottScrolled, setOttScrolled] = useState(false);
 
     const [subcategoriesData, setSubcategoriesData] = useState<Record<string, Movie[]>>({});
     const [loadingSubcategories, setLoadingSubcategories] = useState(false);
@@ -914,27 +915,34 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
 
     if (activeOtt && activeProvider) {
         return (
-            <div className="fixed inset-0 z-[100] bg-black overflow-y-auto animate-in fade-in duration-500 font-sans" style={{ backgroundColor: theme.bg }}>
-                {/* Brand Header: Transparent Absolute overlay for clean merge with Hero Banner */}
-                <div className="absolute top-0 left-0 w-full z-50 p-4 md:p-6 flex items-center justify-between bg-gradient-to-b from-black/90 via-black/30 to-transparent">
-                    <div className="flex items-center gap-4 md:gap-6">
-                        <TvFocusButton onClick={() => { if (onClose) { onClose(); } else { setActiveOtt(null); } }} className="p-2 hover:bg-white/10 rounded-full transition-all active:scale-95 text-white">
-                            <ArrowLeft size={20}/>
+            <div
+                onScroll={(e) => setOttScrolled(e.currentTarget.scrollTop > 20)}
+                className="fixed inset-0 z-[100] bg-black overflow-y-auto font-sans"
+                style={{ backgroundColor: theme.bg }}
+            >
+                {/* Brand Header: Transparent over hero at top, blurred glass when scrolled */}
+                <div className={`sticky top-0 left-0 right-0 z-50 px-3.5 py-3 md:px-6 md:py-4 flex items-center justify-between gap-2.5 transition-all duration-300 ${
+                    ottSearchQuery ? '' : '-mb-[60px] md:-mb-[68px]'
+                } ${
+                    (ottScrolled || ottSearchQuery)
+                        ? 'bg-black/60 backdrop-blur-2xl backdrop-saturate-150 shadow-lg'
+                        : 'bg-gradient-to-b from-black/50 via-black/15 to-transparent backdrop-blur-none'
+                }`}>
+                    <div className="flex items-center gap-2.5 md:gap-4 min-w-0">
+                        <TvFocusButton onClick={() => { if (onClose) { onClose(); } else { setActiveOtt(null); } }} className="p-2 hover:bg-white/10 rounded-full transition-all active:scale-95 text-white shrink-0">
+                            <ArrowLeft size={18}/>
                         </TvFocusButton>
-                        <div className="flex items-center gap-3">
-                            <img src={activeProvider.logo_path} className="h-8 md:h-10 w-auto object-contain rounded-lg shadow-lg" alt={activeProvider.provider_name} />
-                            <div>
-                                <h2 className="text-lg md:text-xl font-bold text-white tracking-tight">{activeProvider.provider_name}</h2>
-                                <p className="text-[10px] font-semibold opacity-60 uppercase tracking-wider">Streaming Collection</p>
-                            </div>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <img src={activeProvider.logo_path} className="h-7 md:h-9 w-auto object-contain rounded-lg shadow-lg shrink-0" alt={activeProvider.provider_name} />
+                            <h2 className="text-sm sm:text-lg md:text-xl font-bold text-white tracking-tight truncate">{activeProvider.provider_name}</h2>
                         </div>
                     </div>
 
                     {/* Styled Search Bar inside OTT section */}
-                    <div className="relative flex items-center w-36 sm:w-60 md:w-72 transition-all duration-300 focus-within:w-44 sm:focus-within:w-68 md:focus-within:w-80 z-50">
+                    <div className="relative flex items-center w-[150px] sm:w-60 md:w-72 shrink-0 transition-all duration-300 focus-within:w-[175px] sm:focus-within:w-68 md:focus-within:w-80 z-50">
                         <Search 
-                            className="absolute left-3.5 transition-colors duration-300 pointer-events-none" 
-                            size={15} 
+                            className="absolute left-3 transition-colors duration-300 pointer-events-none" 
+                            size={14} 
                             style={{ color: ottSearchInput ? theme.accent : 'rgba(255,255,255,0.4)' }} 
                         />
                         <TvFocusInput 
@@ -943,7 +951,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                             value={ottSearchInput}
                             onChange={(e: any) => setOttSearchInput(e.target.value)}
                             placeholder={`Search ${activeProvider.provider_name}...`} 
-                            className="w-full bg-white/5 border border-white/10 hover:border-white/20 rounded-full py-1.5 pl-10 pr-9 text-xs focus:outline-none focus:bg-black/60 focus:border-white/40 focus:ring-1 transition-all placeholder-white/30 text-white shadow-inner"
+                            className="w-full bg-white/[0.06] border border-white/10 hover:border-white/20 rounded-full py-1.5 pl-8 pr-7 text-xs focus:outline-none focus:bg-black/70 focus:border-white/30 transition-all placeholder-white/35 text-white"
                             style={{ 
                                 borderColor: ottSearchInput ? `${theme.accent}40` : undefined,
                                 boxShadow: ottSearchInput ? `0 0 12px ${theme.accent}15` : undefined
@@ -952,7 +960,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                         {ottSearchInput && (
                             <TvFocusButton 
                                 onClick={() => setOttSearchInput("")} 
-                                className="absolute right-3 p-1 hover:bg-white/10 rounded-full text-white/40 hover:text-white transition-all"
+                                className="absolute right-2.5 p-1 hover:bg-white/10 rounded-full text-white/40 hover:text-white transition-all"
                             >
                                 <X size={12} />
                             </TvFocusButton>
@@ -961,7 +969,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                 </div>
 
                 {ottSearchQuery ? (
-                    <div className="max-w-7xl mx-auto px-4 md:px-8 pb-28 md:pb-16 pt-24 sm:pt-28">
+                    <div className="max-w-7xl mx-auto px-4 md:px-8 pb-28 md:pb-16 pt-6 sm:pt-8">
                         <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
                             <h4 className="text-base md:text-lg font-bold tracking-tight text-white flex items-center gap-2">
                                 <Search size={18} style={{ color: theme.accent }} />
@@ -973,11 +981,11 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                         </div>
 
                         {searching && ottSearchResults.length === 0 ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 md:gap-8">
-                                {[...Array(8)].map((_, i) => <MovieSkeleton key={i} />)}
+                            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-6 md:gap-8">
+                                {[...Array(9)].map((_, i) => <MovieSkeleton key={i} />)}
                             </div>
                         ) : ottSearchResults.length > 0 ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 md:gap-8 animate-in fade-in duration-500">
+                            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-6 md:gap-8 animate-in fade-in duration-500">
                                 {ottSearchResults.map(movie => (
                                     <MovieCard 
                                         key={movie.id} 
@@ -1003,50 +1011,42 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                     </div>
                 ) : (
                     <>
-                        {/* Hero Movie Banner (merged with header) */}
+                        {/* Hero Movie Banner */}
                         {loading && ottMovies.length === 0 ? (
-                            <div className="relative w-full h-[70vh] md:h-[80vh] bg-white/5 animate-pulse flex items-end p-6 md:p-12">
+                            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none bg-white/5 animate-pulse flex items-end p-6 md:p-12">
                                 <div className="space-y-4 max-w-2xl w-full">
-                                    <div className="h-6 bg-white/10 rounded w-24"></div>
-                                    <div className="h-12 bg-white/10 rounded w-3/4"></div>
-                                    <div className="h-4 bg-white/10 rounded w-1/2"></div>
-                                    <div className="h-16 bg-white/10 rounded w-full"></div>
-                                    <div className="flex gap-3">
-                                        <div className="h-10 bg-white/10 rounded w-32"></div>
-                                        <div className="h-10 bg-white/10 rounded w-32"></div>
+                                    <div className="h-10 bg-white/10 rounded w-3/4 mx-auto md:mx-0"></div>
+                                    <div className="h-4 bg-white/10 rounded w-1/2 mx-auto md:mx-0"></div>
+                                    <div className="h-14 bg-white/10 rounded w-full"></div>
+                                    <div className="flex justify-center md:justify-start gap-3">
+                                        <div className="h-10 bg-white/10 rounded-full w-32"></div>
+                                        <div className="h-10 bg-white/10 rounded-full w-32"></div>
                                     </div>
                                 </div>
                             </div>
                         ) : ottMovies[0] ? (
-                            <div className="relative w-full h-[70vh] md:h-[80vh] overflow-hidden group cursor-pointer" onClick={() => onMovieClick(ottMovies[0])}>
+                            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none overflow-hidden group cursor-pointer" onClick={() => onMovieClick(ottMovies[0])}>
                                 <div className="absolute inset-0">
                                     <img 
                                         src={ottMovies[0].backdrop_path ? `${TMDB_BACKDROP_BASE}${ottMovies[0].backdrop_path}` : (ottMovies[0].poster_path ? `${TMDB_IMAGE_BASE}${ottMovies[0].poster_path}` : "https://placehold.co/1920x1080/111/FFF?text=No+Preview")} 
-                                        className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" 
+                                        className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105" 
                                         alt={ottMovies[0].title} 
                                     />
                                     {/* Gradients using the theme background color so it blends seamlessly */}
                                     <div 
                                         className="absolute inset-0" 
                                         style={{ 
-                                            backgroundImage: `linear-gradient(to top, ${theme.bg} 0%, rgba(0, 0, 0, 0.4) 60%, transparent 100%), linear-gradient(to right, ${theme.bg} 0%, rgba(0, 0, 0, 0.2) 40%, transparent 100%)` 
+                                            backgroundImage: `linear-gradient(to top, ${theme.bg} 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%), linear-gradient(to right, ${theme.bg} 0%, rgba(0, 0, 0, 0.2) 40%, transparent 100%)` 
                                         }} 
                                     />
                                 </div>
                                 
-                                <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col items-start gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700">
-                                    <span 
-                                        className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-widest shadow-md"
-                                        style={{ backgroundColor: theme.accent }}
-                                    >
-                                        Must Watch
-                                    </span>
-                                    
-                                    <h3 className="text-3xl md:text-5xl font-black text-white mb-2 leading-tight tracking-tight drop-shadow-2xl">
+                                <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700">
+                                    <h3 className="text-3xl md:text-5xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
                                         {ottMovies[0].title || ottMovies[0].name}
                                     </h3>
                                     
-                                    <div className="flex items-center gap-4 text-sm font-medium text-gray-300">
+                                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-4 text-xs sm:text-sm font-medium text-gray-300">
                                         <span className="text-green-400 font-bold">{ottMovies[0].vote_average ? ottMovies[0].vote_average.toFixed(1) : 'NR'} Rating</span>
                                         <span>•</span>
                                         <span>{ottMovies[0].release_date?.split('-')[0] || ottMovies[0].first_air_date?.split('-')[0] || 'TBA'}</span>
@@ -1058,24 +1058,24 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                                         )}
                                     </div>
 
-                                    <p className="text-gray-300 text-sm md:text-lg line-clamp-3 md:line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
+                                    <p className="text-gray-300 text-xs md:text-lg line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
                                         {ottMovies[0].overview}
                                     </p>
                                     
-                                    <div className="flex flex-row items-center gap-3 w-full sm:w-auto mt-2">
+                                    <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
                                         {isExclusive && (
                                             <TvFocusButton 
                                                 onClick={(e: any) => { e?.stopPropagation(); onMovieClick(ottMovies[0]); }}
-                                                className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 bg-white hover:bg-white/90 text-black transition-all hover:scale-[1.02] active:scale-95 shadow-md"
+                                                className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap bg-white hover:bg-white/90 text-black transition-all hover:scale-[1.02] active:scale-95 shadow-md"
                                             >
-                                                <Play size={18} fill="currentColor"/> Watch Now
+                                                <Play size={16} fill="currentColor"/> Watch Now
                                             </TvFocusButton>
                                         )}
                                         <TvFocusButton 
                                             onClick={(e: any) => { e?.stopPropagation(); onMovieClick(ottMovies[0]); }}
-                                            className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 bg-white/20 hover:bg-white/35 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
+                                            className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap bg-white/20 hover:bg-white/35 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
                                         >
-                                            <Info size={18}/> More Info
+                                            <Info size={16}/> More Info
                                         </TvFocusButton>
                                     </div>
                                 </div>
@@ -1175,6 +1175,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                             onClick={onMovieClick} 
                             isWatched={false} 
                             onToggleWatched={() => {}} 
+                            className="w-full"
                         />
                     )}
                 />

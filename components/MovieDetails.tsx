@@ -339,15 +339,79 @@ const VibeChart = ({ genres }: { genres: Genre[] }) => {
 };
 
 const MovieDetailsSkeleton = () => (
-    <div className="w-full min-h-screen flex flex-col bg-[#0a0a0a]">
-        <div className="relative aspect-video md:h-[70vh] md:aspect-auto w-full bg-white/5 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
-            <div className="absolute bottom-0 left-0 w-full px-4 pb-6 md:px-10 md:pb-12 space-y-4 md:space-y-6">
-                <div className="h-10 md:h-16 bg-white/10 rounded-lg w-1/2"></div>
-                <div className="flex gap-3 md:gap-4">
-                    <div className="h-4 md:h-6 bg-white/10 rounded w-16 md:w-24"></div>
-                    <div className="h-4 md:h-6 bg-white/10 rounded w-16 md:w-24"></div>
-                    <div className="h-4 md:h-6 bg-white/10 rounded w-16 md:w-24"></div>
+    <div className="w-full min-h-screen flex flex-col bg-[#0a0a0a] animate-pulse">
+        {/* Hero Media Skeleton (matches min-h-[460px] sm:min-h-[500px] md:h-[70vh]) */}
+        <div className="relative w-full min-h-[460px] sm:min-h-[500px] md:h-[70vh] shrink-0 bg-white/[0.04] overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/45 to-transparent" />
+
+            <div className="absolute bottom-0 left-0 w-full max-w-7xl inset-x-0 mx-auto px-4 sm:px-8 md:px-10 pb-5 sm:pb-10 pt-12 flex flex-col items-center sm:items-start gap-3 sm:gap-3.5">
+                {/* Metadata line */}
+                <div className="h-3.5 w-36 bg-white/10 rounded-full" />
+                {/* Title / Logo */}
+                <div className="h-10 sm:h-14 w-56 sm:w-80 bg-white/10 rounded-xl" />
+                {/* Spec grid: Directed By | Country | Language */}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-8 gap-y-2 py-1">
+                    {[...Array(3)].map((_, i) => (
+                        <div key={i} className="flex flex-col items-center sm:items-start gap-1.5">
+                            <div className="h-2.5 w-14 bg-white/10 rounded" />
+                            <div className="h-3.5 w-20 bg-white/10 rounded" />
+                        </div>
+                    ))}
+                </div>
+                {/* Badges row */}
+                <div className="flex items-center justify-center sm:justify-start gap-2">
+                    <div className="h-7 w-16 bg-white/10 rounded-lg" />
+                    <div className="h-7 w-14 bg-white/10 rounded-lg" />
+                    <div className="h-7 w-12 bg-white/10 rounded-lg" />
+                </div>
+                {/* Action buttons bar */}
+                <div className="flex items-center justify-center sm:justify-start gap-2.5 pt-1">
+                    <div className="h-10 w-32 bg-white/15 rounded-full" />
+                    <div className="h-10 w-24 bg-white/10 rounded-full" />
+                    <div className="w-9 h-9 bg-white/10 rounded-full" />
+                    <div className="w-9 h-9 bg-white/10 rounded-full" />
+                </div>
+            </div>
+        </div>
+
+        {/* Lower Page Body Skeleton */}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 md:px-10 pt-6 pb-20 space-y-10">
+            {/* Synopsis */}
+            <div className="space-y-3 max-w-3xl">
+                <div className="h-5 w-28 bg-white/10 rounded-md" />
+                <div className="space-y-2">
+                    <div className="h-3.5 w-full bg-white/[0.07] rounded" />
+                    <div className="h-3.5 w-11/12 bg-white/[0.07] rounded" />
+                    <div className="h-3.5 w-3/4 bg-white/[0.07] rounded" />
+                </div>
+            </div>
+
+            {/* Cast Row */}
+            <div className="space-y-4">
+                <div className="h-5 w-32 bg-white/10 rounded-md" />
+                <div className="flex gap-4 overflow-hidden">
+                    {[...Array(7)].map((_, i) => (
+                        <div key={i} className="w-24 sm:w-28 shrink-0 flex flex-col items-center gap-2">
+                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/[0.06] border border-white/5" />
+                            <div className="h-3 w-16 bg-white/[0.08] rounded" />
+                            <div className="h-2.5 w-12 bg-white/[0.05] rounded" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Similar / Recommendations Row */}
+            <div className="space-y-4">
+                <div className="h-5 w-40 bg-white/10 rounded-md" />
+                <div className="flex gap-4 overflow-hidden">
+                    {[...Array(6)].map((_, i) => (
+                        <div key={i} className="w-[125px] sm:w-[145px] md:w-[150px] shrink-0 space-y-2">
+                            <div className="w-full aspect-[2/3] rounded-xl bg-white/[0.06] border border-white/5" />
+                            <div className="h-3.5 w-4/5 bg-white/[0.08] rounded" />
+                            <div className="h-2.5 w-1/2 bg-white/[0.05] rounded" />
+                        </div>
+                    ))}
                 </div>
             </div>
         </div>
@@ -4202,7 +4266,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                             {socialRecommendations.length > 0 && (
                                                 <div className="space-y-4 pt-4 border-t border-white/[0.08]">
                                                     <h4 className="font-semibold text-xs sm:text-sm text-zinc-300 uppercase tracking-wider">Fans Also Recommended</h4>
-                                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                                                    <div className="grid grid-cols-3 md:grid-cols-6 gap-3 sm:gap-4">
                                                         {socialRecommendations.map((node) => {
                                                             const isMatching = matchingRelationId === node.mediaRecommendation?.id;
                                                             return (
@@ -4506,7 +4570,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                         }
                                         return (
                                             <div className="animate-in fade-in select-none text-left">
-                                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-4 md:gap-5">
+                                                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-x-3 gap-y-5 sm:gap-4 md:gap-5">
                                                     {validSimilar.slice(0, 21).map((sim: any) => {
                                                         const simWithMediaType = { ...sim, media_type: isTv ? 'tv' as const : 'movie' as const };
                                                         return (

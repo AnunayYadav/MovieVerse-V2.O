@@ -1838,33 +1838,33 @@ export const ExpandedCategoryModal: React.FC<ExpandedCategoryModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[150] flex flex-col transition-all duration-300 transform bg-[#030303]/95 backdrop-blur-2xl">
-            {/* Header */}
-            <div className="p-6 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-black/40">
-                <div className="flex items-center gap-4">
-                    <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors text-white">
-                        <ArrowLeft size={20}/>
+        <div className="fixed inset-0 z-[150] flex flex-col bg-[#030303]/98 backdrop-blur-2xl">
+            {/* Minimal Header */}
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-black/50">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <button onClick={onClose} className="p-2 -ml-1 hover:bg-white/10 rounded-full transition-colors text-white shrink-0 active:scale-95">
+                        <ArrowLeft size={18}/>
                     </button>
-                    <h2 className="text-xl font-bold text-white">{title}</h2>
-                    <span className="text-xs font-bold bg-white/10 px-3 py-1 rounded-full text-gray-300">
-                        {filteredItems.length} {filteredItems.length === 1 ? 'Item' : 'Items'}
+                    <h2 className="text-base sm:text-xl font-semibold text-white tracking-tight truncate">{title}</h2>
+                    <span className="text-xs font-medium text-zinc-500 shrink-0">
+                        ({filteredItems.length})
                     </span>
                 </div>
 
-                {/* Real-time search inside modal */}
-                <div className="relative w-full md:w-80 group">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-white transition-colors" size={16}/>
+                {/* Minimal search input */}
+                <div className="relative w-full md:w-72 group">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-white transition-colors" size={14}/>
                     <input 
                         type="text" 
                         value={searchQuery} 
                         onChange={(e) => setSearchQuery(e.target.value)} 
                         placeholder="Search items..." 
-                        className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-red-500 transition-colors"
+                        className="w-full bg-white/[0.04] border border-white/[0.08] rounded-full py-2 pl-9 pr-8 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 transition-colors"
                     />
                     {searchQuery && (
                         <button 
                             onClick={() => setSearchQuery("")} 
-                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white rounded-full bg-white/5 hover:bg-white/10 transition-colors"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white rounded-full hover:bg-white/10 transition-colors"
                         >
                             <X size={12}/>
                         </button>
@@ -1876,7 +1876,7 @@ export const ExpandedCategoryModal: React.FC<ExpandedCategoryModalProps> = ({
             <div 
                 ref={scrollContainerRef}
                 onScroll={handleScroll}
-                className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-12"
+                className="flex-1 overflow-y-auto custom-scrollbar px-3.5 py-5 sm:p-6 md:p-10"
             >
                 {filteredItems.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-center opacity-60">
@@ -1886,22 +1886,18 @@ export const ExpandedCategoryModal: React.FC<ExpandedCategoryModalProps> = ({
                     </div>
                 ) : (
                     <div className={
-                        mode === 'manga'
-                            ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4"
-                            : mode === 'livetv'
-                                ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4"
-                                : mode === 'anime'
-                                    ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4"
-                                    : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4 md:gap-5"
+                        mode === 'livetv'
+                            ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4"
+                            : "grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-x-3 gap-y-5 sm:gap-4 md:gap-5"
                     }>
                         {filteredItems.map((item, idx) => (
-                            <React.Fragment key={idx}>
+                            <div key={idx} className="min-w-0 w-full [&>*]:!w-full">
                                 {renderItem(item, idx)}
-                            </React.Fragment>
+                            </div>
                         ))}
 
                         {loadingMore && mode === 'movie' && (
-                            [...Array(5)].map((_, i) => (
+                            [...Array(6)].map((_, i) => (
                                 <div key={`loadmore-skeleton-${i}`} className="w-full shrink-0 aspect-[2/3] bg-zinc-900/45 rounded-xl animate-pulse border border-white/5 flex items-center justify-center">
                                     <Loader2 className="animate-spin text-red-600" size={24} />
                                 </div>
