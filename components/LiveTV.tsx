@@ -582,10 +582,10 @@ const LiveTVRow: React.FC<{
                 {onExpand && filtered.length > 0 && (
                     <button
                         onClick={() => onExpand(filtered)}
-                        className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-red-600/10 hover:text-red-400 text-zinc-400 text-xs font-normal transition-all border border-white/[0.06] hover:border-red-500/20 active:scale-95 select-none"
+                        className="flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-white transition-colors active:scale-95 select-none cursor-pointer"
                     >
                         <span>See All</span>
-                        <ChevronRight size={13} className="text-zinc-500" />
+                        <ChevronRight size={14} />
                     </button>
                 )}
             </div>
