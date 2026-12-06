@@ -937,14 +937,14 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                 <img
                                     src={getChannelBackdrop(activeHeroChannel)}
                                     alt={heroName}
-                                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-70"
+                                    className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105 opacity-70"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent" />
-                                <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
+                                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
                             </div>
 
                             {/* Foreground Details Overlay */}
-                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
+                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
                                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-red-600/15 border border-red-500/25 text-white/90 text-[11px] font-normal">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                                     <span className="text-red-400 font-medium">Live Broadcast</span>
@@ -956,7 +956,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                     )}
                                 </div>
 
-                                <div className="flex items-center gap-3">
+                                <div className="flex flex-col md:flex-row items-center gap-2.5 md:gap-3">
                                     <div className="w-11 h-11 md:w-14 md:h-14 bg-white/[0.08] rounded-xl p-1.5 border border-white/10 flex items-center justify-center shadow-xl relative overflow-hidden shrink-0">
                                         {activeHeroChannel.logo ? (
                                             <img src={activeHeroChannel.logo} className="max-w-[90%] max-h-[90%] object-contain" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }}/>
@@ -967,7 +967,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                     <div>
                                         <h2 className="text-2xl md:text-5xl font-black tracking-tight text-white leading-tight drop-shadow-2xl">{heroName}</h2>
                                         {currentProg && (
-                                            <div className="flex items-center gap-2 text-xs md:text-sm text-zinc-300 font-normal mt-0.5">
+                                            <div className="flex items-center justify-center md:justify-start gap-2 text-xs md:text-sm text-zinc-300 font-normal mt-0.5">
                                                 <span className="text-white font-medium">{currentProg.current.title}</span>
                                                 <span className="text-zinc-500">•</span>
                                                 <span className="text-zinc-400 text-[11px] md:text-xs">
@@ -978,7 +978,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                                     </div>
                                 </div>
 
-                                <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-auto mt-1 md:mt-2">
+                                <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full md:w-auto mt-1 md:mt-2">
                                     <TvFocusButton
                                         onClick={() => handleChannelPlay(activeHeroChannel, trendingChannels)}
                                         className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"

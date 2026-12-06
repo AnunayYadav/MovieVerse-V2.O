@@ -5965,18 +5965,18 @@ export const MangaPage: React.FC<MangaPageProps> = ({
               src={(trending[heroIndex] as any)?.bannerImage || getMangaCover(trending[heroIndex])}
               alt={getMangaTitle(trending[heroIndex])}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-85"
+              className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105 opacity-85"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
-            <h1 className="text-2xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-left">
+          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
+            <h1 className="text-2xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-center md:text-left">
               {getMangaTitle(trending[heroIndex])}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3.5 text-xs font-bold text-gray-300">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3.5 text-xs font-bold text-gray-300">
               <span className="text-zinc-200 font-extrabold flex items-center gap-1 text-sm bg-white/10 px-2 py-0.5 rounded border border-white/15 uppercase">
                 {trending[heroIndex].attributes.status}
               </span>
@@ -5992,11 +5992,11 @@ export const MangaPage: React.FC<MangaPageProps> = ({
               </span>
             </div>
 
-            <p className="text-gray-300 text-xs md:text-sm line-clamp-2 max-w-2xl leading-relaxed text-left font-medium drop-shadow-md">
+            <p className="text-gray-300 text-xs md:text-sm line-clamp-2 max-w-2xl leading-relaxed text-center md:text-left font-medium drop-shadow-md">
               {cleanDescription(trending[heroIndex].attributes.description?.en || null)}
             </p>
 
-            <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
+            <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
               <TvFocusButton
                 onClick={() => handleMangaSelect(trending[heroIndex].id)}
                 className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"

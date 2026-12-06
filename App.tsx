@@ -4380,7 +4380,7 @@ export default function App() {
                         </div>
                     ) : (
                         <div
-                            key={selectedCategory + (currentCollection || '') + (activeCountry?.code || '') + (activeKeyword?.id || '') + (tmdbCollectionId || '') + (searchQuery ? `_search_${searchQuery}` : '')}
+                            key={selectedCategory + (currentCollection || '') + (activeCountry?.code || '') + (activeKeyword?.id || '') + (tmdbCollectionId || '') + (searchQuery ? '_search_active' : '')}
                             className={`w-full min-h-full ${isNavigatingBack ? 'ios-page-enter-back' : 'ios-page-enter'}`}
                         >
                             {selectedCategory === "WatchParty" ? (
@@ -4708,18 +4708,18 @@ export default function App() {
                                                 <img
                                                     src={featuredMovie.backdrop_path ? `${TMDB_BACKDROP_BASE}${featuredMovie.backdrop_path}` : `${TMDB_IMAGE_BASE}${featuredMovie.poster_path}`}
                                                     alt={featuredMovie.title || featuredMovie.name}
-                                                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                                                    className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
                                                 />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent"></div>
-                                                <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
+                                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent"></div>
+                                                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
                                             </div>
                                             {/* Foreground details overlay */}
-                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
+                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
                                                 {featuredLogo ? (
                                                     <img 
                                                         src={`https://image.tmdb.org/t/p/w500${featuredLogo}`} 
                                                         alt={featuredMovie.title || featuredMovie.name} 
-                                                        className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-left mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
+                                                        className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
                                                     />
                                                 ) : (
                                                     <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
@@ -4727,7 +4727,7 @@ export default function App() {
                                                     </h1>
                                                 )}
 
-                                                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-zinc-300">
+                                                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-zinc-300">
                                                     {featuredMovie.vote_average ? (
                                                         <span className="flex items-center gap-1 font-bold text-amber-400">
                                                             <Star size={13} fill="currentColor" /> {featuredMovie.vote_average.toFixed(1)}
@@ -4745,7 +4745,7 @@ export default function App() {
                                                     {featuredMovie.overview}
                                                 </p>
 
-                                                <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-auto mt-1 md:mt-2">
+                                                <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full md:w-auto mt-1 md:mt-2">
                                                     {isExclusive && (
                                                         <TvFocusButton
                                                             onClick={() => setSelectedMovie(featuredMovie)}

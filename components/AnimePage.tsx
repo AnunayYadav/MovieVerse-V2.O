@@ -1205,19 +1205,19 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
             <img
               src={featured.bannerImage || featured.coverImage.extraLarge || featured.coverImage.large}
               alt={getAnimeTitle(featured)}
-              className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+              className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
               referrerPolicy="no-referrer"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-7 md:p-12 md:pb-16 z-20 flex flex-col items-start gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 text-left font-sans">
+          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
             {featuredLogoUrl ? (
               <img 
                 src={featuredLogoUrl} 
                 alt={getAnimeTitle(featured)} 
-                className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-left mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
+                className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
               />
             ) : (
               <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
@@ -1225,7 +1225,7 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
               </h1>
             )}
 
-            <div className="flex flex-wrap items-center gap-3.5 text-xs font-medium text-gray-300">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3.5 text-xs font-medium text-gray-300">
               {featured.averageScore && (
                 <span className="text-green-400 font-bold">{featured.averageScore ? `${(featured.averageScore / 10).toFixed(1)} Score` : ''}</span>
               )}
@@ -1243,7 +1243,7 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
               {cleanDescription(featured.description) || "Step into this captivating anime world."}
             </p>
 
-            <div className="flex flex-row items-center gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
+            <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
               <TvFocusButton
                 onClick={() => handleAnimeClick(featured)}
                 className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
