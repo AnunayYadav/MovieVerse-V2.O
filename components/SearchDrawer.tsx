@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, X, Sparkles, User, Folder, ChevronRight } from 'lucide-react';
+import { Search, X, Sparkles, User, Folder, ChevronRight, Radio } from 'lucide-react';
 import { TMDB_BASE_URL, TMDB_IMAGE_BASE } from './Shared';
+import { LiveChannel } from '../types';
+import { LiveTVCard, LiveTVCountryFilter, searchLiveTVChannels } from './LiveTV';
+import { LiveTVPlayer } from './LiveTVPlayer';
 
 interface SearchDrawerProps {
     isOpen: boolean;
@@ -19,7 +22,7 @@ interface SearchDrawerProps {
     userProfile?: any;
 }
 
-type SearchTab = 'Content' | 'Collections' | 'Cast & Crew';
+type SearchTab = 'Content' | 'Collections' | 'Cast & Crew' | 'Live TV';
 
 interface CategorizedResults {
     anime: any[];
@@ -28,6 +31,7 @@ interface CategorizedResults {
     manga: any[];
     collections: any[];
     cast: any[];
+    liveTv: LiveChannel[];
 }
 
 const emptyResults: CategorizedResults = {
@@ -36,7 +40,8 @@ const emptyResults: CategorizedResults = {
     tvShows: [],
     manga: [],
     collections: [],
-    cast: []
+    cast: [],
+    liveTv: []
 };
 
 export const SearchDrawer: React.FC<SearchDrawerProps> = ({
@@ -57,14 +62,18 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
 }) => {
     const [query, setQuery] = useState('');
     const [activeTab, setActiveTab] = useState<SearchTab>('Content');
+    const [contentFilter, setContentFilter] = useState<'all' | 'movies' | 'tv' | 'anime' | 'manga'>('all');
     const [results, setResults] = useState<CategorizedResults>(emptyResults);
     const [loading, setLoading] = useState(false);
+    const [selectedLiveChannel, setSelectedLiveChannel] = useState<LiveChannel | null>(null);
+    const [liveTvCountry, setLiveTvCountry] = useState<string>(() => localStorage.getItem('livetv_selected_country') || 'ALL');
     const inputRef = useRef<HTMLInputElement>(null);
     const resultsCache = useRef<Record<string, CategorizedResults>>({});
 
     // Auto-focus input when opened
     useEffect(() => {
         if (isOpen) {
+            setLiveTvCountry(localStorage.getItem('livetv_selected_country') || 'ALL');
             const timer = setTimeout(() => {
                 inputRef.current?.focus();
             }, 100);
@@ -73,6 +82,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
             setQuery('');
             setResults(emptyResults);
             setActiveTab('Content');
+            setContentFilter('all');
         }
     }, [isOpen]);
 
@@ -96,7 +106,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
             return;
         }
 
-        const cacheKey = `${tab}:${trimmed.toLowerCase()}`;
+        const cacheKey = `${tab}:${tab === 'Live TV' ? `${liveTvCountry}:` : ''}${trimmed.toLowerCase()}`;
         if (resultsCache.current[cacheKey]) {
             setResults(resultsCache.current[cacheKey]);
             setLoading(false);
@@ -226,6 +236,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                 title,
                                 name: title,
                                 poster_path: poster,
+                                raw_poster: rawPoster,
                                 year: m.attributes?.year ? String(m.attributes.year) : '',
                                 badgeType: 'Manga'
                             };
@@ -260,6 +271,8 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                     const data = await res.json();
                     newResults.cast = (data.results || []).slice(0, 16);
                 }
+            } else if (tab === 'Live TV') {
+                newResults.liveTv = await searchLiveTVChannels(trimmed, liveTvCountry, 24);
             }
 
             resultsCache.current[cacheKey] = newResults;
@@ -270,7 +283,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         } finally {
             setLoading(false);
         }
-    }, [apiKey, userProfile]);
+    }, [apiKey, userProfile, liveTvCountry]);
 
     // Debounced search when query or tab changes
     useEffect(() => {
@@ -333,7 +346,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         inputRef.current?.focus();
     };
 
-    const tabs: SearchTab[] = ['Content', 'Collections', 'Cast & Crew'];
+    const tabs: SearchTab[] = ['Content', 'Collections', 'Cast & Crew', 'Live TV'];
 
     // Total content count check
     const hasContentResults =
@@ -341,6 +354,12 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         results.movies.length > 0 ||
         results.tvShows.length > 0 ||
         results.manga.length > 0;
+
+    const totalContentMatches =
+        results.movies.length +
+        results.tvShows.length +
+        results.anime.length +
+        results.manga.length;
 
     const renderCard = (item: any) => {
         const title = item.title || item.name || 'Untitled';
@@ -354,9 +373,14 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         }
 
         const year = item.year || (item.release_date || item.first_air_date || '').split('-')[0];
-        const poster = item.poster_path
-            ? (item.poster_path.startsWith('http') ? item.poster_path : `${TMDB_IMAGE_BASE}${item.poster_path}`)
-            : `https://placehold.co/300x450/141416/777?text=${encodeURIComponent(title.slice(0, 15))}`;
+        const fallbackPlaceholder = `https://placehold.co/300x450/141416/777?text=${encodeURIComponent(title.slice(0, 15))}`;
+        let poster = item.poster_path;
+        if (poster && !poster.startsWith('http') && !poster.startsWith('/api/')) {
+            poster = `${TMDB_IMAGE_BASE}${poster.startsWith('/') ? poster : `/${poster}`}`;
+        }
+        if (!poster) {
+            poster = fallbackPlaceholder;
+        }
 
         return (
             <div
@@ -368,6 +392,15 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                     <img
                         src={poster}
                         alt={title}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                            const img = e.currentTarget;
+                            if (item.raw_poster && img.src !== item.raw_poster) {
+                                img.src = item.raw_poster;
+                            } else if (img.src !== fallbackPlaceholder) {
+                                img.src = fallbackPlaceholder;
+                            }
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                     />
@@ -412,7 +445,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search for Movies, Shows, Anime, Manga, Cast & Crew..."
+                                placeholder="Search for Movies, Shows, Anime, Manga, Live TV, Cast & Crew..."
                                 className="w-full bg-transparent border-none outline-none text-sm md:text-base text-zinc-100 placeholder-zinc-500 font-normal selection:bg-white/20"
                             />
                             {query && (
@@ -565,8 +598,37 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                         {/* TAB: CONTENT (Categorized into separate rows) */}
                                         {activeTab === 'Content' && (
                                             <>
+                                                {hasContentResults && (
+                                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar select-none">
+                                                        {[
+                                                            { id: 'all' as const, label: 'All', count: totalContentMatches },
+                                                            { id: 'movies' as const, label: 'Movies', count: results.movies.length },
+                                                            { id: 'tv' as const, label: 'TV Shows', count: results.tvShows.length },
+                                                            { id: 'anime' as const, label: 'Anime', count: results.anime.length },
+                                                            { id: 'manga' as const, label: 'Manga', count: results.manga.length },
+                                                        ].filter(p => p.id === 'all' || p.count > 0).map(pill => {
+                                                            const active = contentFilter === pill.id;
+                                                            return (
+                                                                <button
+                                                                    key={pill.id}
+                                                                    type="button"
+                                                                    onClick={() => setContentFilter(pill.id)}
+                                                                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                                                                        active
+                                                                            ? 'bg-white text-black font-semibold'
+                                                                            : 'bg-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/[0.12]'
+                                                                    }`}
+                                                                >
+                                                                    <span>{pill.label}</span>
+                                                                    <span className={`text-[10px] ${active ? 'text-black/60' : 'text-zinc-500'}`}>{pill.count}</span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+
                                                 {/* 1. Movies Section (First) */}
-                                                {results.movies.length > 0 && (
+                                                {(contentFilter === 'all' || contentFilter === 'movies') && results.movies.length > 0 && (
                                                     <div className="space-y-2.5">
                                                         <div className="flex items-center gap-2 select-none">
                                                             <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
@@ -583,7 +645,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                 )}
 
                                                 {/* 2. TV Shows Section */}
-                                                {results.tvShows.length > 0 && (
+                                                {(contentFilter === 'all' || contentFilter === 'tv') && results.tvShows.length > 0 && (
                                                     <div className="space-y-2.5">
                                                         <div className="flex items-center gap-2 select-none">
                                                             <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
@@ -600,7 +662,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                 )}
 
                                                 {/* 3. Anime Section */}
-                                                {results.anime.length > 0 && (
+                                                {(contentFilter === 'all' || contentFilter === 'anime') && results.anime.length > 0 && (
                                                     <div className="space-y-2.5">
                                                         <div className="flex items-center gap-2 select-none">
                                                             <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
@@ -617,7 +679,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                 )}
 
                                                 {/* 4. Manga Section */}
-                                                {results.manga.length > 0 && (
+                                                {(contentFilter === 'all' || contentFilter === 'manga') && results.manga.length > 0 && (
                                                     <div className="space-y-2.5">
                                                         <div className="flex items-center gap-2 select-none">
                                                             <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
@@ -734,6 +796,41 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                 )}
                                             </>
                                         )}
+                                        {/* TAB: LIVE TV */}
+                                        {activeTab === 'Live TV' && (
+                                            <div className="space-y-3">
+                                                <div className="flex items-center justify-between gap-2 select-none">
+                                                    <span className="text-xs font-medium text-zinc-400">
+                                                        {results.liveTv.length} channel{results.liveTv.length === 1 ? '' : 's'}
+                                                    </span>
+                                                    <LiveTVCountryFilter
+                                                        selectedCountry={liveTvCountry}
+                                                        onChange={setLiveTvCountry}
+                                                    />
+                                                </div>
+                                                {results.liveTv.length > 0 ? (
+                                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                                                        {results.liveTv.map((channel, idx) => (
+                                                            <LiveTVCard
+                                                                key={`${channel.id}-${idx}`}
+                                                                channel={channel}
+                                                                index={idx}
+                                                                onPlay={(c) => {
+                                                                    setSelectedLiveChannel(c);
+                                                                    onClose();
+                                                                }}
+                                                                className="w-full"
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="py-10 text-center text-zinc-500 text-xs select-none flex flex-col items-center">
+                                                        <Radio size={28} className="mb-2 text-zinc-600 opacity-60" />
+                                                        <span>No Live TV channels found for "{query}".</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -741,6 +838,15 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                     </div>
                 </div>
             </div>
+
+            {selectedLiveChannel && (
+                <LiveTVPlayer
+                    channel={selectedLiveChannel}
+                    playlist={results.liveTv}
+                    onSelectChannel={(c) => setSelectedLiveChannel(c)}
+                    onClose={() => setSelectedLiveChannel(null)}
+                />
+            )}
         </>
     );
 };

@@ -1013,14 +1013,17 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
                     <>
                         {/* Hero Movie Banner */}
                         {loading && ottMovies.length === 0 ? (
-                            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none bg-white/5 animate-pulse flex items-end p-6 md:p-12">
-                                <div className="space-y-4 max-w-2xl w-full">
-                                    <div className="h-10 bg-white/10 rounded w-3/4 mx-auto md:mx-0"></div>
-                                    <div className="h-4 bg-white/10 rounded w-1/2 mx-auto md:mx-0"></div>
-                                    <div className="h-14 bg-white/10 rounded w-full"></div>
-                                    <div className="flex justify-center md:justify-start gap-3">
-                                        <div className="h-10 bg-white/10 rounded-full w-32"></div>
-                                        <div className="h-10 bg-white/10 rounded-full w-32"></div>
+                            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none bg-zinc-900/40 overflow-hidden animate-pulse">
+                                <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-4 md:max-w-4xl">
+                                    <div className="h-9 md:h-14 w-52 md:w-80 bg-white/10 rounded-xl" />
+                                    <div className="h-3.5 w-44 bg-white/10 rounded-full" />
+                                    <div className="space-y-1.5 w-full max-w-xl">
+                                        <div className="h-3 w-full bg-white/[0.07] rounded" />
+                                        <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
+                                    </div>
+                                    <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
+                                        <div className="h-10 w-32 bg-white/15 rounded-full" />
+                                        <div className="h-10 w-28 bg-white/10 rounded-full" />
                                     </div>
                                 </div>
                             </div>
@@ -1089,13 +1092,20 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ apiKey, onMovieClick, 
 
                             {/* Horizontal scrollable subcategories */}
                             {loadingSubcategories ? (
-                                <div className="space-y-12 mb-12">
-                                    {getSubcategoriesConfig(activeOtt, activeProvider?.provider_name || 'this App').map((cat, idx) => (
-                                        <div key={idx} className="mb-10">
-                                            <div className="h-5 bg-white/10 rounded w-48 mb-4 animate-pulse"></div>
-                                            <div className="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
-                                                {[...Array(6)].map((_, i) => (
-                                                    <div key={i} className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/5 rounded-xl border border-white/5 animate-pulse"></div>
+                                <div className="space-y-10 mb-12 animate-pulse">
+                                    {getSubcategoriesConfig(activeOtt, activeProvider?.provider_name || 'this App').slice(0, 4).map((cat, idx) => (
+                                        <div key={idx} className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                                <div className="h-5 bg-white/10 rounded-md w-44" />
+                                                <div className="h-3.5 bg-white/10 rounded w-14" />
+                                            </div>
+                                            <div className="flex gap-4 overflow-x-hidden pb-2 -mx-4 px-4 md:-mx-8 md:px-8">
+                                                {[...Array(7)].map((_, i) => (
+                                                    <div key={i} className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] space-y-2">
+                                                        <div className="w-full aspect-[2/3] bg-white/[0.06] rounded-xl border border-white/5" />
+                                                        <div className="h-3.5 w-4/5 bg-white/[0.08] rounded" />
+                                                        <div className="h-2.5 w-1/2 bg-white/[0.05] rounded" />
+                                                    </div>
                                                 ))}
                                             </div>
                                         </div>

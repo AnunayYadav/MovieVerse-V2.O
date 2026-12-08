@@ -1837,8 +1837,8 @@ export const ExpandedCategoryModal: React.FC<ExpandedCategoryModalProps> = ({
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-[150] flex flex-col bg-[#030303]/98 backdrop-blur-2xl">
+    return createPortal(
+        <div className="fixed inset-0 z-[200] flex flex-col bg-[#030303]">
             {/* Minimal Header */}
             <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-white/[0.06] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-black/50">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -1906,7 +1906,8 @@ export const ExpandedCategoryModal: React.FC<ExpandedCategoryModalProps> = ({
                     </div>
                 )}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

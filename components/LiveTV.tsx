@@ -24,7 +24,7 @@ const CATEGORIES = [
   { id: 'lifestyle', name: 'Lifestyle & Travel', icon: '🧘' }
 ];
 
-const COUNTRIES = [
+export const COUNTRIES = [
     { id: 'ALL', name: 'All Countries', icon: '🌍' },
     { id: 'IN', name: 'India', icon: '🇮🇳' },
     { id: 'US', name: 'United States', icon: '🇺🇸' },
@@ -204,7 +204,7 @@ const parseM3U = (data: string): LiveChannel[] => {
 // Global playlist cache to share requests and parse once
 const playlistCache = new Map<string, Promise<LiveChannel[]>>();
 
-const fetchAndParseM3U = (url: string): Promise<LiveChannel[]> => {
+export const fetchAndParseM3U = (url: string): Promise<LiveChannel[]> => {
     let cached = playlistCache.get(url);
     if (cached) {
         return cached;
@@ -232,6 +232,122 @@ export const cleanChannelName = (name: string): string => {
         .replace(/\s*\[.*?\]/g, '')
         .replace(/\s*\(\d+p\)/gi, '')
         .trim();
+};
+
+// Normalize text for slug-friendly channel matching (e.g. "shinchan" -> "shin-chan")
+export const normalizeChannelSlug = (value: string): string =>
+    value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export const channelMatchesQuery = (channel: LiveChannel, rawQuery: string): boolean => {
+    const qLower = rawQuery.trim().toLowerCase();
+    if (!qLower) return true;
+    const qSlug = normalizeChannelSlug(qLower);
+    const nameLower = channel.name.toLowerCase();
+    const groupLower = (channel.group || '').toLowerCase();
+    if (nameLower.includes(qLower) || groupLower.includes(qLower)) return true;
+    if (!qSlug) return false;
+    return (
+        normalizeChannelSlug(channel.name).includes(qSlug) ||
+        normalizeChannelSlug(channel.group || '').includes(qSlug)
+    );
+};
+
+export const searchLiveTVChannels = async (
+    rawQuery: string,
+    countryCode: string = 'ALL',
+    limit: number = 60
+): Promise<LiveChannel[]> => {
+    const qLower = rawQuery.trim().toLowerCase();
+    if (!qLower) return [];
+    const qSlug = normalizeChannelSlug(qLower);
+    const url =
+        countryCode && countryCode !== 'ALL'
+            ? `https://iptv-org.github.io/iptv/countries/${countryCode.toLowerCase()}.m3u`
+            : 'https://iptv-org.github.io/iptv/index.m3u';
+
+    const allChannels = await fetchAndParseM3U(url).catch(() => [] as LiveChannel[]);
+    const seenUrls = new Set<string>();
+    const matched: LiveChannel[] = [];
+
+    for (const c of allChannels) {
+        if (seenUrls.has(c.url)) continue;
+        if (channelMatchesQuery(c, qLower)) {
+            seenUrls.add(c.url);
+            matched.push(c);
+        }
+    }
+
+    matched.sort((a, b) => {
+        const aNameSlug = normalizeChannelSlug(a.name);
+        const bNameSlug = normalizeChannelSlug(b.name);
+        const aStarts = (a.name.toLowerCase().startsWith(qLower) || (qSlug && aNameSlug.startsWith(qSlug))) ? 1 : 0;
+        const bStarts = (b.name.toLowerCase().startsWith(qLower) || (qSlug && bNameSlug.startsWith(qSlug))) ? 1 : 0;
+        if (aStarts !== bStarts) return bStarts - aStarts;
+        const aLogo = a.logo ? 1 : 0;
+        const bLogo = b.logo ? 1 : 0;
+        return bLogo - aLogo;
+    });
+
+    return matched.slice(0, limit);
+};
+
+export const LiveTVCountryFilter: React.FC<{
+    selectedCountry: string;
+    onChange: (countryId: string) => void;
+}> = ({ selectedCountry, onChange }) => {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+    const active = COUNTRIES.find(c => c.id === selectedCountry) || COUNTRIES[0];
+
+    useEffect(() => {
+        if (!open) return;
+        const handleOutside = (e: MouseEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, [open]);
+
+    return (
+        <div className="relative" ref={ref}>
+            <button
+                type="button"
+                onClick={() => setOpen(v => !v)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-zinc-200 hover:text-white transition-all cursor-pointer select-none"
+            >
+                {renderCountryFlag(active.id, "w-4 h-3 object-cover rounded-sm shrink-0")}
+                <span className="truncate max-w-[110px] sm:max-w-[140px]">{active.name}</span>
+                <ChevronDown size={13} className={`text-zinc-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+            </button>
+            {open && (
+                <div className="absolute right-0 mt-2 w-56 max-h-64 overflow-y-auto custom-scrollbar bg-[#121215]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-1.5 z-50">
+                    {COUNTRIES.map(country => (
+                        <button
+                            key={country.id}
+                            type="button"
+                            onClick={() => {
+                                onChange(country.id);
+                                setOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-lg transition-colors cursor-pointer ${
+                                selectedCountry === country.id
+                                    ? 'bg-white/15 text-white font-semibold'
+                                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                            }`}
+                        >
+                            <span className="flex items-center gap-2.5 truncate">
+                                {renderCountryFlag(country.id, "w-4 h-3 object-cover rounded-sm shrink-0")}
+                                <span className="truncate">{country.name}</span>
+                            </span>
+                            {selectedCountry === country.id && <Check size={12} className="shrink-0 text-white" />}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 };
 
 // Sleek 16:9 premium channel card component
@@ -543,9 +659,7 @@ const LiveTVRow: React.FC<{
     }, [categoryId, countryCode, languageCode]);
 
     const filtered = useMemo(() => {
-        return channels.filter(c => 
-            c.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        return channels.filter(c => channelMatchesQuery(c, searchQuery));
     }, [channels, searchQuery]);
 
     // D-pad focused loading: if focus is near the end, load more
@@ -869,7 +983,7 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                 };
 
                 const filteredAndSorted = uniqueResults
-                    .filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                    .filter(c => channelMatchesQuery(c, searchQuery))
                     .sort((a, b) => getViewerCount(b.name) - getViewerCount(a.name));
 
                 setSearchChannels(filteredAndSorted);

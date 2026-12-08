@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, X, Sparkles, Folder, User, Film, Tv, BookOpen, Star, Ghost } from 'lucide-react';
+import { Search, X, Sparkles, Folder, User, Film, Tv, BookOpen, Star, Ghost, Radio } from 'lucide-react';
 import { TMDB_BASE_URL, TMDB_IMAGE_BASE } from './Shared';
+import { LiveChannel } from '../types';
+import { LiveTVCard, LiveTVCountryFilter, searchLiveTVChannels } from './LiveTV';
+import { LiveTVPlayer } from './LiveTVPlayer';
 
-export type SearchTab = 'Content' | 'Collections' | 'Cast & Crew';
+export type SearchTab = 'Content' | 'Collections' | 'Cast & Crew' | 'Live TV';
 
 export interface CategorizedSearchResults {
     movies: any[];
@@ -11,6 +14,7 @@ export interface CategorizedSearchResults {
     manga: any[];
     collections: any[];
     cast: any[];
+    liveTv: LiveChannel[];
 }
 
 const emptyResults: CategorizedSearchResults = {
@@ -19,7 +23,8 @@ const emptyResults: CategorizedSearchResults = {
     anime: [],
     manga: [],
     collections: [],
-    cast: []
+    cast: [],
+    liveTv: []
 };
 
 interface SearchPageProps {
@@ -56,6 +61,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     const [contentFilter, setContentFilter] = useState<'all' | 'movies' | 'tv' | 'anime' | 'manga'>('all');
     const [results, setResults] = useState<CategorizedSearchResults>(emptyResults);
     const [loading, setLoading] = useState(false);
+    const [selectedLiveChannel, setSelectedLiveChannel] = useState<LiveChannel | null>(null);
+    const [liveTvCountry, setLiveTvCountry] = useState<string>(() => localStorage.getItem('livetv_selected_country') || 'ALL');
     const inputRef = useRef<HTMLInputElement>(null);
     const cacheRef = useRef<Record<string, CategorizedSearchResults>>({});
 
@@ -74,7 +81,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             return;
         }
 
-        const cacheKey = `${tab}:${trimmed.toLowerCase()}`;
+        const cacheKey = `${tab}:${tab === 'Live TV' ? `${liveTvCountry}:` : ''}${trimmed.toLowerCase()}`;
         if (cacheRef.current[cacheKey]) {
             setResults(cacheRef.current[cacheKey]);
             setLoading(false);
@@ -203,6 +210,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                 title,
                                 name: title,
                                 poster_path: poster,
+                                raw_poster: rawPoster,
                                 year: m.attributes?.year ? String(m.attributes.year) : '',
                                 badgeType: 'Manga'
                             };
@@ -235,6 +243,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     const data = await res.json();
                     newResults.cast = (data.results || []).slice(0, 24);
                 }
+            } else if (tab === 'Live TV') {
+                newResults.liveTv = await searchLiveTVChannels(trimmed, liveTvCountry, 60);
             }
 
             cacheRef.current[cacheKey] = newResults;
@@ -245,7 +255,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         } finally {
             setLoading(false);
         }
-    }, [apiKey]);
+    }, [apiKey, liveTvCountry]);
 
     // Debounce search when query or activeTab changes
     useEffect(() => {
@@ -286,7 +296,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         inputRef.current?.focus();
     };
 
-    const tabs: SearchTab[] = ['Content', 'Collections', 'Cast & Crew'];
+    const tabs: SearchTab[] = ['Content', 'Collections', 'Cast & Crew', 'Live TV'];
 
     const totalContentMatches =
         results.movies.length +
@@ -303,12 +313,13 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         const year = item.year || (item.release_date || item.first_air_date || '').split('-')[0];
         const rating = item.vote_average ? Number(item.vote_average) : 0;
 
+        const fallbackPlaceholder = `https://placehold.co/320x480/121214/555?text=${encodeURIComponent(title.slice(0, 16))}`;
         let poster = item.poster_path;
         if (poster && !poster.startsWith('http') && !poster.startsWith('/api/')) {
             poster = `${TMDB_IMAGE_BASE}${poster.startsWith('/') ? poster : `/${poster}`}`;
         }
         if (!poster) {
-            poster = `https://placehold.co/320x480/121214/555?text=${encodeURIComponent(title.slice(0, 16))}`;
+            poster = fallbackPlaceholder;
         }
 
         const handleClick = () => {
@@ -332,6 +343,15 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                         alt={title}
                         loading="lazy"
                         decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                            const img = e.currentTarget;
+                            if (item.raw_poster && img.src !== item.raw_poster) {
+                                img.src = item.raw_poster;
+                            } else if (img.src !== fallbackPlaceholder) {
+                                img.src = fallbackPlaceholder;
+                            }
+                        }}
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
 
@@ -380,7 +400,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                         type="text"
                         value={query}
                         onChange={handleInputChange}
-                        placeholder="Search for Movies, Shows, Anime, Manga, Cast & Crew..."
+                        placeholder="Search for Movies, Shows, Anime, Manga, Live TV, Cast & Crew..."
                         className="w-full bg-transparent border-none outline-none text-sm sm:text-base md:text-lg text-zinc-100 placeholder-zinc-500 font-normal selection:bg-white/20"
                     />
                     {query && (
@@ -733,9 +753,58 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                 )}
                             </div>
                         )}
+                        {/* TAB 4: LIVE TV */}
+                        {activeTab === 'Live TV' && (
+                            <div className="space-y-6">
+                                <div className="flex items-center justify-between gap-2 select-none">
+                                    <div className="flex items-center gap-2">
+                                        <Radio size={16} className="text-zinc-400" />
+                                        <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                                            Live TV Channels
+                                        </h2>
+                                        <span className="text-xs text-zinc-500 font-medium">
+                                            ({results.liveTv.length})
+                                        </span>
+                                    </div>
+                                    <LiveTVCountryFilter
+                                        selectedCountry={liveTvCountry}
+                                        onChange={setLiveTvCountry}
+                                    />
+                                </div>
+                                {results.liveTv.length > 0 ? (
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+                                        {results.liveTv.map((channel, idx) => (
+                                            <LiveTVCard
+                                                key={`${channel.id}-${idx}`}
+                                                channel={channel}
+                                                index={idx}
+                                                onPlay={(c) => setSelectedLiveChannel(c)}
+                                                className="w-full"
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="py-20 text-center text-zinc-500 text-sm select-none flex flex-col items-center">
+                                        <Radio size={44} className="mb-3 text-zinc-600 opacity-60" />
+                                        <p className="font-medium text-zinc-400">
+                                            No Live TV channels found for "{query}".
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </>
                 )}
             </div>
+
+            {selectedLiveChannel && (
+                <LiveTVPlayer
+                    channel={selectedLiveChannel}
+                    playlist={results.liveTv}
+                    onSelectChannel={(c) => setSelectedLiveChannel(c)}
+                    onClose={() => setSelectedLiveChannel(null)}
+                />
+            )}
         </div>
     );
 };

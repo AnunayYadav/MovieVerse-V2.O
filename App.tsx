@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
-import { Search, Film, Menu, TrendingUp, Tv, Ghost, Calendar, Star, X, Sparkles, Settings, Globe, Bookmark, Heart, Folder, Languages, Filter, ChevronDown, Info, Plus, Cloud, CloudOff, Clock, Bell, History, Users, Tag, Dice5, Crown, Radio, LayoutGrid, Award, Baby, ChevronRight, PlayCircle, Play, Megaphone, CalendarDays, Compass, Home, Map, Loader2, Trophy, RefreshCcw, Check, MonitorPlay, Layers, LogOut, Download, User, FileText, MessageSquare, Zap, ArrowLeft, Inbox, Flame, MoreHorizontal } from 'lucide-react';
+import { Search, Film, Menu, TrendingUp, Tv, Ghost, Calendar, Star, X, Sparkles, Settings, Globe, Bookmark, Heart, Folder, Languages, Filter, ChevronDown, Info, Plus, Cloud, CloudOff, Clock, Bell, History, Users, Tag, Dice5, Crown, Radio, LayoutGrid, Award, Baby, ChevronRight, PlayCircle, Play, Megaphone, CalendarDays, Compass, Home, Loader2, Trophy, RefreshCcw, Check, MonitorPlay, Layers, LogOut, Download, User, FileText, MessageSquare, Zap, ArrowLeft, Inbox, Flame, MoreHorizontal } from 'lucide-react';
 import { Movie, UserProfile, GENRES_MAP, GENRES_LIST, INDIAN_LANGUAGES, MaturityRating, Keyword } from './types';
 import { LogoLoader, MovieSkeleton, MovieCard, PersonCard, UserAvatar, TMDB_BASE_URL, TMDB_BACKDROP_BASE, TMDB_IMAGE_BASE, getTmdbKey, BrandLogo, getMovieVerseRating, MVRatingBadge, tvFetch, getMovieLogo, AnimeNavIcon, MangaNavIcon } from './components/Shared';
 import { SearchDrawer } from './components/SearchDrawer';
@@ -17,6 +17,7 @@ const MoviePlayer = React.lazy(() => import('./components/MoviePlayer').then(m =
 import { PROVIDERS } from './components/Providers';
 import { LiveTV } from './components/LiveTV';
 import { ExplorePage } from './components/ExplorePage';
+import { GenrePage } from './components/GenrePage';
 import { AnimePage } from './components/AnimePage';
 import { MangaPage } from './components/MangaPage';
 import { NovelPage } from './components/NovelPage';
@@ -893,6 +894,8 @@ const GENRE_CURATED_BACKDROPS: Record<string, string> = {
     "Romance": "https://image.tmdb.org/t/p/w780/qJeU7KM4o0Zeq80M6t0xU0082qM.jpg"
 };
 
+const genreBackdropCache = new Map<number, string>();
+
 const GenreCard = ({
     genreName,
     genreId,
@@ -905,7 +908,40 @@ const GenreCard = ({
     apiKey?: string;
     key?: string | number;
 }) => {
-    const backdropUrl = GENRE_CURATED_BACKDROPS[genreName] || `https://placehold.co/600x338/111/444?text=${encodeURIComponent(genreName)}`;
+    const [imgSrc, setImgSrc] = useState<string | null>(
+        () => genreBackdropCache.get(genreId) || GENRE_CURATED_BACKDROPS[genreName] || null
+    );
+    const [hidden, setHidden] = useState(false);
+
+    const fetchFallbackBackdrop = useCallback(async () => {
+        const cached = genreBackdropCache.get(genreId);
+        if (cached) {
+            setImgSrc(cached);
+            setHidden(false);
+            return;
+        }
+        if (!apiKey) return;
+        try {
+            const res = await fetch(`${TMDB_BASE_URL}/discover/movie?api_key=${apiKey}&with_genres=${genreId}&sort_by=popularity.desc&page=1`);
+            if (!res.ok) return;
+            const data = await res.json();
+            const match = (data.results || []).find((m: any) => m.backdrop_path);
+            if (match?.backdrop_path) {
+                const url = `https://image.tmdb.org/t/p/w780${match.backdrop_path}`;
+                genreBackdropCache.set(genreId, url);
+                setImgSrc(url);
+                setHidden(false);
+            }
+        } catch {
+            // Keep clean dark card if offline
+        }
+    }, [genreId, apiKey]);
+
+    useEffect(() => {
+        if (!imgSrc && apiKey) {
+            fetchFallbackBackdrop();
+        }
+    }, [imgSrc, apiKey, fetchFallbackBackdrop]);
 
     const { ref } = useTvFocus({
         onEnterPress: () => onClick()
@@ -917,12 +953,18 @@ const GenreCard = ({
             onClick={onClick}
             className="relative w-[180px] md:w-[220px] shrink-0 aspect-[16/9] rounded-xl overflow-hidden bg-zinc-900 border border-white/5 cursor-pointer shadow-lg hover:scale-105 hover:border-white/20 transition-all duration-300 group"
         >
-            <img
-                src={backdropUrl}
-                alt={genreName}
-                className="w-full h-full object-cover opacity-60 group-hover:opacity-85 transition-all duration-500"
-                loading="lazy"
-            />
+            {imgSrc && !hidden && (
+                <img
+                    src={imgSrc}
+                    alt={genreName}
+                    className="w-full h-full object-cover opacity-60 group-hover:opacity-85 transition-all duration-500"
+                    loading="lazy"
+                    onError={() => {
+                        setHidden(true);
+                        fetchFallbackBackdrop();
+                    }}
+                />
+            )}
             {/* Overlay with high-contrast text */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex items-center justify-center p-3 text-center">
                 <span className="text-white text-xs md:text-sm font-black uppercase tracking-[0.2em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] group-hover:scale-105 transition-transform duration-300">
@@ -4387,6 +4429,14 @@ export default function App() {
                         <WatchPartyRoomsPage
                             apiKey={apiKey}
                             onJoinRoom={handleJoinWatchParty}
+                        />
+                    ) : (!searchQuery && GENRES_LIST.includes(selectedCategory) && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId) ? (
+                        <GenrePage
+                            genreName={selectedCategory}
+                            apiKey={apiKey}
+                            onMovieClick={setSelectedMovie}
+                            onClose={resetToHome}
+                            isExclusive={isExclusive}
                         />
                     ) : selectedCategory === "LiveTV" ? (<LiveTV userProfile={userProfile} searchQuery={searchQuery} />) : selectedCategory === "Anime" ? (
                         <AnimePage
