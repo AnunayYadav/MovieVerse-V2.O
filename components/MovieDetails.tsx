@@ -4075,72 +4075,85 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                         <div className="flex items-center justify-between">
                                                             <h3 className="text-base md:text-lg font-semibold text-white tracking-tight flex items-center gap-2">
                                                                 <span>Trailers & More</span>
-                                                                <span className="text-xs font-medium text-zinc-400 bg-white/[0.06] border border-white/[0.08] px-2.5 py-0.5 rounded-full">
+                                                                <span className="text-xs font-medium text-white/65 bg-white/[0.07] px-2.5 py-0.5 rounded-full">
                                                                     {allVideos.length}
                                                                 </span>
                                                             </h3>
                                                         </div>
 
-                                                        {featuredVideo && (
-                                                            <div className="relative w-full max-w-md sm:max-w-lg aspect-video rounded-xl overflow-hidden group bg-white/[0.03] border border-white/[0.08] shadow-lg">
-                                                                <img 
-                                                                    src={`https://img.youtube.com/vi/${featuredVideo.key}/maxresdefault.jpg`}
-                                                                    onError={(e) => {
-                                                                        (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${featuredVideo.key}/hqdefault.jpg`;
-                                                                    }}
-                                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
-                                                                    alt={featuredVideo.name}
-                                                                />
-                                                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-between p-4 sm:p-5">
-                                                                    <div className="flex justify-end">
-                                                                        <span className="bg-black/60 backdrop-blur-md text-white/90 border border-white/10 text-[9px] uppercase font-semibold tracking-wider px-2.5 py-0.5 rounded-full">
-                                                                            Official Trailer
-                                                                        </span>
-                                                                    </div>
-                                                                    <div className="flex items-end justify-between gap-3">
-                                                                        <div className="min-w-0 flex-1">
-                                                                            <h4 className="font-semibold text-white text-sm sm:text-base drop-shadow-md line-clamp-1">
-                                                                                {featuredVideo.name}
-                                                                            </h4>
-                                                                            <p className="text-[11px] text-zinc-300 font-normal mt-0.5">YouTube HD Video</p>
+                                                        <div className={`grid grid-cols-1 ${otherVideos.length > 0 ? 'lg:grid-cols-[1.45fr_1fr] gap-4 items-start' : ''}`}>
+                                                            {featuredVideo && (
+                                                                <div
+                                                                    onClick={() => setViewingTrailerKey(featuredVideo.key)}
+                                                                    className={`relative w-full ${otherVideos.length === 0 ? 'max-w-2xl' : ''} aspect-video rounded-2xl overflow-hidden group bg-white/[0.03] shadow-xl cursor-pointer`}
+                                                                >
+                                                                    <img 
+                                                                        src={`https://img.youtube.com/vi/${featuredVideo.key}/maxresdefault.jpg`}
+                                                                        onError={(e) => {
+                                                                            (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${featuredVideo.key}/hqdefault.jpg`;
+                                                                        }}
+                                                                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                                                                        alt={featuredVideo.name}
+                                                                    />
+                                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-between p-4 sm:p-5">
+                                                                        <div className="flex justify-end">
+                                                                            <span className="bg-black/60 backdrop-blur-md text-white/90 text-[10px] uppercase font-semibold tracking-wider px-3 py-1 rounded-full">
+                                                                                {featuredVideo.type || 'Official Trailer'}
+                                                                            </span>
                                                                         </div>
-                                                                        <TvFocusButton 
-                                                                            onClick={() => setViewingTrailerKey(featuredVideo.key)}
-                                                                            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white hover:bg-zinc-100 text-black flex items-center justify-center shadow-xl transition-all duration-300 group-hover:scale-105 active:scale-95 flex-shrink-0 cursor-pointer border-0 outline-none"
-                                                                        >
-                                                                            <Play size={16} className="fill-black text-black translate-x-0.5" />
-                                                                        </TvFocusButton>
+                                                                        <div className="flex items-end justify-between gap-3">
+                                                                            <div className="min-w-0 flex-1">
+                                                                                <h4 className="font-semibold text-white text-sm sm:text-base drop-shadow-md line-clamp-1">
+                                                                                    {featuredVideo.name}
+                                                                                </h4>
+                                                                                <p className="text-[11px] text-white/65 font-normal mt-0.5">YouTube HD Video</p>
+                                                                            </div>
+                                                                            <TvFocusButton 
+                                                                                onClick={(e: any) => { e?.stopPropagation?.(); setViewingTrailerKey(featuredVideo.key); }}
+                                                                                className="w-11 h-11 rounded-full bg-white hover:bg-white/90 text-black flex items-center justify-center shadow-xl transition-all duration-300 group-hover:scale-105 active:scale-95 flex-shrink-0 cursor-pointer border-0 outline-none"
+                                                                            >
+                                                                                <Play size={16} className="fill-black text-black translate-x-0.5" />
+                                                                            </TvFocusButton>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
-                                                        )}
+                                                            )}
 
-                                                        {otherVideos.length > 0 && (
-                                                            <div className="flex gap-4 overflow-x-auto hide-scrollbar scroll-smooth py-2 pr-2">
-                                                                {otherVideos.map((video: any) => (
-                                                                    <TvFocusButton 
-                                                                        key={video.id || video.key}
-                                                                        onClick={() => setViewingTrailerKey(video.key)}
-                                                                        className="w-60 sm:w-64 flex-shrink-0 group relative aspect-video rounded-xl overflow-hidden cursor-pointer bg-white/[0.03] border border-white/[0.08] hover:border-white/20 text-left p-0 transition-all duration-300 hover:scale-[1.02]"
-                                                                    >
-                                                                        <img 
-                                                                            src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`}
-                                                                            className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-85"
-                                                                            alt={video.name}
-                                                                        />
-                                                                        <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                                                                            <div className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 flex items-center justify-center text-white transition-transform group-hover:scale-110">
-                                                                                <Play size={16} className="fill-white translate-x-0.5" />
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
-                                                                            <p className="text-xs font-medium text-white line-clamp-1">{video.name}</p>
-                                                                            <p className="text-[10px] text-zinc-400 font-normal uppercase tracking-wider">{video.type}</p>
-                                                                        </div>
-                                                                    </TvFocusButton>
-                                                                ))}
-                                                            </div>
-                                                        )}
+                                                            {otherVideos.length > 0 && (
+                                                                <div className="liquid-glass-panel rounded-2xl p-3 flex flex-col gap-2 lg:max-h-[410px]">
+                                                                    <div className="flex items-center justify-between px-1.5 pb-1">
+                                                                        <span className="text-xs font-semibold text-white/75">More Videos</span>
+                                                                        <span className="text-[11px] text-white/40">{otherVideos.length} clips</span>
+                                                                    </div>
+                                                                    <div className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto hide-scrollbar lg:custom-scrollbar pr-0.5">
+                                                                        {otherVideos.map((video: any) => (
+                                                                            <TvFocusButton 
+                                                                                key={video.id || video.key}
+                                                                                onClick={() => setViewingTrailerKey(video.key)}
+                                                                                className="w-60 lg:w-full flex-shrink-0 group flex flex-col lg:flex-row lg:items-center gap-2.5 rounded-xl overflow-hidden lg:overflow-visible cursor-pointer bg-white/[0.03] hover:bg-white/[0.08] text-left p-0 lg:p-2 transition-all duration-200"
+                                                                            >
+                                                                                <div className="relative w-full lg:w-32 aspect-video rounded-xl lg:rounded-lg overflow-hidden shrink-0 bg-black/40">
+                                                                                    <img 
+                                                                                        src={`https://img.youtube.com/vi/${video.key}/hqdefault.jpg`}
+                                                                                        className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-85"
+                                                                                        alt={video.name}
+                                                                                    />
+                                                                                    <div className="absolute inset-0 bg-black/35 group-hover:bg-black/15 transition-colors flex items-center justify-center">
+                                                                                        <div className="w-7 h-7 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center text-white transition-transform group-hover:scale-110">
+                                                                                            <Play size={12} className="fill-white translate-x-0.5" />
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <div className="min-w-0 flex-1 px-2.5 pb-2.5 lg:p-0">
+                                                                                    <p className="text-xs font-medium text-white/90 group-hover:text-white line-clamp-2 leading-snug">{video.name}</p>
+                                                                                    <p className="text-[10px] text-white/45 font-medium uppercase tracking-wider mt-1">{video.type}</p>
+                                                                                </div>
+                                                                            </TvFocusButton>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 )}
 
@@ -4150,17 +4163,17 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                         <div className="flex items-center justify-between">
                                                             <h3 className="text-base md:text-lg font-semibold text-white tracking-tight flex items-center gap-2">
                                                                 <span>Images</span>
-                                                                <span className="text-xs font-medium text-zinc-400 bg-white/[0.06] border border-white/[0.08] px-2.5 py-0.5 rounded-full">
+                                                                <span className="text-xs font-medium text-white/65 bg-white/[0.07] px-2.5 py-0.5 rounded-full">
                                                                     {backdrops.length}
                                                                 </span>
                                                             </h3>
                                                         </div>
-                                                        <div className="flex gap-4 overflow-x-auto hide-scrollbar scroll-smooth py-2 pr-2">
+                                                        <div className="flex gap-3.5 overflow-x-auto hide-scrollbar scroll-smooth py-2 pr-2">
                                                             {backdrops.map((img: any, i: number) => (
                                                                 <TvFocusButton 
                                                                     key={i} 
                                                                     onClick={() => setViewingImage(img.isFullUrl ? img.file_path : `${TMDB_BACKDROP_BASE}${img.file_path}`)}
-                                                                    className="w-68 sm:w-72 aspect-video flex-shrink-0 rounded-xl overflow-hidden cursor-pointer bg-white/[0.03] border border-white/[0.08] hover:border-white/20 shadow-md group relative p-0 transition-all duration-300 hover:scale-[1.02]"
+                                                                    className="w-64 sm:w-72 aspect-video flex-shrink-0 rounded-2xl overflow-hidden cursor-pointer bg-white/[0.03] shadow-md group relative p-0 transition-all duration-300 hover:scale-[1.02]"
                                                                 >
                                                                     <img 
                                                                         src={img.isFullUrl ? img.file_path : `${TMDB_IMAGE_BASE}${img.file_path}`} 
@@ -4168,8 +4181,8 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                         alt="Snapshot"
                                                                         loading="lazy"
                                                                     />
-                                                                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                                                                        <span className="text-[10px] uppercase font-semibold tracking-wider text-white bg-black/70 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-full">View Full</span>
+                                                                    <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
+                                                                        <span className="text-[10px] uppercase font-semibold tracking-wider text-white bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-full">View Full</span>
                                                                     </div>
                                                                 </TvFocusButton>
                                                             ))}
