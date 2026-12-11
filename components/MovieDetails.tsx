@@ -426,23 +426,23 @@ const EpisodeListItem = ({ episode, selectedSeason, isExclusive, movie, onPlaySt
         <div 
             ref={ref}
             onClick={onClick}
-            className="flex gap-3 sm:gap-4 p-2.5 sm:p-4 bg-white/5 hover:bg-white/10 rounded-xl sm:rounded-2xl border border-white/5 hover:border-white/10 transition-all cursor-pointer group relative overflow-hidden text-left"
+            className="flex gap-3 sm:gap-4 p-3 sm:p-4 bg-white/[0.03] hover:bg-white/[0.07] rounded-2xl transition-all cursor-pointer group relative overflow-hidden text-left"
         >
             {/* Thumbnail */}
-            <div className="relative aspect-video w-28 sm:w-36 md:w-44 shrink-0 rounded-lg sm:rounded-xl overflow-hidden shadow-md bg-black/40">
+            <div className="relative aspect-video w-28 sm:w-36 md:w-44 shrink-0 rounded-xl overflow-hidden shadow-md bg-white/[0.04]">
                 <img 
                     src={epThumbnail} 
                     alt={episode.name} 
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
                     loading="lazy"
                 />
-                <div className="absolute bottom-1 left-1 px-1 rounded bg-black/85 text-[8px] sm:text-[10px] font-black text-white z-10 border border-white/5 shadow">
-                    {episode.episode_number}
+                <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[9px] sm:text-[10px] font-semibold text-white z-10">
+                    EP {episode.episode_number}
                 </div>
                 {isExclusive && (
-                    <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                        <div className="p-1.5 sm:p-2.5 bg-red-600 text-white rounded-full scale-90 group-hover:scale-100 transition-all duration-300 shadow-lg shadow-red-600/40">
-                            <Play size={10} fill="currentColor" className="sm:scale-125" />
+                    <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
+                        <div className="p-2 sm:p-2.5 bg-white text-black rounded-full scale-90 group-hover:scale-100 transition-all duration-200 shadow-lg">
+                            <Play size={11} fill="currentColor" className="ml-0.5" />
                         </div>
                     </div>
                 )}
@@ -450,21 +450,21 @@ const EpisodeListItem = ({ episode, selectedSeason, isExclusive, movie, onPlaySt
 
             {/* Info */}
             <div className="flex-1 min-w-0 flex flex-col justify-center">
-                <h4 className="text-xs sm:text-sm md:text-base font-bold text-white group-hover:text-red-500 transition-colors leading-tight mb-0.5 sm:mb-1 truncate">
+                <h4 className="text-xs sm:text-sm md:text-base font-semibold text-white leading-tight mb-1 truncate">
                     {episode.name}
                 </h4>
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 text-[8px] sm:text-[10px] md:text-xs text-gray-400 mb-1 sm:mb-2 font-semibold">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] md:text-xs text-white/50 mb-1.5 font-medium">
                     {epRuntime && (
-                        <span className="flex items-center gap-0.5"><Clock size={10} className="text-red-500" /> {epRuntime}</span>
+                        <span className="flex items-center gap-1"><Clock size={11} className="text-white/45" /> {epRuntime}</span>
                     )}
                     {epAirDate && (
-                        <span className="flex items-center gap-0.5"><Calendar size={10} /> {epAirDate}</span>
+                        <span className="flex items-center gap-1"><Calendar size={11} className="text-white/45" /> {epAirDate}</span>
                     )}
                     {episode.vote_average > 0 && (
-                        <span className="flex items-center gap-0.5 text-yellow-500"><Star size={10} fill="currentColor" /> {episode.vote_average.toFixed(1)}</span>
+                        <span className="flex items-center gap-1 text-amber-400"><Star size={11} fill="currentColor" /> {episode.vote_average.toFixed(1)}</span>
                     )}
                 </div>
-                <p className="text-[9px] sm:text-xs text-gray-400 leading-normal line-clamp-2">
+                <p className="text-[11px] sm:text-xs text-white/55 leading-relaxed line-clamp-2">
                     {episode.overview || "No synopsis available for this episode."}
                 </p>
             </div>
@@ -2934,7 +2934,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                 ) : (
                     <div className="flex flex-col pb-20">
                         {/* Responsive Hero Media Container */}
-                        <div className="relative w-full min-h-[460px] sm:min-h-[500px] md:h-[70vh] shrink-0 bg-black group/hero overflow-hidden">
+                        <div className={`relative w-full shrink-0 bg-[#030303] group/hero overflow-hidden ${isAnime ? 'min-h-[340px] sm:min-h-[380px] md:min-h-[400px] flex flex-col justify-end' : 'min-h-[460px] sm:min-h-[500px] md:h-[70vh]'}`}>
                              <div className="absolute inset-0 w-full h-full overflow-hidden">
                                 {trailer && !isTV && !showPlayer && !isCasting && (
                                      <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden">
@@ -2949,20 +2949,23 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                         />
                                      </div>
                                 )}
-                                <img src={displayData.backdrop_path ? (displayData.backdrop_path.startsWith('http') ? displayData.backdrop_path : `${TMDB_BACKDROP_BASE}${displayData.backdrop_path}`) : displayData.poster_path ? (displayData.poster_path.startsWith('http') ? displayData.poster_path : `${TMDB_IMAGE_BASE}${displayData.poster_path}`) : "https://placehold.co/1200x600"} alt={title} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${trailer && !isTV && videoLoaded ? 'opacity-0' : 'opacity-100'}`} />
+                                <img src={displayData.backdrop_path ? (displayData.backdrop_path.startsWith('http') ? displayData.backdrop_path : `${TMDB_BACKDROP_BASE}${displayData.backdrop_path}`) : displayData.poster_path ? (displayData.poster_path.startsWith('http') ? displayData.poster_path : `${TMDB_IMAGE_BASE}${displayData.poster_path}`) : "https://placehold.co/1200x600"} alt={title} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${isAnime ? 'opacity-40 blur-[2px] scale-105' : ''} ${trailer && !isTV && videoLoaded ? 'opacity-0' : ''}`} />
                                 <div className={`absolute inset-0 -z-20 ${isAnime ? 'bg-black/40' : 'bg-black/10'}`}></div>
-                                <div className={`absolute inset-0 pointer-events-none ${isAnime ? 'bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/75 to-black/30' : 'bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/40 to-transparent'}`}></div>
-                                <div className={`absolute inset-0 pointer-events-none ${isAnime ? 'bg-gradient-to-r from-[#0a0a0a]/90 via-[#0a0a0a]/40 to-transparent' : 'bg-gradient-to-r from-[#0a0a0a]/60 via-transparent to-transparent'}`}></div>
+                                <div className={`absolute inset-0 pointer-events-none ${isAnime ? 'bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/75 to-black/35' : 'bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/40 to-transparent'}`}></div>
+                                <div className={`absolute inset-0 pointer-events-none ${isAnime ? 'bg-gradient-to-r from-[#0a0a0a]/90 via-[#0a0a0a]/45 to-transparent' : 'bg-gradient-to-r from-[#0a0a0a]/60 via-transparent to-transparent'}`}></div>
                                  {trailer && videoLoaded && (
-                                     <TvFocusButton onClick={toggleMute} className="absolute top-5 right-4 sm:top-6 sm:right-6 md:bottom-6 md:right-6 z-30 w-10 h-10 bg-black/40 hover:bg-white/10 backdrop-blur-md border border-white/10 rounded-full text-white transition-all active:scale-95 group/mute flex items-center justify-center shrink-0" title={isMuted ? "Unmute" : "Mute"}>{isMuted ? <VolumeX size={18} strokeWidth={1.5} /> : <Volume2 size={18} strokeWidth={1.5} />}</TvFocusButton>
+                                     <TvFocusButton onClick={toggleMute} className="absolute top-5 right-4 sm:top-6 sm:right-6 md:bottom-6 md:right-6 z-30 w-10 h-10 bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl rounded-full text-white transition-all active:scale-95 group/mute flex items-center justify-center shrink-0 cursor-pointer" title={isMuted ? "Unmute" : "Mute"}>{isMuted ? <VolumeX size={18} strokeWidth={1.5} /> : <Volume2 size={18} strokeWidth={1.5} />}</TvFocusButton>
                                  )}
                              </div>
 
                              {/* Hero Content Overlay: Poster on Left (Anime Only), Info & Controls on Right */}
-                             <div className="absolute bottom-0 left-0 w-full max-w-7xl inset-x-0 mx-auto px-4 sm:px-8 md:px-10 pb-5 sm:pb-10 pt-12 flex flex-col sm:flex-row items-center sm:items-end gap-3 sm:gap-8 z-30 pointer-events-auto">
+                             <div className={isAnime
+                                 ? "relative w-full max-w-7xl mx-auto px-4 sm:px-8 md:px-10 pt-16 sm:pt-20 md:pt-24 pb-6 sm:pb-8 flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-7 z-30 pointer-events-auto"
+                                 : "absolute bottom-0 left-0 w-full max-w-7xl inset-x-0 mx-auto px-4 sm:px-8 md:px-10 pb-5 sm:pb-10 pt-12 flex flex-col sm:flex-row items-center sm:items-end gap-3 sm:gap-8 z-30 pointer-events-auto"
+                             }>
                                 {/* Left Poster Image Card (Anime Only) */}
                                 {isAnime && (
-                                    <div className="w-28 sm:w-44 md:w-52 lg:w-56 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-zinc-900 group/poster relative">
+                                    <div className="w-28 sm:w-36 md:w-40 lg:w-44 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl bg-white/[0.05] group/poster relative">
                                         <img
                                             src={displayData.poster_path ? (displayData.poster_path.startsWith('http') ? displayData.poster_path : `${TMDB_IMAGE_BASE}${displayData.poster_path}`) : "https://placehold.co/300x450"}
                                             alt={title}
@@ -2972,19 +2975,19 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                 )}
 
                                 {/* Right Section: Studio-grade Title, Subtitle, Spec Grid & Outlined Badges */}
-                                <div className="flex-1 flex flex-col items-center sm:items-start justify-end gap-2.5 sm:gap-3.5 min-w-0 text-center sm:text-left">
-                                    {/* 1. Subtitle metadata line (Screenshot 1 & 2: "Movie • 2026 • 3h 15m") */}
-                                    <div className="flex items-center gap-2 text-xs sm:text-sm text-zinc-400 font-medium">
+                                <div className="flex-1 flex flex-col items-center sm:items-start justify-end gap-2 sm:gap-2.5 min-w-0 text-center sm:text-left">
+                                    {/* 1. Subtitle metadata line */}
+                                    <div className="flex items-center gap-2 text-xs sm:text-sm text-white/55 font-medium">
                                         <span>{isAnime ? 'Anime' : (displayData.title ? 'Movie' : 'Series')}</span>
                                         {(displayData.release_date || displayData.first_air_date) && (
                                             <>
-                                                <span className="text-zinc-600">•</span>
+                                                <span className="text-white/25">•</span>
                                                 <span>{(displayData.release_date || displayData.first_air_date).slice(0, 4)}</span>
                                             </>
                                         )}
-                                        {runtime && (
+                                        {runtime && runtime !== 'N/A' && (
                                             <>
-                                                <span className="text-zinc-600">•</span>
+                                                <span className="text-white/25">•</span>
                                                 <span>{runtime}</span>
                                             </>
                                         )}
@@ -2999,7 +3002,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                 className="max-h-16 sm:max-h-24 md:max-h-28 max-w-[240px] sm:max-w-xs md:max-w-md w-auto object-contain drop-shadow-2xl mb-1" 
                                             />
                                         ) : (
-                                            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+                                            <h1 className={`${isAnime ? 'text-2xl sm:text-3xl lg:text-4xl font-bold' : 'text-2xl sm:text-4xl lg:text-5xl font-black'} text-white tracking-tight leading-tight`}>
                                                 {title}
                                             </h1>
                                         )}
@@ -3814,9 +3817,9 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                         return (
                                             <div className="space-y-6 animate-in fade-in max-h-[820px] overflow-y-auto pr-1.5 custom-scrollbar text-left">
                                                 {/* Rating Summary Header */}
-                                                <div className="pb-6 mb-2 border-b border-white/[0.08] flex flex-col md:flex-row items-center justify-between gap-6">
+                                                <div className="liquid-glass-panel rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-6">
                                                     <div className="flex flex-col items-center md:items-start text-center md:text-left">
-                                                        <span className="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 mb-1">Overall Rating</span>
+                                                        <span className="text-[11px] uppercase tracking-wider font-semibold text-white/45 mb-1">Overall Rating</span>
                                                         <div className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-2">
                                                             {score5}
                                                         </div>
@@ -3825,13 +3828,13 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                 {[1, 2, 3, 4, 5].map((star) => (
                                                                     <Star 
                                                                         key={star} 
-                                                                        size={16} 
-                                                                        className={star <= Math.round(numScore) ? "fill-amber-400 text-amber-400" : "fill-zinc-800 text-zinc-800"} 
+                                                                        size={15} 
+                                                                        className={star <= Math.round(numScore) ? "fill-amber-400 text-amber-400" : "fill-white/10 text-white/10"} 
                                                                     />
                                                                 ))}
                                                             </div>
-                                                            <span className="text-xs font-medium text-zinc-400">
-                                                                ({countFormatted})
+                                                            <span className="text-xs font-medium text-white/50">
+                                                                ({countFormatted} ratings)
                                                             </span>
                                                         </div>
                                                     </div>
@@ -3841,8 +3844,8 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                         {[5, 4, 3, 2, 1].map((starNum) => {
                                                             const pct = percentages[starNum];
                                                             return (
-                                                                <div key={starNum} className="flex items-center gap-3 text-xs font-medium text-zinc-300">
-                                                                    <div className="flex items-center gap-1 w-6 justify-end font-medium text-zinc-400">
+                                                                <div key={starNum} className="flex items-center gap-3 text-xs font-medium text-white/75">
+                                                                    <div className="flex items-center gap-1 w-6 justify-end font-medium text-white/55">
                                                                         <span>{starNum}</span>
                                                                         <Star size={10} className="fill-amber-400 text-amber-400" />
                                                                     </div>
@@ -3852,7 +3855,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                             style={{ width: `${pct}%` }}
                                                                         />
                                                                     </div>
-                                                                    <span className="w-9 text-right text-xs font-medium text-zinc-400">
+                                                                    <span className="w-9 text-right text-xs font-medium text-white/55">
                                                                         {pct}%
                                                                     </span>
                                                                 </div>
@@ -3870,32 +3873,30 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                         const isExpanded = expandedReviews[review.id];
 
                                                         return (
-                                                            <div key={review.id} className="border-b border-white/[0.06] pb-5 text-left flex flex-col justify-between space-y-3">
+                                                            <div key={review.id} className="bg-white/[0.03] hover:bg-white/[0.05] rounded-2xl p-5 text-left flex flex-col justify-between space-y-3 transition-colors">
                                                                 <div className="space-y-3">
-                                                                    <div className="flex items-center gap-3">
-                                                                        <div className="w-9 h-9 rounded-full bg-white/10 border border-white/10 flex items-center justify-center font-semibold text-xs text-white uppercase shadow-inner shrink-0">
-                                                                            {review.author.charAt(0)}
-                                                                        </div>
-                                                                        <div className="min-w-0 flex-1">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <h4 className="font-semibold text-white text-sm truncate">{review.author}</h4>
-                                                                                <span className="text-zinc-500 text-xs font-medium tracking-wide shrink-0">• TMDB Critic</span>
+                                                                    <div className="flex items-center justify-between gap-3">
+                                                                        <div className="flex items-center gap-3 min-w-0">
+                                                                            <div className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center font-semibold text-xs text-white uppercase shrink-0">
+                                                                                {review.author.charAt(0)}
                                                                             </div>
-                                                                            <p className="text-[11px] text-zinc-400 font-normal">{dateStr}</p>
+                                                                            <div className="min-w-0 flex-1">
+                                                                                <h4 className="font-semibold text-white text-sm truncate">{review.author}</h4>
+                                                                                <p className="text-[11px] text-white/45 font-normal">{dateStr} • TMDB Review</p>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-0.5 text-amber-400 shrink-0 px-2.5 py-1 rounded-full bg-white/[0.05]">
+                                                                            {[1, 2, 3, 4, 5].map((s) => (
+                                                                                <Star 
+                                                                                    key={s} 
+                                                                                    size={11} 
+                                                                                    className={s <= starVal ? "fill-amber-400 text-amber-400" : "fill-white/10 text-white/10"} 
+                                                                                />
+                                                                            ))}
                                                                         </div>
                                                                     </div>
 
-                                                                    <div className="flex items-center gap-1 text-amber-400">
-                                                                        {[1, 2, 3, 4, 5].map((s) => (
-                                                                            <Star 
-                                                                                key={s} 
-                                                                                size={12} 
-                                                                                className={s <= starVal ? "fill-amber-400 text-amber-400" : "fill-zinc-800 text-zinc-800"} 
-                                                                            />
-                                                                        ))}
-                                                                    </div>
-
-                                                                    <p className={`text-zinc-300 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line ${isExpanded ? '' : 'line-clamp-4'}`}>
+                                                                    <p className={`text-white/70 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line ${isExpanded ? '' : 'line-clamp-4'}`}>
                                                                         {review.content}
                                                                     </p>
                                                                 </div>
@@ -3904,7 +3905,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                     <div className="pt-1">
                                                                         <TvFocusButton
                                                                             onClick={() => toggleReviewExpand(review.id)}
-                                                                            className="text-xs font-semibold text-zinc-300 hover:text-white transition-colors focus:outline-none cursor-pointer bg-transparent border-0 p-0"
+                                                                            className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-white/75 hover:text-white transition-all cursor-pointer"
                                                                         >
                                                                             {isExpanded ? 'Show Less' : 'Read More'}
                                                                         </TvFocusButton>
@@ -3916,55 +3917,54 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                                                     {isAnime && aniListReviewsLoading ? (
                                                         <div className="col-span-full flex items-center justify-center py-6 gap-2">
-                                                            <Loader2 className="animate-spin text-zinc-400" size={16} />
-                                                            <span className="text-[10px] text-zinc-400 font-medium tracking-wider uppercase">Fetching AniList reviews...</span>
+                                                            <Loader2 className="animate-spin text-white/60" size={16} />
+                                                            <span className="text-[11px] text-white/45 font-medium">Loading reviews...</span>
                                                         </div>
                                                     ) : isAnime && aniListReviews.length ? aniListReviews.map(rev => {
                                                         const starVal = rev.score ? Math.min(5, Math.max(1, Math.round((rev.score / 100) * 5))) : 5;
                                                         const dateStr = new Date(rev.createdAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                                                         const isExpanded = expandedReviews[rev.id.toString()];
+                                                        const cleanBody = (rev.body || '').replace(/<br\s*\/?>/gi, '\n').replace(/[_*~`#]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
 
                                                         return (
-                                                            <div key={rev.id} className="border-b border-white/[0.06] pb-5 text-left flex flex-col justify-between space-y-3">
+                                                            <div key={rev.id} className="bg-white/[0.03] hover:bg-white/[0.05] rounded-2xl p-5 text-left flex flex-col justify-between space-y-3 transition-colors">
                                                                 <div className="space-y-3">
-                                                                    <div className="flex items-center gap-3">
-                                                                        <img 
-                                                                            src={rev.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(rev.user?.name || 'User')}&background=333&color=fff`} 
-                                                                            className="w-9 h-9 rounded-full object-cover border border-white/10 shrink-0" 
-                                                                            alt="" 
-                                                                        />
-                                                                        <div className="min-w-0 flex-1">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <h4 className="font-semibold text-white text-sm truncate">{rev.user?.name}</h4>
-                                                                                <span className="text-amber-500/80 text-xs font-medium tracking-wide shrink-0">• AniList Fan</span>
-                                                                            </div>
-                                                                            <p className="text-[11px] text-zinc-400 font-normal">{dateStr}</p>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    <div className="flex items-center gap-1 text-amber-400">
-                                                                        {[1, 2, 3, 4, 5].map((s) => (
-                                                                            <Star 
-                                                                                key={s} 
-                                                                                size={12} 
-                                                                                className={s <= starVal ? "fill-amber-400 text-amber-400" : "fill-zinc-800 text-zinc-800"} 
+                                                                    <div className="flex items-center justify-between gap-3">
+                                                                        <div className="flex items-center gap-3 min-w-0">
+                                                                            <img 
+                                                                                src={rev.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(rev.user?.name || 'User')}&background=333&color=fff`} 
+                                                                                className="w-9 h-9 rounded-full object-cover bg-white/[0.06] shrink-0" 
+                                                                                alt="" 
                                                                             />
-                                                                        ))}
+                                                                            <div className="min-w-0 flex-1">
+                                                                                <h4 className="font-semibold text-white text-sm truncate">{rev.user?.name}</h4>
+                                                                                <p className="text-[11px] text-white/45 font-normal">{dateStr} • Community Review</p>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-0.5 text-amber-400 shrink-0 px-2.5 py-1 rounded-full bg-white/[0.05]">
+                                                                            {[1, 2, 3, 4, 5].map((s) => (
+                                                                                <Star 
+                                                                                    key={s} 
+                                                                                    size={11} 
+                                                                                    className={s <= starVal ? "fill-amber-400 text-amber-400" : "fill-white/10 text-white/10"} 
+                                                                                />
+                                                                            ))}
+                                                                        </div>
                                                                     </div>
 
                                                                     {rev.summary && (
                                                                         <h5 className="font-semibold text-white text-xs sm:text-sm leading-snug">{rev.summary}</h5>
                                                                     )}
-                                                                    <p className={`text-zinc-300 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line ${isExpanded ? '' : 'line-clamp-4'}`}>
-                                                                        {rev.body}
+                                                                    <p className={`text-white/70 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line ${isExpanded ? '' : 'line-clamp-4'}`}>
+                                                                        {cleanBody}
                                                                     </p>
                                                                 </div>
 
-                                                                {rev.body && rev.body.length > 240 && (
+                                                                {cleanBody.length > 240 && (
                                                                     <div className="pt-1">
                                                                         <TvFocusButton
                                                                             onClick={() => toggleReviewExpand(rev.id.toString())}
-                                                                            className="text-xs font-semibold text-zinc-300 hover:text-white transition-colors focus:outline-none cursor-pointer bg-transparent border-0 p-0"
+                                                                            className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-white/75 hover:text-white transition-all cursor-pointer"
                                                                         >
                                                                             {isExpanded ? 'Show Less' : 'Read More'}
                                                                         </TvFocusButton>

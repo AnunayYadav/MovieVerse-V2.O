@@ -1,5 +1,58 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
+// In-memory cache & in-flight deduplication for AniList (essential for localhost where CDN s-maxage doesn't apply)
+const anilistCache = new Map<string, { data: any; expiresAt: number }>();
+const anilistInflight = new Map<string, Promise<{ status: number; data: any }>>();
+const ANILIST_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+async function queryAniListWithCache(query: string, variables: any): Promise<{ status: number; data: any }> {
+  const key = JSON.stringify({ query, variables: variables || {} });
+  const now = Date.now();
+  const cached = anilistCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return { status: 200, data: cached.data };
+  }
+
+  const existing = anilistInflight.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const response = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'User-Agent': 'MovieVerse/2.0'
+        },
+        body: JSON.stringify({ query, variables })
+      });
+
+      const data = await response.json();
+      if (response.ok && !data.errors) {
+        anilistCache.set(key, { data, expiresAt: Date.now() + ANILIST_CACHE_TTL_MS });
+        if (anilistCache.size > 300) {
+          const oldestKey = anilistCache.keys().next().value;
+          if (oldestKey) anilistCache.delete(oldestKey);
+        }
+        return { status: 200, data };
+      }
+
+      // If rate-limited (429) and we have stale cached data, return stale data instead of failing
+      if (response.status === 429 && cached) {
+        return { status: 200, data: cached.data };
+      }
+
+      return { status: response.status || 400, data };
+    } finally {
+      anilistInflight.delete(key);
+    }
+  })();
+
+  anilistInflight.set(key, promise);
+  return promise;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS configuration
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -24,41 +77,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'GraphQL query is required in body or query parameters.' });
       }
       try {
-        const response = await fetch('https://graphql.anilist.co', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'User-Agent': 'MovieVerse/2.0'
-          },
-          body: JSON.stringify({ query: getQuery, variables: getVars ? JSON.parse(String(getVars)) : undefined })
-        });
-        const data = await response.json();
+        const parsedVars = getVars ? JSON.parse(String(getVars)) : undefined;
+        const result = await queryAniListWithCache(String(getQuery), parsedVars);
         res.setHeader('Cache-Control', 's-maxage=1200, stale-while-revalidate=600');
-        return res.status(response.status || 200).json(data);
+        return res.status(result.status).json(result.data);
       } catch (err: any) {
         return res.status(500).json({ error: err.message || 'Internal Server Error' });
       }
     }
 
     try {
-      const response = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'User-Agent': 'MovieVerse/2.0'
-        },
-        body: JSON.stringify({ query, variables })
-      });
-
-      const data = await response.json();
-      if (!response.ok || data.errors) {
-        return res.status(response.status || 400).json(data);
+      const result = await queryAniListWithCache(query, variables);
+      if (result.status === 200) {
+        res.setHeader('Cache-Control', 's-maxage=1200, stale-while-revalidate=600');
       }
-
-      res.setHeader('Cache-Control', 's-maxage=1200, stale-while-revalidate=600');
-      return res.status(200).json(data);
+      return res.status(result.status).json(result.data);
     } catch (error: any) {
       return res.status(500).json({ error: error.message || 'Internal Server Error' });
     }

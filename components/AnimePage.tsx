@@ -10,6 +10,10 @@ const fetch = tvFetch;
 
 import { fetchAniListUserList } from '../services/anilistSync';
 
+const ANILIST_CLIENT_CACHE = new Map<string, { data: any; expiresAt: number }>();
+const ANILIST_CLIENT_INFLIGHT = new Map<string, Promise<any>>();
+const ANILIST_CLIENT_TTL_MS = 10 * 60 * 1000;
+
 interface AnimePageProps {
   apiKey: string;
   onMovieClick: (m: Movie) => void;
@@ -115,21 +119,61 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
   const [loading, setLoading] = useState(true);
 
   const fetchAniList = useCallback(async (query: string, variables: any = {}) => {
-    const url = '/api/anilist';
-    const response = await window.fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({ query, variables })
-    });
-    
-    const json = await response.json();
-    if (json.errors) {
-      throw new Error(json.errors[0]?.message || 'GraphQL Error');
+    const cacheKey = JSON.stringify({ query, variables: variables || {} });
+    const now = Date.now();
+    const cached = ANILIST_CLIENT_CACHE.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
     }
-    return json.data;
+
+    const existing = ANILIST_CLIENT_INFLIGHT.get(cacheKey);
+    if (existing) return existing;
+
+    const requestPromise = (async () => {
+      const url = '/api/anilist';
+      const maxAttempts = 3;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const response = await window.fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({ query, variables })
+        });
+
+        if (response.status === 429) {
+          if (cached) return cached.data;
+          if (attempt < maxAttempts - 1) {
+            const retryAfter = Number(response.headers.get('Retry-After')) || 0;
+            const waitMs = retryAfter > 0 ? retryAfter * 1000 : 1200 * (attempt + 1);
+            await new Promise(resolve => setTimeout(resolve, waitMs));
+            continue;
+          }
+        }
+
+        const json = await response.json();
+        if (json.errors) {
+          throw new Error(json.errors[0]?.message || 'GraphQL Error');
+        }
+
+        ANILIST_CLIENT_CACHE.set(cacheKey, {
+          data: json.data,
+          expiresAt: Date.now() + ANILIST_CLIENT_TTL_MS
+        });
+        return json.data;
+      }
+
+      throw new Error('Too Many Requests.');
+    })();
+
+    ANILIST_CLIENT_INFLIGHT.set(cacheKey, requestPromise);
+    try {
+      return await requestPromise;
+    } finally {
+      ANILIST_CLIENT_INFLIGHT.delete(cacheKey);
+    }
   }, []);
   const [error, setError] = useState<string | null>(null);
 
