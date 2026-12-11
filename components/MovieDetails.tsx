@@ -3,7 +3,7 @@ import React, { useState, useEffect, Suspense, useRef, useMemo, useCallback } fr
 import { createPortal } from 'react-dom';
 import { X, Info, Calendar, Clock, Star, Play, Bookmark, Heart, Share2, Clapperboard, Sparkles, Loader2, Tag, MessageCircle, Globe, Facebook, Instagram, Twitter, Film, PlayCircle, Eye, Volume2, VolumeX, Users, ArrowLeft, Lightbulb, DollarSign, Trophy, Tv, Check, Mic2, Video, PenTool, ChevronRight, ChevronDown, Search, Monitor, Plus, Layers, Shield, Building2, Languages, Headphones, Activity, Target, TrendingUp, Cast, AlertCircle, Pause, Download, PieChart as PieChartIcon, Send, BookOpen, Music, Maximize, Newspaper, ExternalLink, ThumbsUp, MoreVertical, ArrowUpRight } from 'lucide-react';
 import { Movie, MovieDetails, Season, UserProfile, Keyword, Review, CastMember, CrewMember, CollectionDetails, Genre } from '../types';
-import { TMDB_BASE_URL, TMDB_IMAGE_BASE, TMDB_BACKDROP_BASE, formatCurrency, ImageLightbox, PersonCard, MovieCard, tvFetch } from '../components/Shared';
+import { TMDB_BASE_URL, TMDB_IMAGE_BASE, TMDB_BACKDROP_BASE, formatCurrency, ImageLightbox, PersonCard, MovieCard, tvFetch, useSlidingPill } from '../components/Shared';
 import { AwardBadge, FamilyFriendlyBadge, CreditSceneBadge } from './MovieBadges';
 import { FullCreditsModal } from './Modals';
 import { triggerSystemNotification } from '../services/supabase';
@@ -1403,8 +1403,36 @@ export const MoviePage: React.FC<MoviePageProps> = ({
       return [];
     }, [aniListId, socialActivities]);
 
+    const [likedSocialIds, setLikedSocialIds] = useState<number[]>(() => {
+      try {
+        const saved = localStorage.getItem('movieverse_local_likes');
+        return saved ? JSON.parse(saved) : [];
+      } catch {
+        return [];
+      }
+    });
+
+    const handleToggleSocialLike = useCallback((activityId: number) => {
+      setLikedSocialIds((prev) => {
+        const exists = prev.includes(activityId);
+        const next = exists ? prev.filter((id) => id !== activityId) : [...prev, activityId];
+        try {
+          localStorage.setItem('movieverse_local_likes', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }, []);
+
     const combinedSocialActivities = React.useMemo(() => {
-      return [...localPostsForThisAnime, ...socialActivities].sort((a, b) => b.createdAt - a.createdAt);
+      const seen = new Set<number>();
+      const merged: any[] = [];
+      [...localPostsForThisAnime, ...socialActivities].forEach((item) => {
+        if (item && !seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      });
+      return merged.sort((a, b) => b.createdAt - a.createdAt);
     }, [localPostsForThisAnime, socialActivities]);
 
     const handleSocialPostSubmit = () => {
@@ -2615,6 +2643,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
         ...(isDrama && mdlRecs.length > 0 ? [{ id: 'recs', label: 'Recommendations' }] : []),
         ...(displayData.similar?.results && displayData.similar.results.length > 0 ? [{ id: 'similar', label: 'Similar' }] : []),
     ];
+    const detailsTabPill = useSlidingPill(activeTab || 'overview', [tabs.length]);
 
     // Fetch Torrents for Anime Only
     useEffect(() => {
@@ -2843,7 +2872,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                 {!showPlayer && (
                     <TvFocusButton 
                         onClick={handleClose} 
-                        className="absolute top-5 sm:top-6 left-4 sm:left-6 md:left-8 z-[40] w-10 h-10 rounded-full bg-black/40 hover:bg-white/15 backdrop-blur-xl border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-all duration-200 active:scale-90 shadow-lg cursor-pointer group"
+                        className="absolute top-5 sm:top-6 left-4 sm:left-6 md:left-8 z-[40] w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition-all duration-200 active:scale-90 shadow-lg cursor-pointer group"
                         title="Go back"
                     >
                         <ArrowLeft size={18} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
@@ -3014,7 +3043,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                             </span>
                                         )}
                                         {displayData.vote_average > 0 && (
-                                            <div className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-semibold text-white leading-none backdrop-blur-sm">
+                                            <div className="h-7 inline-flex items-center gap-1.5 px-3 rounded-full bg-white/[0.08] text-xs font-semibold text-white leading-none backdrop-blur-md">
                                                 <Star size={12} className="text-yellow-400" fill="currentColor"/>
                                                 <span>{displayData.vote_average.toFixed(1)}</span>
                                             </div>
@@ -3026,7 +3055,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                         {isExclusive && (
                                             <TvFocusButton 
                                                 onClick={handleWatchClick} 
-                                                className="flex items-center justify-center gap-2 px-6 sm:px-7 py-2 sm:py-2.5 font-semibold text-xs sm:text-sm transition-all active:scale-95 bg-white hover:bg-white/90 text-black rounded-full shadow-xl hover:scale-[1.02]"
+                                                className="flex items-center justify-center gap-2 px-6 sm:px-7 py-2 sm:py-2.5 font-semibold text-xs sm:text-sm transition-all active:scale-95 bg-white hover:bg-white/90 text-black rounded-full shadow-xl hover:scale-[1.02] cursor-pointer"
                                             >
                                                 <Play size={16} fill="currentColor" /> 
                                                 {movie.play_progress && movie.play_progress > 0 ? 'Resume' : 'Watch'}
@@ -3035,8 +3064,8 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                                         {/* Desktop Watch Party Button */}
                                         {isExclusive && (
-                                            <TvFocusButton onClick={() => onStartWatchParty && onStartWatchParty(displayData, playParams.season, playParams.episode)} className="hidden sm:flex items-center justify-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-[1.02] active:scale-95 bg-white/10 text-white border border-white/10 hover:bg-white/15 backdrop-blur-md shadow-md" title="Start a Watch Party">
-                                                <Users size={18} /> Watch Party
+                                            <TvFocusButton onClick={() => onStartWatchParty && onStartWatchParty(displayData, playParams.season, playParams.episode)} className="hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-[1.02] active:scale-95 bg-white/[0.09] hover:bg-white/[0.16] text-white backdrop-blur-md shadow-md cursor-pointer" title="Start a Watch Party">
+                                                <Users size={17} /> Watch Party
                                             </TvFocusButton>
                                         )}
 
@@ -3051,41 +3080,41 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                 <div className="flex items-center gap-2">
                                                     {/* Desktop only buttons: Watchlist, Favorites, Share, Download */}
                                                     <div className="hidden sm:flex items-center gap-2">
-                                                        <TvFocusButton onClick={() => onToggleWatchlist(displayData)} className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 backdrop-blur-md ${isWatchlisted ? 'text-green-400 border-green-500/40 bg-green-500/10' : 'text-white border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10'}`} title="Add to Watchlist">{isWatchlisted ? <Bookmark size={18} fill="currentColor"/> : <Bookmark size={18}/>}</TvFocusButton>
-                                                        <TvFocusButton onClick={() => onToggleFavorite(displayData)} className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 backdrop-blur-md ${isFavorite ? 'text-red-500 border-red-500/40 bg-red-500/10' : 'text-white border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10'}`} title="Add to Favorites"><Heart size={18} fill={isFavorite ? "currentColor" : "none"}/></TvFocusButton>
-                                                        <TvFocusButton onClick={handleShare} className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 backdrop-blur-md ${copied ? 'text-green-400 border-green-500/40 bg-green-500/10' : 'text-white border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10'}`} title="Share Movie">{copied ? <Check size={18} strokeWidth={2.5}/> : <Share2 size={18}/>}</TvFocusButton>
-                                                        <TvFocusButton onClick={() => setShowDownloadModal(true)} className="w-10 h-10 rounded-full border border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10 backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white" title="Download Options"><Download size={18} /></TvFocusButton>
+                                                        <TvFocusButton onClick={() => onToggleWatchlist(displayData)} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-95 backdrop-blur-md cursor-pointer ${isWatchlisted ? 'text-emerald-400 bg-emerald-500/20' : 'text-white/85 hover:text-white bg-white/[0.08] hover:bg-white/[0.16]'}`} title="Add to Watchlist">{isWatchlisted ? <Bookmark size={17} fill="currentColor"/> : <Bookmark size={17}/>}</TvFocusButton>
+                                                        <TvFocusButton onClick={() => onToggleFavorite(displayData)} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-95 backdrop-blur-md cursor-pointer ${isFavorite ? 'text-rose-400 bg-rose-500/20' : 'text-white/85 hover:text-white bg-white/[0.08] hover:bg-white/[0.16]'}`} title="Add to Favorites"><Heart size={17} fill={isFavorite ? "currentColor" : "none"}/></TvFocusButton>
+                                                        <TvFocusButton onClick={handleShare} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-95 backdrop-blur-md cursor-pointer ${copied ? 'text-emerald-400 bg-emerald-500/20' : 'text-white/85 hover:text-white bg-white/[0.08] hover:bg-white/[0.16]'}`} title="Share Movie">{copied ? <Check size={17} strokeWidth={2.5}/> : <Share2 size={17}/>}</TvFocusButton>
+                                                        <TvFocusButton onClick={() => setShowDownloadModal(true)} className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white/85 hover:text-white cursor-pointer" title="Download Options"><Download size={17} /></TvFocusButton>
                                                     </div>
 
-                                                    {/* Parents Guide: OUTSIDE as requested */}
+                                                    {/* Parents Guide */}
                                                     <TvFocusButton 
                                                         onClick={() => details?.external_ids?.imdb_id && window.open(`https://www.imdb.com/title/${details.external_ids.imdb_id}/parentalguide`, '_blank')} 
                                                         disabled={!details?.external_ids?.imdb_id} 
-                                                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10 backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white ${!details?.external_ids?.imdb_id ? 'opacity-30 cursor-not-allowed' : ''}`} 
+                                                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white/85 hover:text-white cursor-pointer ${!details?.external_ids?.imdb_id ? 'opacity-30 cursor-not-allowed' : ''}`} 
                                                         title="Parents Guide (IMDb)"
                                                     >
                                                         <Shield size={16}/>
                                                     </TvFocusButton>
 
-                                                    {/* Trailer Play: OUTSIDE as requested */}
+                                                    {/* Trailer Play */}
                                                     {effectiveTrailerKey && (
                                                         <TvFocusButton 
                                                             onClick={() => setViewingTrailerKey(effectiveTrailerKey)} 
-                                                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10 backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white cursor-pointer" 
+                                                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md flex items-center justify-center transition-all active:scale-95 text-white/85 hover:text-white cursor-pointer" 
                                                             title="Watch Trailer"
                                                         >
                                                             <Play size={15} fill="currentColor" className="ml-0.5"/>
                                                         </TvFocusButton>
                                                     )}
 
-                                                    {/* Mobile Three Dots Menu: Watch Party, Watchlist, Favorites, Share, Download inside */}
+                                                    {/* Mobile Three Dots Menu */}
                                                     <div className="relative sm:hidden" ref={moreActionsRef}>
                                                         <TvFocusButton
                                                             onClick={() => setIsMoreActionsOpen(!isMoreActionsOpen)}
-                                                            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all active:scale-95 backdrop-blur-md ${
+                                                            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 backdrop-blur-md cursor-pointer ${
                                                                 isMoreActionsOpen 
-                                                                    ? 'bg-white/20 text-white border-white/30 shadow-lg' 
-                                                                    : 'text-white border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10'
+                                                                    ? 'bg-white/[0.2] text-white shadow-lg' 
+                                                                    : 'text-white/85 hover:text-white bg-white/[0.08] hover:bg-white/[0.16]'
                                                             }`}
                                                             title="More Options"
                                                         >
@@ -3093,7 +3122,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                         </TvFocusButton>
 
                                                         {isMoreActionsOpen && (
-                                                            <div className="absolute right-0 bottom-full mb-2 w-52 bg-[#121318]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                                                            <div className="absolute right-0 bottom-full mb-2 w-52 liquid-glass-panel rounded-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                                                                 {isExclusive && onStartWatchParty && (
                                                                     <button
                                                                         onClick={() => {
@@ -3167,30 +3196,39 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                         {/* Details and Tabs section wrapper */}
                         <div className="max-w-7xl mx-auto w-full px-4 py-4 md:px-8 md:py-6 relative z-20">
-                            {/* Premium Tab Navigation Underlined Text */}
-                            <div className="flex items-center gap-6 md:gap-8 border-b border-white/[0.08] pb-2 mb-6 overflow-x-auto hide-scrollbar w-full py-1 select-none">
-                                {tabs.map(tab => {
-                                    const isActive = (activeTab || 'overview') === tab.id;
-                                    return (
-                                        <TvFocusButton 
-                                            key={tab.id} 
-                                            onClick={() => {
-                                                tabChangedByUserRef.current = true;
-                                                setActiveTab(tab.id);
-                                            }} 
-                                            className={`relative pb-2.5 text-xs md:text-sm tracking-wide transition-all duration-300 whitespace-nowrap active:scale-95 bg-transparent border-0 outline-none p-0 cursor-pointer ${
-                                                isActive 
-                                                    ? 'text-white font-semibold' 
-                                                    : 'text-zinc-400 hover:text-zinc-200 font-medium'
-                                            }`}
-                                        >
-                                            <span>{tab.label}</span>
-                                            {isActive && (
-                                                <span className="absolute bottom-0 left-0 w-full h-[2px] bg-white rounded-full animate-in fade-in" />
-                                            )}
-                                        </TvFocusButton>
-                                    );
-                                })}
+                            {/* Liquid-Glass Sliding Pill Tabs */}
+                            <div className="mb-6 overflow-x-auto hide-scrollbar select-none">
+                                <div
+                                    ref={detailsTabPill.containerRef}
+                                    className="relative inline-flex items-center gap-1 p-1 rounded-full liquid-glass-pill"
+                                >
+                                    <div
+                                        aria-hidden="true"
+                                        className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${detailsTabPill.indicatorClass}`}
+                                        style={detailsTabPill.indicatorStyle}
+                                    />
+                                    {tabs.map(tab => {
+                                        const isActive = (activeTab || 'overview') === tab.id;
+                                        return (
+                                            <button 
+                                                key={tab.id} 
+                                                type="button"
+                                                ref={detailsTabPill.registerItem(tab.id)}
+                                                onClick={() => {
+                                                    tabChangedByUserRef.current = true;
+                                                    setActiveTab(tab.id);
+                                                }} 
+                                                className={`relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors active:scale-95 cursor-pointer ${
+                                                    isActive 
+                                                        ? 'text-white' 
+                                                        : 'text-white/55 hover:text-white/85'
+                                                }`}
+                                            >
+                                                <span>{tab.label}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
 
                             <div className="w-full space-y-8">
@@ -4217,43 +4255,62 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                         <div className="space-y-6 animate-in fade-in select-none text-left">
                                             {/* Activities list */}
                                             <div className="space-y-4">
-                                                <h4 className="font-semibold text-xs sm:text-sm text-zinc-300 border-b border-white/[0.08] pb-2 uppercase tracking-wider">Community Feed</h4>
+                                                <h4 className="font-semibold text-xs sm:text-sm text-white/75 uppercase tracking-wider">Community Feed</h4>
                                                 {socialActivitiesLoading ? (
                                                     <div className="flex items-center justify-center py-8 gap-2">
-                                                        <Loader2 className="animate-spin text-zinc-400" size={16} />
-                                                        <span className="text-[10px] text-zinc-400 font-medium uppercase tracking-wider">Fetching discussion feed...</span>
+                                                        <Loader2 className="animate-spin text-white/60" size={16} />
+                                                        <span className="text-[11px] text-white/45 font-medium">Loading discussion feed...</span>
                                                     </div>
                                                 ) : combinedSocialActivities.length === 0 ? (
-                                                    <p className="text-zinc-400 text-xs italic py-6">No discussions about this anime yet. Be the first to share your thoughts!</p>
+                                                    <p className="text-white/45 text-xs italic py-6">No discussions about this anime yet. Be the first to share your thoughts!</p>
                                                 ) : (
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                                         {combinedSocialActivities.map((act) => {
                                                             const isText = act.type === 'TEXT';
-                                                            const actionText = isText ? act.text : `${act.status.toLowerCase().replace('_', ' ')} ${act.progress ? `${act.progress} of` : ''}`;
+                                                            const statusText = (act.status || '').toLowerCase().replace(/_/g, ' ');
+                                                            const progressText = act.progress ? ` ${act.progress} of` : '';
+                                                            const actionText = isText
+                                                                ? act.text
+                                                                : `${statusText.charAt(0).toUpperCase() + statusText.slice(1)}${progressText} ${title}`;
+                                                            const isLiked = likedSocialIds.includes(act.id);
+                                                            const displayLikes = (act.likeCount || 0) + (isLiked ? 1 : 0);
+
                                                             return (
-                                                                <div key={act.id} className="bg-white/[0.03] hover:bg-white/[0.05] p-4 rounded-2xl border border-white/[0.07] text-left flex flex-col justify-between h-full transition-all shadow-sm">
+                                                                <div key={act.id} className="bg-white/[0.03] hover:bg-white/[0.06] p-4 rounded-2xl text-left flex flex-col justify-between h-full transition-colors">
                                                                     <div>
                                                                         <div className="flex items-center gap-2.5 mb-3">
                                                                             <img 
                                                                                 src={act.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(act.user?.name || 'User')}&background=333&color=fff`} 
-                                                                                className="w-8 h-8 rounded-full object-cover border border-white/10" 
+                                                                                className="w-8 h-8 rounded-full object-cover bg-white/[0.06]" 
                                                                                 alt="" 
                                                                             />
-                                                                            <div>
-                                                                                <h5 className="font-semibold text-xs text-white leading-tight">{act.user?.name}</h5>
-                                                                                <p className="text-[9px] text-zinc-400 font-normal">{new Date(act.createdAt * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</p>
+                                                                            <div className="min-w-0 flex-1">
+                                                                                <h5 className="font-semibold text-xs text-white leading-tight truncate">{act.user?.name}</h5>
+                                                                                <p className="text-[10px] text-white/40 font-normal mt-0.5">{new Date(act.createdAt * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</p>
                                                                             </div>
                                                                             {act.isLocal && (
-                                                                                <span className="ml-auto px-2 py-0.5 rounded-full text-[9px] bg-white/[0.06] border border-white/[0.08] text-zinc-300 font-medium">Local</span>
+                                                                                <span className="ml-auto px-2 py-0.5 rounded-full text-[9px] bg-white/[0.08] text-white/75 font-medium">You</span>
                                                                             )}
                                                                         </div>
-                                                                        <p className="text-zinc-300 text-xs leading-relaxed line-clamp-4 font-normal whitespace-pre-line break-words">
-                                                                            {isText ? act.text : actionText}
+                                                                        <p className="text-white/75 text-xs leading-relaxed line-clamp-4 font-normal whitespace-pre-line break-words">
+                                                                            {actionText}
                                                                         </p>
                                                                     </div>
-                                                                    <div className="flex items-center gap-4 pt-3.5 mt-4 border-t border-white/[0.06] text-[10px] text-zinc-400 font-medium">
-                                                                        <span>❤️ {act.likeCount || 0} Likes</span>
-                                                                        <span>💬 {act.replyCount || 0} Comments</span>
+                                                                    <div className="flex items-center justify-between pt-3 mt-3.5 text-[11px] font-medium">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleToggleSocialLike(act.id)}
+                                                                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] transition-colors cursor-pointer ${
+                                                                                isLiked ? 'text-rose-400' : 'text-white/55 hover:text-white/85'
+                                                                            }`}
+                                                                        >
+                                                                            <Heart size={11} className={isLiked ? 'fill-current' : 'fill-none'} />
+                                                                            <span>{displayLikes} {displayLikes === 1 ? 'Like' : 'Likes'}</span>
+                                                                        </button>
+                                                                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] text-white/50">
+                                                                            <MessageCircle size={11} />
+                                                                            <span>{act.replyCount || 0}</span>
+                                                                        </span>
                                                                     </div>
                                                                 </div>
                                                             );
@@ -4264,8 +4321,8 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                                             {/* Recommendations list */}
                                             {socialRecommendations.length > 0 && (
-                                                <div className="space-y-4 pt-4 border-t border-white/[0.08]">
-                                                    <h4 className="font-semibold text-xs sm:text-sm text-zinc-300 uppercase tracking-wider">Fans Also Recommended</h4>
+                                                <div className="space-y-4 pt-4">
+                                                    <h4 className="font-semibold text-xs sm:text-sm text-white/75 uppercase tracking-wider">Fans Also Recommended</h4>
                                                     <div className="grid grid-cols-3 md:grid-cols-6 gap-3 sm:gap-4">
                                                         {socialRecommendations.map((node) => {
                                                             const isMatching = matchingRelationId === node.mediaRecommendation?.id;
@@ -4279,18 +4336,18 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                     }}
                                                                     className="cursor-pointer group/rec"
                                                                 >
-                                                                    <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/[0.08] group-hover/rec:border-white/20 transition-all mb-1.5 shadow-sm bg-white/[0.02]">
-                                                                        <img src={node.mediaRecommendation?.coverImage?.large} className="w-full h-full object-cover group-hover/rec:scale-105 transition-transform duration-500 animate-none" alt="" />
+                                                                    <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-white/[0.04] group-hover/rec:scale-[1.03] transition-transform duration-200 mb-1.5 shadow-sm">
+                                                                        <img src={node.mediaRecommendation?.coverImage?.large} className="w-full h-full object-cover" alt="" />
                                                                         {isMatching && (
                                                                             <div className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm z-30">
-                                                                                <Loader2 className="animate-spin text-zinc-200" size={20} />
+                                                                                <Loader2 className="animate-spin text-white/80" size={20} />
                                                                             </div>
                                                                         )}
                                                                     </div>
-                                                                    <h5 className="font-medium text-[11px] text-zinc-300 group-hover/rec:text-white transition-colors line-clamp-2 leading-tight">
+                                                                    <h5 className="font-medium text-[11px] text-white/75 group-hover/rec:text-white transition-colors line-clamp-2 leading-tight">
                                                                         {node.mediaRecommendation?.title?.english || node.mediaRecommendation?.title?.userPreferred}
                                                                     </h5>
-                                                                    <span className="text-[9px] text-amber-400/90 font-medium">★ {node.rating} rating</span>
+                                                                    <span className="text-[10px] text-amber-400/90 font-medium">★ {node.rating}</span>
                                                                 </div>
                                                             );
                                                         })}
@@ -4388,14 +4445,14 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                     {activeTab === 'seasons' && isTv && (
                                         <div className="space-y-4 animate-in fade-in select-none text-left">
                                             {/* Season and Episode Control Header */}
-                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3">
                                                 <h3 className="text-sm sm:text-base font-semibold text-white tracking-wide">Episodes</h3>
                                                 <div className="flex items-center gap-2 w-full sm:w-auto">
                                                     {/* Season Selector Dropdown */}
                                                     <div className="relative shrink-0 z-30" ref={dropdownRef}>
                                                         <TvFocusButton
                                                             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                                            className="flex items-center justify-between gap-3 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 px-3.5 py-2 rounded-xl text-white text-[11px] sm:text-xs font-medium cursor-pointer transition-all duration-300 focus:outline-none select-none min-w-[140px] sm:min-w-[160px] active:scale-[0.98]"
+                                                            className="flex items-center justify-between gap-3 bg-white/[0.07] hover:bg-white/[0.13] px-4 py-2 rounded-full text-white text-[11px] sm:text-xs font-semibold cursor-pointer transition-all duration-200 focus:outline-none select-none min-w-[140px] sm:min-w-[160px] active:scale-[0.98]"
                                                         >
                                                             <span className="truncate">
                                                                 {displayData.seasons?.find(s => s.season_number === selectedSeason)?.name || `Season ${selectedSeason}`} 
@@ -4404,11 +4461,11 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                     return s && s.episode_count ? ` (${s.episode_count} Ep)` : '';
                                                                 })()}
                                                             </span>
-                                                            <ChevronDown size={14} className={`text-zinc-400 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-white' : ''}`} />
+                                                            <ChevronDown size={14} className={`text-white/55 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-white' : ''}`} />
                                                         </TvFocusButton>
 
                                                         {isDropdownOpen && (
-                                                            <div className="absolute right-0 mt-2 min-w-[160px] sm:min-w-[180px] bg-[#0c0c0e]/95 backdrop-blur-3xl border border-white/10 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] p-1.5 z-50 transition-all duration-200 transform origin-top-right max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2">
+                                                            <div className="absolute right-0 mt-2 min-w-[170px] sm:min-w-[190px] liquid-glass-panel rounded-2xl p-1.5 z-50 transition-all duration-200 transform origin-top-right max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 space-y-0.5">
                                                                 {displayData.seasons?.filter(s => s.season_number > 0).map((s) => {
                                                                     const isActive = s.season_number === selectedSeason;
                                                                     return (
@@ -4418,14 +4475,14 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                                                 setSelectedSeason(s.season_number);
                                                                                 setIsDropdownOpen(false);
                                                                             }}
-                                                                            className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-all flex items-center justify-between gap-4 ${
+                                                                            className={`w-full text-left px-3 py-2 text-xs font-medium rounded-xl transition-all flex items-center justify-between gap-4 cursor-pointer ${
                                                                                 isActive 
-                                                                                    ? 'bg-white text-black font-semibold' 
-                                                                                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                                                                    ? 'liquid-glass-active font-semibold' 
+                                                                                    : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                                                                             }`}
                                                                         >
                                                                             <span className="truncate">{s.name}</span>
-                                                                            <span className={`text-[10px] shrink-0 ${isActive ? 'text-black/70' : 'text-zinc-500'}`}>
+                                                                            <span className={`text-[10px] shrink-0 ${isActive ? 'text-white/75' : 'text-white/40'}`}>
                                                                                 {s.episode_count ? `${s.episode_count} Ep` : ''}
                                                                             </span>
                                                                         </TvFocusButton>
@@ -4436,19 +4493,19 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                     </div>
 
                                                     {/* Episode Search Bar */}
-                                                    <div className="relative flex-1 sm:flex-none sm:min-w-[180px]">
-                                                        <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                                    <div className="relative flex-1 sm:flex-none sm:min-w-[190px]">
+                                                        <Search size={12} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
                                                         <input
                                                             type="text"
                                                             placeholder="Search episode..."
                                                             value={episodeSearch}
                                                             onChange={(e) => setEpisodeSearch(e.target.value)}
-                                                            className="w-full bg-white/[0.05] border border-white/10 hover:border-white/20 pl-8 pr-6 py-2 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-all"
+                                                            className="w-full bg-white/[0.06] hover:bg-white/[0.08] focus:bg-white/[0.1] pl-9 pr-12 py-2 rounded-full text-xs text-white placeholder-white/40 focus:outline-none transition-all"
                                                         />
                                                         {episodeSearch && (
                                                             <button
                                                                 onClick={() => setEpisodeSearch("")}
-                                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400 hover:text-white font-medium"
+                                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-white/55 hover:text-white font-medium cursor-pointer"
                                                             >
                                                                 Clear
                                                             </button>
@@ -4727,20 +4784,24 @@ export const MoviePage: React.FC<MoviePageProps> = ({
             {viewingImage && (
                 <ImageLightbox
                     src={viewingImage}
-                    images={[...backdrops, ...posters, ...logos].map((img: any) =>
+                    images={[
+                        ...(displayData?.images?.backdrops || []),
+                        ...(displayData?.images?.posters || []),
+                        ...(displayData?.images?.logos || []),
+                    ].map((img: any) =>
                         img.isFullUrl ? img.file_path : `${TMDB_BACKDROP_BASE}${img.file_path}`
                     )}
                     onClose={() => setViewingImage(null)}
                 />
             )}
             {viewingTrailerKey && createPortal(
-                <div className="fixed inset-0 z-[500] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in" onClick={() => setViewingTrailerKey(null)}>
-                    <div className="relative w-full max-w-4xl aspect-video rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 z-[500] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in" onClick={() => setViewingTrailerKey(null)}>
+                    <div className="relative w-full max-w-4xl aspect-video rounded-3xl overflow-hidden bg-black shadow-2xl" onClick={e => e.stopPropagation()}>
                         <button 
                             onClick={() => setViewingTrailerKey(null)}
-                            className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 hover:bg-black text-white border border-white/20 transition-all cursor-pointer"
+                            className="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-white/[0.12] hover:bg-white/[0.22] backdrop-blur-xl text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
                         >
-                            <X size={20} />
+                            <X size={18} />
                         </button>
                         <iframe 
                             src={`https://www.youtube.com/embed/${viewingTrailerKey}?autoplay=1&rel=0`}
@@ -4838,7 +4899,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                                 <TvFocusButton 
                                     onClick={handleStartCast}
-                                    className="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all hover:scale-[1.02] active:scale-95 shadow-lg shadow-red-600/20 flex items-center justify-center gap-2"
+                                    className="w-full py-2.5 px-4 bg-white hover:bg-white/90 text-black font-semibold text-xs rounded-full transition-all hover:scale-[1.01] active:scale-95 shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                                 >
                                     <Cast size={14} /> Connect & Cast Player
                                 </TvFocusButton>
@@ -4895,7 +4956,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
 
                                 <TvFocusButton 
                                     onClick={handleStopCasting}
-                                    className="w-full py-2.5 px-4 bg-white/5 hover:bg-red-600/10 hover:text-red-500 text-gray-300 font-bold text-xs uppercase tracking-wider rounded-xl transition-all border border-white/5 hover:border-red-500/20 active:scale-95 flex items-center justify-center gap-2"
+                                    className="w-full py-2.5 px-4 bg-white/[0.07] hover:bg-red-500/15 hover:text-red-400 text-white/80 font-semibold text-xs rounded-full transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                                 >
                                     <X size={14} /> Stop Casting
                                 </TvFocusButton>
@@ -4906,8 +4967,8 @@ export const MoviePage: React.FC<MoviePageProps> = ({
             )}
             
             {showDownloadModal && (
-                <div className="fixed inset-0 z-[250] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-300">
-                    <div className={`bg-[#0c0c0e]/95 border border-white/10 rounded-3xl p-6 shadow-2xl relative overflow-hidden select-none animate-in zoom-in-95 duration-300 animate-slide-in-bottom flex flex-col transition-all duration-300 ${activeDownloadUrl ? 'max-w-4xl w-full h-[80vh]' : isAnime ? 'max-w-xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar' : 'max-w-md w-full'}`}>
+                <div className="fixed inset-0 z-[250] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-300">
+                    <div className={`liquid-glass-panel rounded-3xl p-6 shadow-2xl relative overflow-hidden select-none animate-in zoom-in-95 duration-300 animate-slide-in-bottom flex flex-col transition-all duration-300 ${activeDownloadUrl ? 'max-w-4xl w-full h-[80vh]' : isAnime ? 'max-w-xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar' : 'max-w-md w-full'}`}>
                         {activeDownloadUrl ? (
                             // Embedded Iframe view
                             <div className="w-full h-full flex flex-col min-h-0 text-left">
@@ -5063,7 +5124,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                     : `https://02moviedownloader.site/api/download/movie/${displayData.id}`;
                                                 setActiveDownloadUrl(url);
                                             }}
-                                            className="w-full py-3 px-4 bg-red-600 hover:bg-red-500 text-white font-medium text-sm rounded-xl transition-all hover:scale-[1.01] active:scale-95 shadow-md flex items-center justify-between border border-red-500/30 cursor-pointer"
+                                            className="w-full py-3 px-4 bg-white hover:bg-white/90 text-black font-semibold text-sm rounded-2xl transition-all hover:scale-[1.01] active:scale-95 shadow-md flex items-center justify-between cursor-pointer"
                                         >
                                             <span>Server 1: 02MovieDownloader</span>
                                             <Download size={14} />
@@ -5077,7 +5138,7 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                                                     : `https://dl.peachify.top/movie/${displayData.id}`;
                                                 setActiveDownloadUrl(url);
                                             }}
-                                            className="w-full py-3 px-4 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white font-medium text-sm rounded-xl transition-all hover:scale-[1.01] active:scale-95 shadow-md flex items-center justify-between border border-white/5 hover:border-white/15 cursor-pointer"
+                                            className="w-full py-3 px-4 bg-white/[0.07] hover:bg-white/[0.13] text-white/85 hover:text-white font-medium text-sm rounded-2xl transition-all hover:scale-[1.01] active:scale-95 shadow-md flex items-center justify-between cursor-pointer"
                                         >
                                             <span>Server 2: Peachify Downloader</span>
                                             <Download size={14} />

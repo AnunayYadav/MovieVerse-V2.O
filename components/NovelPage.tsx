@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useTvFocus, TvFocusButton } from '../tvNavigation';
 import { ExpandedCategoryModal } from './Modals';
+import { useSlidingPill } from './Shared';
 
 interface Novel {
   id: string;
@@ -282,6 +283,7 @@ export function NovelPage({ searchQuery = '', onSearchClear }: NovelPageProps) {
   const [novelDetails, setNovelDetails] = useState<NovelDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsTab, setDetailsTab] = useState<'chapters' | 'characters' | 'relations' | 'recommendations'>('chapters');
+  const novelDetailsTabPill = useSlidingPill(detailsTab, [selectedNovel?.id]);
   const [chapterFilter, setChapterFilter] = useState('');
   const [chapterSort, setChapterSort] = useState<'asc' | 'desc'>('asc');
   
@@ -1359,7 +1361,7 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                 setSelectedNovel(null);
                 setNovelDetails(null);
               }}
-              className="absolute top-20 left-4 md:left-12 flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/10 text-xs font-medium text-zinc-200 hover:text-white transition-all active:scale-95 z-30 shadow-lg"
+              className="absolute top-20 left-4 md:left-12 flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl text-xs font-semibold text-white/85 hover:text-white transition-all active:scale-95 z-30 shadow-lg cursor-pointer"
             >
               <ArrowLeft size={14} /> Back to Novels
             </button>
@@ -1370,7 +1372,7 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
             
             {/* Left Column - Side Cover Card & Information Box */}
             <div className="w-full md:w-[280px] shrink-0 flex flex-col items-center md:items-start">
-              <div className="w-[180px] md:w-full aspect-[2/3] bg-zinc-900 rounded-xl overflow-hidden shadow-lg relative border border-white/5">
+              <div className="w-[180px] md:w-full aspect-[2/3] bg-white/[0.04] rounded-2xl overflow-hidden shadow-2xl relative">
                 <img
                   src={novelDetails.image}
                   alt={novelDetails.title}
@@ -1382,32 +1384,32 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
               {novelDetails.chapters.length > 0 && (
                 <button
                   onClick={() => handleChapterSelect(novelDetails.chapters[0])}
-                  className="w-full mt-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg flex items-center justify-center gap-2 transition-all shadow-md shadow-red-600/20 hover:scale-[1.01] active:scale-98 text-xs tracking-wide"
+                  className="w-full mt-5 py-2.5 bg-white hover:bg-white/90 text-black font-semibold rounded-full flex items-center justify-center gap-2 transition-all shadow-lg hover:scale-[1.01] active:scale-98 text-xs tracking-wide cursor-pointer"
                 >
                   <BookOpen size={16} /> First Chapter
                 </button>
               )}
 
               {/* Technical Information Box */}
-              <div className="w-full mt-6 bg-[#0c0c0e]/80 border border-white/5 rounded-xl p-5 space-y-4">
-                <h4 className="text-xs font-semibold text-zinc-400 tracking-wider">Information</h4>
+              <div className="w-full mt-6 bg-white/[0.03] rounded-2xl p-5 space-y-4">
+                <h4 className="text-xs font-semibold text-white/55 tracking-wider uppercase">Information</h4>
 
                 <div className="space-y-3.5 text-xs">
                   <div>
-                    <span className="text-zinc-500 font-normal block mb-0.5">Author</span>
-                    <span className="text-zinc-300 font-medium">{novelDetails.author}</span>
+                    <span className="text-white/45 font-normal block mb-0.5">Author</span>
+                    <span className="text-white/85 font-medium">{novelDetails.author}</span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 font-normal block mb-0.5">Published</span>
-                    <span className="text-zinc-300 font-medium">{novelDetails.year || novelDetails.startDateYear || 'TBA'}</span>
+                    <span className="text-white/45 font-normal block mb-0.5">Published</span>
+                    <span className="text-white/85 font-medium">{novelDetails.year || novelDetails.startDateYear || 'TBA'}</span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 font-normal block mb-0.5">Status</span>
-                    <span className="text-zinc-300 font-medium capitalize">{novelDetails.status || 'Ongoing'}</span>
+                    <span className="text-white/45 font-normal block mb-0.5">Status</span>
+                    <span className="text-white/85 font-medium capitalize">{novelDetails.status || 'Ongoing'}</span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 font-normal block mb-0.5">Format</span>
-                    <span className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold border border-red-500/30 bg-red-600/10 text-red-400">
+                    <span className="text-white/45 font-normal block mb-0.5">Format</span>
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.08] text-white/85">
                       Light Novel
                     </span>
                   </div>
@@ -1417,30 +1419,30 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
 
             {/* Right Column - Main Title, Synopsis, Badges, Tabs */}
             <div className="flex-1 min-w-0">
-              <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight mb-6">
+              <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight mb-5">
                 {novelDetails.title}
               </h1>
 
               {/* Quick Metrics Badge row */}
               <div className="flex flex-wrap gap-2 mb-6 text-left">
-                <span className="px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/30 bg-red-600/10 text-red-400">
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.08] text-white/90">
                   Light Novel
                 </span>
-                <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-zinc-300 flex items-center gap-1.5">
-                  ⭐ {novelDetails.rating ? novelDetails.rating.toFixed(1) : '8.5'} AniList
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.06] text-white/85 flex items-center gap-1.5">
+                  ⭐ {novelDetails.rating ? novelDetails.rating.toFixed(1) : '8.5'}
                 </span>
-                <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-zinc-300 flex items-center gap-1.5">
-                  🏆 {novelDetails.rating ? novelDetails.rating.toFixed(1) : '8.5'} / 10 Score
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.06] text-white/80 flex items-center gap-1.5">
+                  🏆 {novelDetails.rating ? novelDetails.rating.toFixed(1) : '8.5'} / 10
                 </span>
-                <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-zinc-300 capitalize">
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.06] text-white/80 capitalize">
                   {novelDetails.contentRating || 'Safe'}
                 </span>
               </div>
 
               {/* Synopsis */}
-              <div className="mb-8 text-left">
-                <h3 className="text-xl font-bold text-white mb-4">Synopsis</h3>
-                <p className="text-gray-300 leading-relaxed text-base font-light">
+              <div className="mb-7 text-left">
+                <h3 className="text-lg font-bold text-white mb-2.5">Synopsis</h3>
+                <p className="text-white/70 leading-relaxed text-sm sm:text-base font-normal">
                   {novelDetails.description || 'No description available for this light novel.'}
                 </p>
               </div>
@@ -1448,14 +1450,14 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
               {/* Genres & Themes */}
               {novelDetails.genres && novelDetails.genres.length > 0 && (
                 <div className="mb-8 text-left">
-                  <h3 className="text-xl font-bold text-white mb-4">Genres & Themes</h3>
+                  <h3 className="text-lg font-bold text-white mb-3">Genres & Themes</h3>
                   <div className="flex flex-wrap gap-2">
                     {novelDetails.genres.map((g, idx) => {
                       const name = typeof g === 'string' ? g : g.name;
                       return (
                         <span
                           key={idx}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-zinc-300"
+                          className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/[0.06] text-white/80"
                         >
                           {name}
                         </span>
@@ -1465,39 +1467,39 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                 </div>
               )}
 
-              {/* Tab navigation */}
-              <div className="flex items-center gap-6 border-b border-white/5 mb-6">
-                <button
-                  onClick={() => setDetailsTab('chapters')}
-                  className={`pb-2 text-xs md:text-sm font-medium tracking-wide relative transition-colors ${detailsTab === 'chapters' ? 'text-red-500' : 'text-zinc-500 hover:text-white'}`}
+              {/* Liquid-Glass Sliding Pill Tabs */}
+              <div className="mb-6 overflow-x-auto hide-scrollbar select-none">
+                <div
+                  ref={novelDetailsTabPill.containerRef}
+                  className="relative inline-flex items-center gap-1 p-1 rounded-full liquid-glass-pill"
                 >
-                  Chapters
-                  {detailsTab === 'chapters' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-red-600 rounded-full" />}
-                </button>
-
-                <button
-                  onClick={() => setDetailsTab('relations')}
-                  className={`pb-2 text-xs md:text-sm font-medium tracking-wide relative transition-colors ${detailsTab === 'relations' ? 'text-red-500' : 'text-zinc-500 hover:text-white'}`}
-                >
-                  Related Works
-                  {detailsTab === 'relations' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-red-600 rounded-full" />}
-                </button>
-
-                <button
-                  onClick={() => setDetailsTab('recommendations')}
-                  className={`pb-2 text-xs md:text-sm font-medium tracking-wide relative transition-colors ${detailsTab === 'recommendations' ? 'text-red-500' : 'text-zinc-500 hover:text-white'}`}
-                >
-                  More Like This
-                  {detailsTab === 'recommendations' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-red-600 rounded-full" />}
-                </button>
-
-                <button
-                  onClick={() => setDetailsTab('characters')}
-                  className={`pb-2 text-xs md:text-sm font-medium tracking-wide relative transition-colors ${detailsTab === 'characters' ? 'text-red-500' : 'text-zinc-500 hover:text-white'}`}
-                >
-                  Characters
-                  {detailsTab === 'characters' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-red-600 rounded-full" />}
-                </button>
+                  <div
+                    aria-hidden="true"
+                    className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${novelDetailsTabPill.indicatorClass}`}
+                    style={novelDetailsTabPill.indicatorStyle}
+                  />
+                  {([
+                    { id: 'chapters', label: 'Chapters' },
+                    { id: 'relations', label: 'Related Works' },
+                    { id: 'recommendations', label: 'More Like This' },
+                    { id: 'characters', label: 'Characters' },
+                  ] as const).map((tab) => {
+                    const isActive = detailsTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        ref={novelDetailsTabPill.registerItem(tab.id)}
+                        onClick={() => setDetailsTab(tab.id)}
+                        className={`relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
+                          isActive ? 'text-white' : 'text-white/55 hover:text-white/85'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Tab Contents */}
@@ -1507,38 +1509,38 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                   {/* Search & Sort Panel */}
                   <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-transparent border-none p-0">
                     <div className="relative w-full sm:w-64">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" size={14} />
                       <input
                         type="text"
                         placeholder="Search chapter..."
                         value={chapterFilter}
                         onChange={(e) => setChapterFilter(e.target.value)}
-                        className="w-full bg-[#111] text-xs text-white border border-white/5 hover:border-white/10 focus:border-red-600 rounded-lg pl-9 pr-4 py-2 focus:outline-none transition-all placeholder-zinc-500 font-medium"
+                        className="w-full bg-white/[0.06] hover:bg-white/[0.08] focus:bg-white/[0.1] text-xs text-white rounded-full pl-9 pr-4 py-2 focus:outline-none transition-all placeholder-white/40 font-medium"
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
                       {/* Server Selector in Details Header */}
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-zinc-500">Source</span>
+                        <span className="text-[10px] font-medium text-white/45">Source</span>
                         <div className="relative">
                           <button
                             onClick={() => setIsServerDropdownOpen(!isServerDropdownOpen)}
-                            className="px-3 py-1.5 bg-[#111] hover:bg-zinc-800 text-xs font-medium border border-white/5 rounded-lg flex items-center gap-2 text-zinc-200"
+                            className="px-3.5 py-1.5 bg-white/[0.07] hover:bg-white/[0.13] text-xs font-semibold rounded-full flex items-center gap-2 text-white/90 transition-colors cursor-pointer"
                           >
-                            <Server size={12} className="text-red-500" />
+                            <Server size={12} className="text-white/65" />
                             <span>
                               {readingSource === 'auto'
                                 ? (activeServerInfo.name ? `⚡ ${activeServerInfo.name}` : '⚡ Auto (Best Server)')
                                 : (NOVEL_SERVERS.find(s => s.id === readingSource)?.name || readingSource)}
                             </span>
-                            <ChevronDown size={12} className="text-zinc-500" />
+                            <ChevronDown size={12} className={`text-white/55 transition-transform duration-200 ${isServerDropdownOpen ? 'rotate-180' : ''}`} />
                           </button>
 
                           {isServerDropdownOpen && (
                             <>
                               <div className="fixed inset-0 z-40" onClick={() => setIsServerDropdownOpen(false)} />
-                              <div className="absolute right-0 mt-2 w-48 bg-[#0c0c0e]/95 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl z-50 p-1">
+                              <div className="absolute right-0 mt-2 w-48 liquid-glass-panel rounded-2xl overflow-hidden z-50 p-1.5 space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-150">
                                 {NOVEL_SERVERS.map(srv => (
                                   <button
                                     key={srv.id}
@@ -1546,8 +1548,8 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                                       switchReadingSource(srv.id as any);
                                       setIsServerDropdownOpen(false);
                                     }}
-                                    className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg flex items-center justify-between ${
-                                      readingSource === srv.id ? 'bg-red-600 text-white font-bold' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                    className={`w-full text-left px-3 py-2 text-xs font-medium rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                                      readingSource === srv.id ? 'liquid-glass-active font-semibold' : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                                     }`}
                                   >
                                     <span>{srv.name}</span>
@@ -1562,10 +1564,10 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
 
                       {/* Sort Button */}
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-zinc-500">Sort</span>
+                        <span className="text-[10px] font-medium text-white/45">Sort</span>
                         <button
                           onClick={() => setChapterSort(prev => prev === 'asc' ? 'desc' : 'asc')}
-                          className="px-3 py-1.5 rounded-lg bg-white/5 text-xs font-medium text-zinc-300 hover:text-white transition-all hover:scale-102 active:scale-98"
+                          className="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-xs font-semibold text-white/85 hover:text-white transition-all active:scale-95 cursor-pointer"
                         >
                           {chapterSort === 'asc' ? 'Oldest First' : 'Newest First'}
                         </button>
@@ -1576,18 +1578,18 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                   {/* Chapters List */}
                   {chaptersLoading ? (
                     <div className="flex flex-col items-center justify-center py-16 gap-2">
-                      <Loader2 className="animate-spin text-red-500" size={24} />
-                      <span className="text-[10px] text-zinc-500 font-medium tracking-wide">
+                      <Loader2 className="animate-spin text-white/60" size={24} />
+                      <span className="text-[11px] text-white/45 font-medium tracking-wide">
                         Streaming chapters from {readingSource === 'auto' ? 'best server' : readingSource}...
                       </span>
                     </div>
                   ) : chaptersError ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-zinc-500 gap-2">
-                      <AlertCircle size={28} className="text-red-500/80 mb-1" />
+                    <div className="flex flex-col items-center justify-center py-16 text-white/55 gap-2">
+                      <AlertCircle size={28} className="text-white/40 mb-1" />
                       <span className="text-xs font-medium">{chaptersError}</span>
                       <button
                         onClick={() => switchReadingSource(readingSource)}
-                        className="mt-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-white/20 text-[10px] font-bold text-white transition-all flex items-center gap-2"
+                        className="mt-2 px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-white transition-all flex items-center gap-2 cursor-pointer"
                       >
                         <RefreshCcw size={11} /> Retry
                       </button>

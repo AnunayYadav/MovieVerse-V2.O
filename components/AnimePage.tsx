@@ -1396,43 +1396,43 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
         <div className="space-y-4">
           
           {/* Section Header with Language Selector Dropdown */}
-          <div className="flex items-center justify-between gap-3 px-4 md:px-12 py-4 border-b border-white/5 mb-6">
+          <div className="flex items-center justify-between gap-3 px-4 md:px-12 pt-2 pb-4 mb-2">
             <div className="flex items-center gap-3 min-w-0">
-              <h2 className="text-xl md:text-2xl font-black text-white tracking-tight text-left whitespace-nowrap truncate">
+              <h2 className="text-xl md:text-2xl font-bold text-white/95 tracking-tight text-left whitespace-nowrap truncate">
                 Anime Catalog
               </h2>
             </div>
             
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               {/* NSFW Content Toggle Button */}
               <button
                 onClick={() => setIncludeNsfw(prev => !prev)}
-                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 border rounded-full text-xs font-bold transition-all active:scale-95 shadow-md backdrop-blur-md whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 backdrop-blur-md whitespace-nowrap shrink-0 cursor-pointer ${
                   includeNsfw
-                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                    : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white hover:bg-white/10'
+                    ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                    : 'bg-white/[0.07] text-white/70 hover:text-white hover:bg-white/[0.13]'
                 }`}
                 title="Toggle Explicit/NSFW content"
               >
-                <AlertTriangle size={13} className={includeNsfw ? 'text-amber-400 animate-pulse' : 'text-zinc-400'} />
+                <AlertTriangle size={13} className={includeNsfw ? 'text-amber-400 animate-pulse' : 'text-white/55'} />
                 <span>NSFW<span className="hidden sm:inline"> Content</span></span>
               </button>
 
               <div className="relative group shrink-0">
                 <button 
                   onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)} 
-                  className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-full text-xs font-bold text-white transition-all active:scale-95 shadow-md backdrop-blur-md whitespace-nowrap shrink-0"
+                  className="flex items-center gap-2 px-3.5 py-1.5 bg-white/[0.07] hover:bg-white/[0.13] rounded-full text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95 backdrop-blur-md whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <Languages size={14} className="text-white" /> 
+                  <div className="flex items-center gap-1.5">
+                    <Languages size={13} className="text-white/75" /> 
                     <span>{titleLanguage === 'english' ? 'English' : titleLanguage === 'romaji' ? 'Romaji' : 'Native'}</span>
                   </div>
-                  <ChevronDown size={12} className="text-zinc-400 group-hover:text-white transition-colors" />
+                  <ChevronDown size={12} className={`text-white/55 transition-transform duration-200 ${isLangDropdownOpen ? 'rotate-180 text-white' : ''}`} />
                 </button>
                 {isLangDropdownOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsLangDropdownOpen(false)} />
-                    <div className="absolute right-0 mt-2 w-40 bg-[#0c0c0e]/95 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden shadow-2xl transition-all origin-top-right z-50 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute right-0 mt-2 w-40 liquid-glass-panel rounded-2xl overflow-hidden transition-all origin-top-right z-50 p-1.5 space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
                       {[
                         { value: 'english', label: 'English' },
                         { value: 'romaji', label: 'Romaji' },
@@ -1444,10 +1444,10 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
                             setTitleLanguage(opt.value as any); 
                             setIsLangDropdownOpen(false); 
                           }} 
-                          className={`w-full text-left px-3.5 py-2 text-xs font-bold rounded-xl transition-colors flex items-center justify-between ${
+                          className={`w-full text-left px-3 py-2 text-xs font-medium rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
                             titleLanguage === opt.value 
-                              ? 'bg-white/15 text-white shadow-sm' 
-                              : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                              ? 'liquid-glass-active font-semibold' 
+                              : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                           }`}
                         >
                           {opt.label}
@@ -1463,20 +1463,20 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
 
           {/* Streaming Timeline Section */}
           <div className="px-4 md:px-12 mb-10 text-left">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-base md:text-lg font-semibold text-white tracking-tight flex items-center gap-2 select-none">
-                  <Calendar className="text-white" size={16} />
+                  <Calendar className="text-white/75" size={16} />
                   Streaming Timeline
                 </h2>
               </div>
-              <span className="text-[9px] font-medium text-zinc-500 uppercase tracking-widest bg-white/5 border border-white/5 px-2.5 py-0.5 rounded-full select-none w-fit">
+              <span className="text-[10px] font-medium text-white/45 bg-white/[0.05] px-3 py-1 rounded-full select-none w-fit">
                 Airing Schedule (Local Time)
               </span>
             </div>
 
             {/* Day Selectors */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 hide-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-5 hide-scrollbar">
               {next7Days.map((day, idx) => {
                 const isSelected = selectedDayIdx === idx;
                 const isToday = idx === 0;
@@ -1487,14 +1487,14 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
                   <button
                     key={idx}
                     onClick={() => setSelectedDayIdx(idx)}
-                    className={`flex flex-col items-center justify-center min-w-[58px] py-2 px-3 rounded-xl border transition-all duration-300 active:scale-95 shrink-0 ${
+                    className={`flex flex-col items-center justify-center min-w-[58px] py-2 px-3 rounded-2xl transition-all duration-200 active:scale-95 shrink-0 cursor-pointer ${
                       isSelected
-                        ? 'bg-white text-black font-bold border-white shadow-md scale-[1.02]'
-                        : 'bg-zinc-900/40 hover:bg-zinc-800/50 border-white/5 hover:border-white/10 text-zinc-400 hover:text-white'
+                        ? 'liquid-glass-active text-white font-semibold shadow-md'
+                        : 'bg-white/[0.04] hover:bg-white/[0.09] text-white/55 hover:text-white/90'
                     }`}
                   >
                     <span className={`text-[9px] uppercase font-semibold tracking-wider ${
-                      isSelected ? 'text-black/70' : 'opacity-85'
+                      isSelected ? 'text-white/75' : 'text-white/45'
                     }`}>
                       {isToday ? "Today" : dayName}
                     </span>
@@ -1507,19 +1507,19 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
             {/* Airing Cards List/Grid */}
             {scheduleLoading ? (
               <div className="flex items-center justify-center py-12 gap-2">
-                <Loader2 className="animate-spin text-white" size={20} />
-                <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Fetching schedule...</span>
+                <Loader2 className="animate-spin text-white/60" size={20} />
+                <span className="text-[11px] font-medium text-white/45 tracking-wide">Loading schedule...</span>
               </div>
             ) : scheduleError ? (
-              <div className="flex items-center gap-3 bg-red-950/20 border border-red-500/20 p-4 rounded-xl text-zinc-400 text-xs">
-                <AlertCircle className="text-red-500 shrink-0" size={16} />
+              <div className="flex items-center gap-3 bg-white/[0.04] p-4 rounded-2xl text-white/70 text-xs">
+                <AlertCircle className="text-rose-400 shrink-0" size={16} />
                 <span>{scheduleError}</span>
               </div>
             ) : filteredSchedules.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 text-center border border-dashed border-white/5 bg-zinc-950/20 rounded-xl opacity-60">
-                <Film size={28} className="text-zinc-600 mb-2 animate-pulse" />
-                <h4 className="text-xs font-semibold text-zinc-300 mb-0.5">No Airing Scheduled</h4>
-                <p className="text-zinc-500 text-[10px]">No anime episodes tracked by AniList are airing on this day.</p>
+              <div className="flex flex-col items-center justify-center py-10 text-center bg-white/[0.03] rounded-2xl">
+                <Film size={26} className="text-white/30 mb-2" />
+                <h4 className="text-xs font-semibold text-white/80 mb-0.5">No Airing Scheduled</h4>
+                <p className="text-white/45 text-[11px]">No anime episodes tracked by AniList are airing on this day.</p>
               </div>
             ) : (
               <div className="flex gap-5 overflow-x-auto pb-4 hide-scrollbar scroll-smooth">

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, Info, Search, Star, BookOpen, X, ChevronLeft, ChevronRight, FileText, LayoutList, RefreshCcw, Loader2, AlertCircle, Sparkles, Trophy, Calendar, Download, TrendingUp, ArrowLeft, Users, Globe, Bookmark, AlertTriangle, Settings, Heart, Maximize, Minimize, Languages, ChevronDown, Check, Send, CheckCircle2 } from 'lucide-react';
+import { Play, Info, Search, Star, BookOpen, X, ChevronLeft, ChevronRight, FileText, LayoutList, RefreshCcw, Loader2, AlertCircle, Sparkles, Trophy, Calendar, Download, TrendingUp, ArrowLeft, Users, Globe, Bookmark, AlertTriangle, Settings, Heart, Maximize, Minimize, Languages, ChevronDown, Check, Send, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useTvFocus, TvFocusButton, TvFocusInput } from '../tvNavigation';
 import { ExpandedCategoryModal } from './Modals';
+import { useSlidingPill } from './Shared';
 import { fetchAniListUserList } from '../services/anilistSync';
 import JSZip from 'jszip';
 
@@ -251,24 +252,24 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center justify-between w-full text-white rounded-lg transition-all focus:outline-none cursor-pointer ${
-          className.includes('bg-') ? '' : 'bg-white/5'
-        } ${className.includes('border') ? '' : 'border border-white/5'} ${
-          className.includes('hover:bg-') ? '' : 'hover:bg-white/10'
+        className={`flex items-center justify-between w-full text-white rounded-full transition-all focus:outline-none cursor-pointer ${
+          className.includes('bg-') ? '' : 'bg-white/[0.07]'
+        } ${
+          className.includes('hover:bg-') ? '' : 'hover:bg-white/[0.13]'
         } ${className}`}
       >
         <div className="flex items-center gap-2 truncate pr-2">
           {icon && <span className="shrink-0">{icon}</span>}
           <span className="truncate">{displayLabel}</span>
         </div>
-        <ChevronDown size={14} className={`text-zinc-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''} shrink-0`} />
+        <ChevronDown size={14} className={`text-white/55 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''} shrink-0`} />
       </button>
 
       {isOpen && (
-        <div className={`absolute z-[150] mt-1.5 w-full min-w-[180px] bg-[#0c0c0e]/95 backdrop-blur-md border border-white/10 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] p-1 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 ${alignmentClass} ${dropdownClassName}`}>
-          <div className={`overflow-y-auto pr-1.5 custom-scrollbar ${maxHeight}`}>
+        <div className={`absolute z-[150] mt-1.5 w-full min-w-[180px] liquid-glass-panel rounded-2xl p-1.5 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 ${alignmentClass} ${dropdownClassName}`}>
+          <div className={`overflow-y-auto pr-1 custom-scrollbar space-y-0.5 ${maxHeight}`}>
             {options.length === 0 ? (
-              <div className="px-4 py-2.5 text-xs text-zinc-500 font-medium">No options available</div>
+              <div className="px-4 py-2.5 text-xs text-white/45 font-medium">No options available</div>
             ) : (
               options.map((opt) => {
                 const isSelected = opt.value === value;
@@ -281,9 +282,9 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
                       onChange(opt.value);
                       setIsOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs font-medium rounded-lg transition-all duration-150 flex items-center justify-between cursor-pointer ${isSelected
-                        ? 'bg-red-600 text-white font-semibold'
-                        : 'text-zinc-300 hover:text-white hover:bg-white/10'
+                    className={`w-full text-left px-3 py-2 text-xs font-medium rounded-xl transition-all duration-150 flex items-center justify-between cursor-pointer ${isSelected
+                        ? 'liquid-glass-active font-semibold'
+                        : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
                       }`}
                   >
                     <span className="truncate mr-2">{opt.label}</span>
@@ -522,6 +523,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
   const [chapters, setChapters] = useState<MangaDexChapter[]>([]);
   const [chaptersLoading, setChaptersLoading] = useState(false);
   const [detailsTab, setDetailsTab] = useState<'overview' | 'chapters' | 'relations' | 'recommendations' | 'characters' | 'staff' | 'reviews' | 'social'>('chapters');
+  const mangaDetailsTabPill = useSlidingPill(detailsTab, [selectedManga?.id]);
   const [characters, setCharacters] = useState<any[]>([]);
   const [charactersLoading, setCharactersLoading] = useState(false);
   const [charactersError, setCharactersError] = useState<string | null>(null);
@@ -824,7 +826,28 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     }
   }, [detailsTab, aniListMangaId]);
 
+  const [likedSocialIds, setLikedSocialIds] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem('movieverse_local_likes');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleToggleSocialLike = useCallback((activityId: number) => {
+    setLikedSocialIds((prev) => {
+      const exists = prev.includes(activityId);
+      const next = exists ? prev.filter((id) => id !== activityId) : [...prev, activityId];
+      try {
+        localStorage.setItem('movieverse_local_likes', JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+  }, []);
+
   const localPostsForThisManga = useMemo(() => {
+    if (!aniListMangaId) return [];
     try {
       const saved = localStorage.getItem('movieverse_local_posts');
       if (saved) {
@@ -838,7 +861,15 @@ export const MangaPage: React.FC<MangaPageProps> = ({
   }, [aniListMangaId, socialActivities]);
 
   const combinedSocialActivities = useMemo(() => {
-    return [...localPostsForThisManga, ...socialActivities].sort((a, b) => b.createdAt - a.createdAt);
+    const seen = new Set<number>();
+    const merged: any[] = [];
+    [...localPostsForThisManga, ...socialActivities].forEach((item) => {
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        merged.push(item);
+      }
+    });
+    return merged.sort((a, b) => b.createdAt - a.createdAt);
   }, [localPostsForThisManga, socialActivities]);
 
   const handleSocialPostSubmit = () => {
@@ -5162,31 +5193,31 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     return (
       <div className={`min-h-screen bg-[#0a0a0a] text-white pb-20 relative select-none font-sans ${isDetailsExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
 
-        {/* Full-Width Hero Media Banner (Matches Anime Detail Page) */}
-        <div className="relative w-full min-h-[460px] sm:min-h-[500px] md:h-[70vh] shrink-0 bg-black overflow-hidden">
+        {/* Compact Hero Media Banner */}
+        <div className="relative w-full min-h-[340px] sm:min-h-[380px] md:min-h-[400px] flex flex-col justify-end shrink-0 bg-[#030303] overflow-hidden">
           <div className="absolute inset-0 w-full h-full overflow-hidden">
             <img
               src={(selectedManga as any)?.bannerImage || getMangaCover(selectedManga)}
               alt={getMangaTitle(selectedManga)}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center opacity-50 scale-105"
+              className="w-full h-full object-cover object-center opacity-35 blur-[2px] scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/75 to-black/30" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a]/90 via-[#0a0a0a]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/75 to-black/35" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a]/90 via-[#0a0a0a]/45 to-transparent" />
           </div>
 
           <button
             onClick={handleCloseDetails}
-            className="absolute top-5 sm:top-6 left-4 sm:left-6 md:left-8 z-30 w-10 h-10 rounded-full bg-black/40 hover:bg-white/15 backdrop-blur-xl border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-all duration-200 active:scale-90 shadow-lg cursor-pointer group"
+            className="absolute top-5 sm:top-6 left-4 sm:left-6 md:left-8 z-30 w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition-all duration-200 active:scale-90 shadow-lg cursor-pointer group"
             title="Back to Manga"
           >
             <ArrowLeft size={18} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
           </button>
 
-          {/* Hero Content Overlay: Poster on Left, Details on Right */}
-          <div className="absolute bottom-0 left-0 w-full max-w-7xl inset-x-0 mx-auto px-4 sm:px-8 md:px-10 pb-5 sm:pb-10 pt-12 flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-8 z-20">
+          {/* Hero Content: Poster on Left, Details on Right */}
+          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-8 md:px-10 pt-16 sm:pt-20 md:pt-24 pb-6 sm:pb-8 flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-7 z-20">
             {/* Poster Image Card */}
-            <div className="w-28 sm:w-44 md:w-52 lg:w-56 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-zinc-900">
+            <div className="w-28 sm:w-36 md:w-40 lg:w-44 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl bg-white/[0.05]">
               <img
                 src={getMangaCover(selectedManga)}
                 alt={getMangaTitle(selectedManga)}
@@ -5196,26 +5227,26 @@ export const MangaPage: React.FC<MangaPageProps> = ({
             </div>
 
             {/* Right Info Stack */}
-            <div className="flex-1 flex flex-col items-center sm:items-start justify-end gap-2.5 sm:gap-3.5 min-w-0 text-center sm:text-left">
+            <div className="flex-1 flex flex-col items-center sm:items-start justify-end gap-2 sm:gap-2.5 min-w-0 text-center sm:text-left">
               {/* 1. Subtitle metadata line */}
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm text-zinc-400 font-medium">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm text-white/55 font-medium">
                 <span>{getMangaFormat(selectedManga).label}</span>
                 {selectedManga.attributes.year && (
                   <>
-                    <span className="text-zinc-600">•</span>
+                    <span className="text-white/25">•</span>
                     <span>{selectedManga.attributes.year}</span>
                   </>
                 )}
                 {selectedManga.attributes.status && (
                   <>
-                    <span className="text-zinc-600">•</span>
+                    <span className="text-white/25">•</span>
                     <span className="capitalize">{selectedManga.attributes.status}</span>
                   </>
                 )}
               </div>
 
               {/* 2. Bold Clean Title */}
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight">
                 {getMangaTitle(selectedManga)}
               </h1>
 
@@ -5278,18 +5309,18 @@ export const MangaPage: React.FC<MangaPageProps> = ({
               {/* 4. Sleek Badges Row */}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-2.5 pt-0.5">
                 {ratingScore && (
-                  <div className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold text-white leading-none backdrop-blur-sm">
+                  <div className="h-7 inline-flex items-center gap-1.5 px-3 rounded-full bg-white/[0.08] text-xs font-semibold text-white leading-none backdrop-blur-md">
                     <span className="text-yellow-400">★</span>
                     <span>{ratingScore}</span>
                   </div>
                 )}
                 {selectedManga.attributes.contentRating && (
-                  <span className="h-7 inline-flex items-center px-2.5 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold text-zinc-200 capitalize leading-none">
+                  <span className="h-7 inline-flex items-center px-3 rounded-full bg-white/[0.08] text-xs font-semibold text-white/85 capitalize leading-none backdrop-blur-md">
                     {selectedManga.attributes.contentRating}
                   </span>
                 )}
-                <span className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-medium text-zinc-300 leading-none">
-                  <Users size={12} className="text-zinc-400" />
+                <span className="h-7 inline-flex items-center gap-1.5 px-3 rounded-full bg-white/[0.08] text-xs font-medium text-white/80 leading-none backdrop-blur-md">
+                  <Users size={12} className="text-white/55" />
                   <span>{formatFollowers(selectedManga.attributes.relevance || 0)}</span>
                 </span>
               </div>
@@ -5311,32 +5342,43 @@ export const MangaPage: React.FC<MangaPageProps> = ({
 
         {/* Single Clean Full-Width Body */}
         <div className="max-w-7xl mx-auto px-4 sm:px-8 md:px-10 pt-4 text-left">
-          {/* Tab navigation (Matches AnimePage clean white underline) */}
-          <div className="flex items-center gap-5 sm:gap-7 border-b border-white/[0.08] mb-6 overflow-x-auto hide-scrollbar scroll-smooth w-full select-none">
-            {[
-              { id: 'chapters' as const, label: 'Chapters' },
-              { id: 'overview' as const, label: 'Overview' },
-              { id: 'relations' as const, label: 'Related Works' },
-              { id: 'recommendations' as const, label: 'More Like This' },
-              { id: 'characters' as const, label: 'Characters' },
-              { id: 'staff' as const, label: 'Staff' },
-              { id: 'reviews' as const, label: 'Reviews' },
-              { id: 'social' as const, label: 'Social' },
-            ].map((tab) => {
-              const active = detailsTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setDetailsTab(tab.id)}
-                  className={`pb-3 text-xs sm:text-sm font-medium tracking-wide relative transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
-                    active ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {tab.label}
-                  {active && <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full" />}
-                </button>
-              );
-            })}
+          {/* Liquid-Glass Sliding Pill Tabs */}
+          <div className="mb-6 overflow-x-auto hide-scrollbar select-none">
+            <div
+              ref={mangaDetailsTabPill.containerRef}
+              className="relative inline-flex items-center gap-1 p-1 rounded-full liquid-glass-pill"
+            >
+              <div
+                aria-hidden="true"
+                className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${mangaDetailsTabPill.indicatorClass}`}
+                style={mangaDetailsTabPill.indicatorStyle}
+              />
+              {[
+                { id: 'chapters' as const, label: 'Chapters' },
+                { id: 'overview' as const, label: 'Overview' },
+                { id: 'relations' as const, label: 'Related Works' },
+                { id: 'recommendations' as const, label: 'More Like This' },
+                { id: 'characters' as const, label: 'Characters' },
+                { id: 'staff' as const, label: 'Staff' },
+                { id: 'reviews' as const, label: 'Reviews' },
+                { id: 'social' as const, label: 'Social' },
+              ].map((tab) => {
+                const active = detailsTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    ref={mangaDetailsTabPill.registerItem(tab.id)}
+                    onClick={() => setDetailsTab(tab.id)}
+                    className={`relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
+                      active ? 'text-white' : 'text-white/55 hover:text-white/85'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Overview Tab (Synopsis, Airing Countdown, Genres & Themes, Studios, External Links) */}
@@ -5415,9 +5457,9 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white/[0.03] border border-white/[0.06] hover:border-white/[0.15] hover:bg-white/[0.06] text-zinc-300 hover:text-white transition-all flex items-center gap-2 active:scale-95"
+                        className="px-4 py-1.5 rounded-full text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white transition-all flex items-center gap-2 active:scale-95"
                       >
-                        <Globe size={13} className="text-zinc-400" /> {link.name}
+                        <Globe size={13} className="text-white/55" /> {link.name}
                       </a>
                     ))}
                   </div>
@@ -5433,19 +5475,19 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                 <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-transparent border-none p-0">
                   <div className="flex items-center gap-2.5 w-full sm:w-auto">
                     <div className="relative flex-1 min-w-0 sm:w-64 sm:flex-none">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" size={14} />
                       <input
                         type="text"
                         placeholder="Search chapter..."
                         value={chapterFilter}
                         onChange={(e) => setChapterFilter(e.target.value)}
-                        className="w-full bg-[#111] text-xs text-white border border-white/5 hover:border-white/10 focus:border-white/25 rounded-lg pl-9 pr-4 py-2 focus:outline-none transition-all placeholder-zinc-500 font-medium"
+                        className="w-full bg-white/[0.06] hover:bg-white/[0.08] focus:bg-white/[0.1] text-xs text-white rounded-full pl-9 pr-4 py-2 focus:outline-none transition-all placeholder-white/40 font-medium"
                       />
                     </div>
 
                     <button
                       onClick={() => setChapterSort(prev => prev === 'asc' ? 'desc' : 'asc')}
-                      className="shrink-0 px-3 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.06] text-xs font-medium text-zinc-200 hover:text-white transition-all active:scale-95 whitespace-nowrap"
+                      className="shrink-0 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-xs font-semibold text-white/85 hover:text-white transition-all active:scale-95 whitespace-nowrap cursor-pointer"
                     >
                       {chapterSort === 'asc' ? 'Oldest First' : 'Newest First'}
                     </button>
@@ -5454,10 +5496,10 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                   <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
                     {/* Native (Japanese) GigaViewer Switch Toggle */}
                     <div className="flex items-center gap-2 bg-transparent border-none px-0 py-1.5 shrink-0">
-                      <span className="text-[10px] font-medium text-zinc-400">Raw (日本語)</span>
+                      <span className="text-[10px] font-medium text-white/55">Raw (日本語)</span>
                       <button
                         onClick={() => setUseNativeGigaViewer(prev => !prev)}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${useNativeGigaViewer ? 'bg-red-600' : 'bg-zinc-800'}`}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${useNativeGigaViewer ? 'bg-white/40' : 'bg-white/[0.12]'}`}
                       >
                         <span
                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${useNativeGigaViewer ? 'translate-x-4' : 'translate-x-0'}`}
@@ -5468,7 +5510,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                     {/* Source / Host Selector */}
                     {useNativeGigaViewer ? (
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-zinc-500">Host</span>
+                        <span className="text-[10px] font-medium text-white/45">Host</span>
                         <CustomSelect
                           value={gigaViewerHost}
                           onChange={setGigaViewerHost}
@@ -5481,7 +5523,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                             { value: 'comic-walker.com', label: 'KadoComi (ComicWalker)' },
                             { value: 'weloma.art', label: 'WeLoMa (weloma.art)' }
                           ]}
-                          className="px-3 py-1.5 hover:bg-zinc-800 text-xs font-medium border-white/5 rounded-lg border shrink-0 w-full"
+                          className="px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 w-full"
                           containerClassName="w-44"
                           dropdownClassName="w-44 max-h-60"
                           menuAlign="right"
@@ -5489,12 +5531,12 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-zinc-500">Source</span>
+                        <span className="text-[10px] font-medium text-white/45">Source</span>
                         <CustomSelect
                           value={readingSource}
                           onChange={setReadingSource}
                           options={sourceOptions}
-                          className="px-3 py-1.5 hover:bg-zinc-800 text-xs font-medium border-white/5 rounded-lg border shrink-0 w-full"
+                          className="px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 w-full"
                           containerClassName="w-44"
                           dropdownClassName="w-44 max-h-60"
                           menuAlign="right"
@@ -5505,12 +5547,12 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                     {/* Language Picker */}
                     {!useNativeGigaViewer && readingSource === 'mangadex' && (
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-zinc-500">Language</span>
+                        <span className="text-[10px] font-medium text-white/45">Language</span>
                         <CustomSelect
                           value={selectedLanguage}
                           onChange={setSelectedLanguage}
                           options={languageOptions}
-                          className="px-3 py-1.5 hover:bg-zinc-800 text-xs font-medium border-white/5 rounded-lg border shrink-0 w-full"
+                          className="px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 w-full"
                           containerClassName="w-36"
                           dropdownClassName="w-36 max-h-60"
                           menuAlign="right"
@@ -5588,23 +5630,23 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                       <button
                         key={ch.id}
                         onClick={() => onChapterSelect(ch.id)}
-                        className="p-4 rounded-xl bg-white/[0.02] hover:bg-red-600/[0.04] text-left text-xs transition-all flex items-center justify-between group active:scale-99 border border-white/[0.03] hover:border-red-600/20"
+                        className="p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] text-left text-xs transition-all flex items-center justify-between group active:scale-[0.99] cursor-pointer"
                       >
-                        <div className="space-y-1">
-                          <span className="text-white font-medium text-sm block group-hover:text-red-500 transition-colors">
+                        <div className="space-y-1 min-w-0 pr-3">
+                          <span className="text-white font-semibold text-sm block transition-colors">
                             Chapter {ch.attributes.chapter || 'Oneshot'}
                           </span>
                           {ch.attributes.title && (
-                            <span className="text-zinc-400 font-normal block truncate max-w-[200px] sm:max-w-[260px]">
+                            <span className="text-white/50 font-normal block truncate max-w-[200px] sm:max-w-[260px]">
                               {ch.attributes.title}
                             </span>
                           )}
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="text-[10px] text-zinc-500 font-normal block mb-1">
+                          <span className="text-[10px] text-white/40 font-normal block mb-1.5">
                             {formatChapterDate(ch.attributes.publishAt)}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-white/5 text-[9px] font-medium text-zinc-400 group-hover:text-red-500 group-hover:bg-red-500/10 transition-colors">
+                          <span className="inline-block px-3 py-1 rounded-full bg-white/[0.07] group-hover:bg-white group-hover:text-black text-[10px] font-semibold text-white/75 transition-all">
                             Read
                           </span>
                         </div>
@@ -5637,26 +5679,26 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                       <div
                         key={rel.id}
                         onClick={() => handleMangaSelect(relatedManga.id)}
-                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-zinc-900 border border-white/5 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] hover:scale-[1.03] transition-all duration-500 animate-in fade-in zoom-in-95 duration-300"
+                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-white/[0.04] hover:scale-[1.03] transition-all duration-300 animate-in fade-in zoom-in-95"
                       >
                         <img
                           src={getMangaCover(relatedManga)}
                           alt={getMangaTitle(relatedManga)}
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
                         {/* Relation Type Badge */}
                         <div className="absolute top-2 left-2 z-10">
-                          <span className="px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider bg-red-600/90 text-white backdrop-blur-sm shadow">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-black/65 text-white/90 backdrop-blur-md">
                             {relationType}
                           </span>
                         </div>
 
                         <div className="absolute inset-0 p-2.5 flex flex-col justify-end text-left select-none pointer-events-none">
-                          <h4 className="text-[11px] font-bold text-white line-clamp-2 group-hover:text-red-500 transition-colors duration-300 drop-shadow-md leading-tight">
+                          <h4 className="text-[11px] font-semibold text-white line-clamp-2 drop-shadow-md leading-tight">
                             {getMangaTitle(relatedManga)}
                           </h4>
                         </div>
@@ -5685,18 +5727,18 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                     <div
                       key={recManga.id}
                       onClick={() => handleMangaSelect(recManga.id)}
-                      className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-zinc-900 border border-white/5 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] hover:scale-[1.03] transition-all duration-500"
+                      className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-white/[0.04] hover:scale-[1.03] transition-all duration-300"
                     >
                       <img
                         src={getMangaCover(recManga)}
                         alt={getMangaTitle(recManga)}
                         loading="lazy"
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                       <div className="absolute inset-0 p-2.5 flex flex-col justify-end text-left select-none pointer-events-none">
-                        <h4 className="text-[11px] font-bold text-white line-clamp-2 group-hover:text-red-500 transition-colors duration-300 drop-shadow-md leading-tight">
+                        <h4 className="text-[11px] font-semibold text-white line-clamp-2 drop-shadow-md leading-tight">
                           {getMangaTitle(recManga)}
                         </h4>
                       </div>
@@ -5741,25 +5783,25 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                       <div
                         key={charNode.id}
                         onClick={() => onCharacterClick ? onCharacterClick(charNode.id) : setSelectedCharacterId(charNode.id)}
-                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-zinc-900 border border-white/5 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] hover:scale-[1.03] transition-all duration-500 animate-in fade-in zoom-in-95 duration-300"
+                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-white/[0.04] hover:scale-[1.03] transition-all duration-300 animate-in fade-in zoom-in-95"
                       >
                         <img
                           src={charImage}
                           alt={charName}
                           loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
                         {/* Role Badge */}
                         <div className="absolute top-2 left-2 z-10">
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider ${edge.role === 'MAIN' ? 'bg-red-600/90 text-white' : 'bg-zinc-800/90 text-zinc-300'} backdrop-blur-sm shadow`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold ${edge.role === 'MAIN' ? 'bg-white/20 text-white' : 'bg-black/60 text-white/75'} backdrop-blur-md`}>
                             {charRole}
                           </span>
                         </div>
 
                         <div className="absolute inset-0 p-2.5 flex flex-col justify-end text-left select-none pointer-events-none">
-                          <h4 className="text-[11px] font-bold text-white line-clamp-2 group-hover:text-red-500 transition-colors duration-300 drop-shadow-md leading-tight">
+                          <h4 className="text-[11px] font-semibold text-white line-clamp-2 drop-shadow-md leading-tight">
                             {charName}
                           </h4>
                         </div>
@@ -5794,25 +5836,25 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                       <div
                         key={staffNode.id}
                         onClick={() => onPersonClick ? onPersonClick(staffNode.id, staffNode.name?.full, true) : setSelectedStaffId(staffNode.id)}
-                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-zinc-900 border border-white/5 hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] hover:scale-[1.03] transition-all duration-500 animate-in fade-in zoom-in-95 duration-300"
+                        className="group relative shrink-0 aspect-[2/3] rounded-xl overflow-hidden cursor-pointer bg-white/[0.04] hover:scale-[1.03] transition-all duration-300 animate-in fade-in zoom-in-95"
                       >
                         <img
                           src={staffImage}
                           alt={staffName}
                           loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
                         {/* Role Badge */}
                         <div className="absolute top-2 left-2 z-10">
-                          <span className="px-2 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider bg-red-600/95 text-white backdrop-blur-sm shadow">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-black/60 text-white/85 backdrop-blur-md">
                             {staffRole}
                           </span>
                         </div>
 
                         <div className="absolute inset-0 p-2.5 flex flex-col justify-end text-left select-none pointer-events-none">
-                          <h4 className="text-[11px] font-bold text-white line-clamp-2 group-hover:text-red-500 transition-colors duration-300 drop-shadow-md leading-tight">
+                          <h4 className="text-[11px] font-semibold text-white line-clamp-2 drop-shadow-md leading-tight">
                             {staffName}
                           </h4>
                         </div>
@@ -5840,7 +5882,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                   {reviews.map((rev) => (
                     <div
                       key={rev.id}
-                      className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-5 space-y-3 hover:border-white/[0.1] transition-colors shadow-sm flex flex-col justify-between"
+                      className="bg-white/[0.03] hover:bg-white/[0.05] rounded-2xl p-5 space-y-3 transition-colors flex flex-col justify-between"
                     >
                       {/* Review Header */}
                       <div className="flex items-center justify-between gap-2">
@@ -5848,22 +5890,22 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                           <img
                             src={rev.user?.avatar?.medium || 'https://ui-avatars.com/api/?name=User&background=333&color=fff'}
                             alt={rev.user?.name}
-                            className="w-9 h-9 rounded-full border border-white/10 shrink-0"
+                            className="w-9 h-9 rounded-full bg-white/[0.06] shrink-0"
                           />
                           <div className="min-w-0">
-                            <h4 className="text-sm font-bold text-white truncate">{rev.user?.name}</h4>
-                            <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase mt-0.5">AniList Contributor</p>
+                            <h4 className="text-sm font-semibold text-white truncate">{rev.user?.name}</h4>
+                            <p className="text-[10px] text-white/45 font-medium mt-0.5">Community Member</p>
                           </div>
                         </div>
 
                         {/* Scores */}
-                        <div className="flex items-center gap-2.5 text-xs bg-white/[0.03] border border-white/[0.05] px-2.5 py-1 rounded-lg shrink-0">
+                        <div className="flex items-center gap-2 text-xs bg-white/[0.06] px-3 py-1 rounded-full shrink-0">
                           <div className="flex items-center gap-1">
-                            <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                            <Star size={12} className="text-yellow-400 fill-yellow-400" />
                             <span className="font-semibold text-white">{rev.score}%</span>
                           </div>
-                          <span className="text-zinc-600">|</span>
-                          <span className="text-zinc-400 font-medium">{rev.rating} Likes</span>
+                          <span className="text-white/25">•</span>
+                          <span className="text-white/70 font-medium">{rev.rating} {rev.rating === 1 ? 'Like' : 'Likes'}</span>
                         </div>
                       </div>
 
@@ -5872,7 +5914,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                         <h3 className="text-sm font-semibold text-white leading-snug line-clamp-2">
                           {rev.summary}
                         </h3>
-                        <div className="text-zinc-300 text-xs font-normal leading-relaxed max-h-[140px] overflow-y-auto pr-2 custom-scrollbar whitespace-pre-line bg-white/[0.01] p-3 rounded-lg border border-white/[0.03]">
+                        <div className="text-white/70 text-xs font-normal leading-relaxed max-h-[140px] overflow-y-auto pr-2 custom-scrollbar whitespace-pre-line bg-white/[0.025] p-3.5 rounded-xl">
                           {rev.body.replace(/<br>/gi, '\n')}
                         </div>
                       </div>
@@ -5885,67 +5927,89 @@ export const MangaPage: React.FC<MangaPageProps> = ({
             {/* Social Tab */}
             {detailsTab === 'social' && (
               <div className="space-y-6 text-left animate-in fade-in">
-                {/* Create Post Form */}
-                <div className="max-w-2xl bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4 md:p-5">
-                  <h4 className="font-semibold text-xs sm:text-sm text-white mb-2.5">Discuss this Manga</h4>
-                  <textarea
-                    rows={3}
+                {/* Compact Minimal Post Composer */}
+                <div className="w-full max-w-2xl liquid-glass-panel rounded-full px-3.5 py-2 flex items-center gap-2.5">
+                  <input
+                    type="text"
                     value={socialPostText}
                     onChange={(e) => setSocialPostText(e.target.value)}
-                    placeholder="Write your thoughts or questions about this manga..."
-                    className="w-full bg-white/[0.02] border border-white/[0.06] focus:border-white/20 rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none resize-none custom-scrollbar font-normal"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && socialPostText.trim()) {
+                        handleSocialPostSubmit();
+                      }
+                    }}
+                    placeholder="Discuss this manga..."
+                    className="flex-1 bg-transparent py-1 px-1.5 text-xs sm:text-sm text-white placeholder-white/40 focus:outline-none font-normal min-w-0"
                   />
-                  <div className="flex justify-end mt-2.5">
-                    <button
-                      onClick={handleSocialPostSubmit}
-                      disabled={!socialPostText.trim()}
-                      className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 disabled:opacity-40 text-black font-semibold text-xs active:scale-95 transition-all flex items-center gap-1.5"
-                    >
-                      <Send size={12} />
-                      <span>Post Discussion</span>
-                    </button>
-                  </div>
+                  <button
+                    onClick={handleSocialPostSubmit}
+                    disabled={!socialPostText.trim()}
+                    className="shrink-0 px-3.5 py-1.5 rounded-full bg-white hover:bg-white/90 disabled:opacity-35 text-black font-semibold text-xs active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send size={11} />
+                    <span>Post</span>
+                  </button>
                 </div>
 
                 {/* Activities list */}
                 <div className="space-y-4">
-                  <h4 className="font-semibold text-xs sm:text-sm text-zinc-300 border-b border-white/5 pb-2 uppercase tracking-wider">Community Feed</h4>
+                  <h4 className="font-semibold text-xs sm:text-sm text-white/75 uppercase tracking-wider">Community Feed</h4>
                   {socialActivitiesLoading ? (
-                    <div className="flex items-center justify-center py-8 gap-2">
-                      <Loader2 className="animate-spin text-red-500" size={16} />
-                      <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Fetching discussion feed...</span>
+                    <div className="flex items-center justify-center py-10 gap-2">
+                      <Loader2 className="animate-spin text-white/60" size={18} />
+                      <span className="text-xs text-white/45 font-medium">Loading discussion feed...</span>
                     </div>
                   ) : combinedSocialActivities.length === 0 ? (
-                    <p className="text-zinc-500 text-xs italic py-6">No discussions about this manga yet. Be the first to share your thoughts!</p>
+                    <p className="text-white/45 text-xs italic py-6">No discussions about this manga yet. Be the first to share your thoughts!</p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                       {combinedSocialActivities.map((act) => {
                         const isText = act.type === 'TEXT';
-                        const actionText = isText ? act.text : `${act.status.toLowerCase().replace('_', ' ')} ${act.progress ? `${act.progress} of` : ''}`;
+                        const mangaTitle = getMangaTitle(selectedManga);
+                        const statusText = (act.status || '').toLowerCase().replace(/_/g, ' ');
+                        const progressText = act.progress ? ` ${act.progress}` : '';
+                        const actionText = isText
+                          ? act.text
+                          : `${statusText.charAt(0).toUpperCase() + statusText.slice(1)}${progressText ? ` ${act.progress} of` : ''} ${mangaTitle}`;
+                        const isLiked = likedSocialIds.includes(act.id);
+                        const displayLikes = (act.likeCount || 0) + (isLiked ? 1 : 0);
+
                         return (
-                          <div key={act.id} className="bg-white/5 p-4 rounded-xl border border-white/5 text-left flex flex-col justify-between h-full">
+                          <div key={act.id} className="bg-white/[0.03] hover:bg-white/[0.06] p-4 rounded-2xl text-left flex flex-col justify-between h-full transition-colors">
                             <div>
-                              <div className="flex items-center gap-2 mb-3">
+                              <div className="flex items-center gap-2.5 mb-3">
                                 <img
                                   src={act.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(act.user?.name || 'User')}&background=333&color=fff`}
-                                  className="w-8 h-8 rounded-lg object-cover"
+                                  className="w-8 h-8 rounded-full object-cover bg-white/[0.06] shrink-0"
                                   alt=""
                                 />
-                                <div>
-                                  <h5 className="font-bold text-xs text-white leading-tight">{act.user?.name}</h5>
-                                  <p className="text-[8px] text-gray-500">{new Date(act.createdAt * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</p>
+                                <div className="min-w-0 flex-1">
+                                  <h5 className="font-semibold text-xs text-white leading-tight truncate">{act.user?.name}</h5>
+                                  <p className="text-[10px] text-white/40 mt-0.5">{new Date(act.createdAt * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</p>
                                 </div>
                                 {act.isLocal && (
-                                  <span className="ml-auto px-1.5 py-0.5 rounded text-[8px] bg-red-600/10 border border-red-500/20 text-red-500 uppercase font-semibold">Local</span>
+                                  <span className="ml-auto px-2 py-0.5 rounded-full text-[9px] bg-white/[0.08] text-white/75 font-medium">You</span>
                                 )}
                               </div>
-                              <p className="text-gray-300 text-xs leading-relaxed line-clamp-4 font-normal whitespace-pre-line break-words">
-                                {isText ? act.text : actionText}
+                              <p className="text-white/75 text-xs leading-relaxed line-clamp-4 font-normal whitespace-pre-line break-words">
+                                {actionText}
                               </p>
                             </div>
-                            <div className="flex items-center gap-4 pt-3.5 mt-4 border-t border-white/5 text-[10px] text-gray-500 font-semibold">
-                              <span>❤️ {act.likeCount || 0} Likes</span>
-                              <span>💬 {act.replyCount || 0} Comments</span>
+                            <div className="flex items-center justify-between pt-3 mt-3.5 text-[11px] font-medium">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSocialLike(act.id)}
+                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] transition-colors cursor-pointer ${
+                                  isLiked ? 'text-rose-400' : 'text-white/55 hover:text-white/85'
+                                }`}
+                              >
+                                <Heart size={11} className={isLiked ? 'fill-current' : 'fill-none'} />
+                                <span>{displayLikes} {displayLikes === 1 ? 'Like' : 'Likes'}</span>
+                              </button>
+                              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] text-white/50">
+                                <MessageCircle size={11} />
+                                <span>{act.replyCount || 0}</span>
+                              </span>
                             </div>
                           </div>
                         );
@@ -5956,8 +6020,8 @@ export const MangaPage: React.FC<MangaPageProps> = ({
 
                 {/* Recommendations list */}
                 {socialRecommendations.length > 0 && (
-                  <div className="space-y-4 pt-4 border-t border-white/5">
-                    <h4 className="font-semibold text-xs sm:text-sm text-zinc-300 uppercase tracking-wider">Fans Also Recommended</h4>
+                  <div className="space-y-4 pt-4">
+                    <h4 className="font-semibold text-xs sm:text-sm text-white/75 uppercase tracking-wider">Fans Also Recommended</h4>
                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
                       {socialRecommendations.map((node) => (
                         <div
@@ -5970,13 +6034,13 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                           }}
                           className="cursor-pointer group/rec"
                         >
-                          <div className="aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/5 group-hover/rec:border-white/20 transition-all mb-1 shadow">
-                            <img src={node.mediaRecommendation?.coverImage?.large} className="w-full h-full object-cover group-hover/rec:scale-102 transition-transform animate-none" alt="" />
+                          <div className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-white/[0.04] transition-transform duration-200 group-hover/rec:scale-[1.03] mb-1.5 shadow">
+                            <img src={node.mediaRecommendation?.coverImage?.large} className="w-full h-full object-cover" alt="" />
                           </div>
-                          <h5 className="font-medium text-[10px] text-gray-400 group-hover/rec:text-white transition-colors line-clamp-2 leading-tight">
+                          <h5 className="font-medium text-[11px] text-white/75 group-hover/rec:text-white transition-colors line-clamp-2 leading-tight">
                             {node.mediaRecommendation?.title?.english || node.mediaRecommendation?.title?.userPreferred}
                           </h5>
-                          <span className="text-[8px] text-zinc-600 font-bold">★ {node.rating} rating</span>
+                          <span className="text-[10px] text-white/45 font-medium">★ {node.rating}</span>
                         </div>
                       ))}
                     </div>
