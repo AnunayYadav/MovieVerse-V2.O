@@ -964,13 +964,14 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
 
     return (
         <div className="w-full min-h-screen bg-[#030303] text-white pb-20 relative overflow-x-clip">
-            {/* Top Ambient Lighting */}
-            <div className="pointer-events-none absolute top-0 left-0 right-0 h-[340px] md:h-[420px] overflow-hidden z-0">
-                <div className="absolute -top-24 left-[8%] md:left-[18%] w-[320px] md:w-[560px] h-[220px] md:h-[280px] rounded-full bg-red-600/[0.18] blur-[100px]" />
-                <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[360px] md:w-[620px] h-[200px] md:h-[260px] rounded-full bg-rose-500/[0.12] blur-[110px]" />
-                <div className="absolute -top-24 right-[8%] md:right-[18%] w-[300px] md:w-[520px] h-[220px] md:h-[280px] rounded-full bg-indigo-500/[0.16] blur-[110px]" />
-                <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent to-[#030303]" />
-            </div>
+            {/* Top Ambient Lighting emanating outward from Navbar */}
+            <div
+                className="pointer-events-none absolute top-0 left-0 right-0 h-[380px] md:h-[440px] z-0"
+                style={{
+                    background:
+                        'radial-gradient(ellipse 68% 250px at 50% 0%, rgba(239, 68, 68, 0.17) 0%, rgba(244, 63, 94, 0.11) 36%, rgba(99, 102, 241, 0.08) 65%, transparent 100%)',
+                }}
+            />
             {selectedChannel && (
                 <LiveTVPlayer 
                     channel={selectedChannel} 

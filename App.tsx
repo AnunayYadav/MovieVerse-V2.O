@@ -2139,7 +2139,7 @@ export default function App() {
     const hasHeroBanner = !!(
         (!searchQuery && featuredMovie && !["People", "Coming", "Collections", "Genres", "Franchise", "LiveTV", "Anime", "AnimeCommunity", "Manga", "Deep Dive", "Watchlist", "Favorites", "History"].includes(selectedCategory)) ||
         (selectedCategory === "Franchise" && franchiseList.length > 0) ||
-        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "Manga" || selectedCategory === "LiveTV" || selectedCategory === "Dramas" || selectedCategory === "Novels"))
+        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "AnimeCommunity" || selectedCategory === "Manga" || selectedCategory === "LiveTV" || selectedCategory === "Dramas" || selectedCategory === "Novels"))
     );
 
     const matchingCollections = searchQuery

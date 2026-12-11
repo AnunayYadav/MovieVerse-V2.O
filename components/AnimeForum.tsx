@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   MessageSquare, RefreshCcw, Clock, Star, ThumbsUp, Loader2, Heart, 
   MessageCircle, ChevronDown, ChevronRight, X, AlertCircle, Film,
@@ -42,6 +43,12 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
   const [feedPage, setFeedPage] = useState(1);
   const [reviewsPage, setReviewsPage] = useState(1);
   const [recommendationsPage, setRecommendationsPage] = useState(1);
+
+  // Filter & Sort Controls
+  const [forumFilterQuery, setForumFilterQuery] = useState('');
+  const [feedTypeFilter, setFeedTypeFilter] = useState<'all' | 'text' | 'updates'>('all');
+  const [reviewsSort, setReviewsSort] = useState<'ID_DESC' | 'RATING_DESC' | 'SCORE_DESC'>('ID_DESC');
+  const [pairingsSort, setPairingsSort] = useState<'RATING_DESC' | 'ID_DESC'>('RATING_DESC');
 
   // Comment Thread Modal details
   const [selectedActivity, setSelectedActivity] = useState<any | null>(null);
@@ -231,10 +238,16 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
     setCommunityLoading(true);
     try {
       if (forumSection === 'feed') {
+        const typeIn =
+          feedTypeFilter === 'text'
+            ? ['TEXT']
+            : feedTypeFilter === 'updates'
+              ? ['ANIME_LIST', 'MANGA_LIST']
+              : ['ANIME_LIST', 'MANGA_LIST', 'TEXT'];
         const query = `
-          query ($page: Int) {
+          query ($page: Int, $typeIn: [ActivityType]) {
             Page(page: $page, perPage: 20) {
-              activities(type_in: [ANIME_LIST, MANGA_LIST, TEXT], sort: ID_DESC) {
+              activities(type_in: $typeIn, sort: ID_DESC) {
                 ... on ListActivity {
                   id
                   userId
@@ -284,14 +297,14 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
             }
           }
         `;
-        const data = await fetchAniList(query, { page: feedPage });
+        const data = await fetchAniList(query, { page: feedPage, typeIn });
         const list = data.Page?.activities || [];
         setActivities(prev => feedPage === 1 ? list : [...prev, ...list]);
       } else if (forumSection === 'reviews') {
         const query = `
-          query ($page: Int) {
+          query ($page: Int, $sort: [ReviewSort]) {
             Page(page: $page, perPage: 15) {
-              reviews(sort: ID_DESC) {
+              reviews(sort: $sort) {
                 id
                 summary
                 body(asHtml: false)
@@ -320,19 +333,22 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
             }
           }
         `;
-        const data = await fetchAniList(query, { page: reviewsPage });
+        const data = await fetchAniList(query, { page: reviewsPage, sort: [reviewsSort] });
         const list = data.Page?.reviews || [];
         setReviews(prev => reviewsPage === 1 ? list : [...prev, ...list]);
       } else if (forumSection === 'recommendations') {
         const query = `
-          query ($page: Int) {
+          query ($page: Int, $sort: [RecommendationSort]) {
             Page(page: $page, perPage: 15) {
-              recommendations(sort: ID_DESC) {
+              recommendations(sort: $sort) {
                 id
                 rating
                 userRating
                 media {
                   id
+                  format
+                  seasonYear
+                  averageScore
                   title {
                     userPreferred
                     english
@@ -343,6 +359,9 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                 }
                 mediaRecommendation {
                   id
+                  format
+                  seasonYear
+                  averageScore
                   title {
                     userPreferred
                     english
@@ -362,7 +381,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
             }
           }
         `;
-        const data = await fetchAniList(query, { page: recommendationsPage });
+        const data = await fetchAniList(query, { page: recommendationsPage, sort: [pairingsSort] });
         const list = data.Page?.recommendations || [];
         setRecommendations(prev => recommendationsPage === 1 ? list : [...prev, ...list]);
       }
@@ -371,7 +390,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
     } finally {
       setCommunityLoading(false);
     }
-  }, [forumSection, feedPage, reviewsPage, recommendationsPage, fetchAniList]);
+  }, [forumSection, feedPage, reviewsPage, recommendationsPage, feedTypeFilter, reviewsSort, pairingsSort, fetchAniList]);
 
   useEffect(() => {
     fetchCommunityData();
@@ -979,71 +998,77 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         )}
 
         {/* User Profile / Favorites / Anime lists modal */}
-        {selectedUser && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm select-none p-4 animate-in fade-in duration-300">
-            <div className="relative w-full max-w-4xl bg-zinc-950 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        {selectedUser && createPortal(
+          <div
+            onClick={() => { setSelectedUser(null); setUserProfileData(null); setUserLists([]); }}
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md select-none p-4 animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-4xl liquid-glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh]"
+            >
               
               {/* Header Banner */}
-              <div className="relative h-32 md:h-44 bg-zinc-900">
+              <div className="relative h-28 md:h-40 bg-white/[0.03] shrink-0">
                 {userProfileData?.bannerImage && (
-                  <img src={userProfileData.bannerImage} className="w-full h-full object-cover opacity-45" alt="" />
+                  <img src={userProfileData.bannerImage} className="w-full h-full object-cover opacity-50" alt="" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0d0f14] via-[#0d0f14]/40 to-transparent" />
                 <button 
                   onClick={() => { setSelectedUser(null); setUserProfileData(null); setUserLists([]); }} 
-                  className="absolute top-4 right-4 z-10 p-2.5 bg-black/40 hover:bg-white/10 border border-white/5 backdrop-blur-md rounded-full text-zinc-400 hover:text-white transition-all duration-200"
+                  className="absolute top-4 right-4 z-10 w-9 h-9 bg-black/50 hover:bg-white/15 backdrop-blur-md rounded-full text-white/80 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95"
                 >
                   <X size={16} />
                 </button>
               </div>
 
               {/* Profile Info Row */}
-              <div className="px-6 md:px-8 pb-4 relative z-10 -mt-10 md:-mt-16 flex flex-col md:flex-row gap-5 items-start">
+              <div className="px-6 md:px-8 pb-4 relative z-10 -mt-10 md:-mt-14 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-end shrink-0">
                 <img 
                   src={userProfileData?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedUser)}&background=333&color=fff`} 
-                  className="w-20 h-20 md:w-28 md:h-28 rounded-2xl object-cover border-4 border-zinc-950 shadow-lg shrink-0" 
+                  className="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-cover bg-white/[0.08] shadow-xl shrink-0" 
                   alt="" 
                 />
-                <div className="pt-2 md:pt-14 text-left">
-                  <h3 className="text-xl md:text-2xl font-medium text-white leading-none">{selectedUser}</h3>
-                  <p className="text-[10px] text-zinc-500 font-normal uppercase mt-1.5 tracking-wider">AniList Contributor</p>
+                <div className="text-left pb-1">
+                  <h3 className="text-xl md:text-2xl font-bold text-white leading-tight">{selectedUser}</h3>
+                  <p className="text-[11px] text-white/45 font-medium mt-0.5">Community Member</p>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-6 md:px-8 pb-8 space-y-8 custom-scrollbar">
+              <div className="flex-1 overflow-y-auto px-6 md:px-8 pb-8 space-y-6 custom-scrollbar">
                 {userProfileLoading ? (
-                  <div className="flex flex-col items-center justify-center py-20 gap-3">
-                    <Loader2 className="animate-spin text-red-500" size={32} />
-                    <span className="text-xs text-zinc-500 font-medium uppercase tracking-widest">Parsing user profile...</span>
+                  <div className="flex flex-col items-center justify-center py-16 gap-3">
+                    <Loader2 className="animate-spin text-white/60" size={28} />
+                    <span className="text-xs text-white/45 font-medium">Loading profile...</span>
                   </div>
                 ) : (
                   <>
                     {/* Bio & Stats */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
                       
                       {/* Bio */}
-                      <div className="md:col-span-2 text-left bg-white/5 border border-white/5 rounded-2xl p-5">
-                        <h4 className="font-medium text-sm text-white mb-2.5">Bio / About</h4>
+                      <div className="md:col-span-2 text-left bg-white/[0.04] rounded-2xl p-5">
+                        <h4 className="font-semibold text-sm text-white mb-2">Bio / About</h4>
                         {userProfileData?.about ? (
-                          <p className="text-zinc-400 text-xs leading-relaxed whitespace-pre-line font-normal break-words">
+                          <p className="text-white/65 text-xs leading-relaxed whitespace-pre-line font-normal break-words">
                             {userProfileData.about.replace(/<\/?[^>]+(>|$)/g, "")}
                           </p>
                         ) : (
-                          <p className="text-zinc-500 text-xs italic">No profile bio description shared.</p>
+                          <p className="text-white/40 text-xs italic">No profile bio shared.</p>
                         )}
                       </div>
 
                       {/* Stats */}
-                      <div className="text-left bg-white/5 border border-white/5 rounded-2xl p-5 space-y-4">
-                        <h4 className="font-medium text-sm text-white mb-2.5">Statistics</h4>
+                      <div className="text-left bg-white/[0.04] rounded-2xl p-5 space-y-4">
+                        <h4 className="font-semibold text-sm text-white mb-2">Statistics</h4>
                         <div>
-                          <p className="text-[10px] text-zinc-500 font-normal uppercase">Anime Watched</p>
-                          <p className="text-lg font-semibold text-white mt-0.5">{userProfileData?.statistics?.anime?.count || 0} Shows</p>
-                          <p className="text-[10px] text-zinc-500 mt-1 font-normal">{((userProfileData?.statistics?.anime?.episodesWatched || 0)).toLocaleString()} episodes</p>
+                          <p className="text-[10px] text-white/45 font-medium uppercase tracking-wider">Anime Watched</p>
+                          <p className="text-lg font-bold text-white mt-0.5">{userProfileData?.statistics?.anime?.count || 0} Shows</p>
+                          <p className="text-[11px] text-white/45 mt-0.5 font-normal">{((userProfileData?.statistics?.anime?.episodesWatched || 0)).toLocaleString()} episodes</p>
                         </div>
                         <div>
-                          <p className="text-[10px] text-zinc-500 font-normal uppercase">Manga Chapters Read</p>
-                          <p className="text-lg font-semibold text-white mt-0.5">{userProfileData?.statistics?.manga?.chaptersRead || 0} Chapters</p>
+                          <p className="text-[10px] text-white/45 font-medium uppercase tracking-wider">Manga Chapters Read</p>
+                          <p className="text-lg font-bold text-white mt-0.5">{userProfileData?.statistics?.manga?.chaptersRead || 0} Chapters</p>
                         </div>
                       </div>
 
@@ -1052,19 +1077,19 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                     {/* Favorites (Anime / Manga) */}
                     {((userProfileData?.favourites?.anime?.nodes && userProfileData.favourites.anime.nodes.length > 0) || 
                       (userProfileData?.favourites?.manga?.nodes && userProfileData.favourites.manga.nodes.length > 0)) && (
-                      <div className="text-left space-y-4">
-                        <h4 className="font-semibold text-base text-white">Favorite Media</h4>
-                        <div className="flex overflow-x-auto gap-4 pb-2 hide-scrollbar">
+                      <div className="text-left space-y-3">
+                        <h4 className="font-semibold text-sm text-white">Favorites</h4>
+                        <div className="flex overflow-x-auto gap-3.5 pb-2 hide-scrollbar">
                           {userProfileData?.favourites?.anime?.nodes?.map((fav: any) => (
                             <div 
                               key={fav.id} 
                               onClick={() => { setSelectedUser(null); handleMediaClick(fav.id, fav.title); }}
                               className="shrink-0 w-24 cursor-pointer group/fav"
                             >
-                              <div className="aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/5 group-hover/fav:border-white/20 transition-all mb-2">
-                                <img src={fav.coverImage?.large} className="w-full h-full object-cover group-hover/fav:scale-105 transition-transform" alt="" />
+                              <div className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-white/[0.05] transition-transform duration-200 group-hover/fav:scale-[1.03] mb-1.5">
+                                <img src={fav.coverImage?.large} className="w-full h-full object-cover" alt="" />
                               </div>
-                              <h5 className="font-medium text-[10px] text-zinc-400 group-hover/fav:text-white transition-colors line-clamp-2 leading-tight">
+                              <h5 className="font-medium text-[11px] text-white/65 group-hover/fav:text-white transition-colors line-clamp-2 leading-tight">
                                 {fav.title.english || fav.title.userPreferred}
                               </h5>
                             </div>
@@ -1076,15 +1101,15 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                     {/* List Collections */}
                     {userLists.length > 0 && (
                       <div className="text-left space-y-4">
-                        <h4 className="font-semibold text-base text-white">Media List Collections</h4>
+                        <h4 className="font-semibold text-sm text-white">Media Lists</h4>
                         
                         {/* List Tab Switcher */}
-                        <div className="flex flex-wrap gap-2 border-b border-white/5 pb-3">
+                        <div className="flex flex-wrap gap-1.5 pb-1">
                           {userLists.map((listCol: any) => (
                             <button
                               key={listCol.name}
                               onClick={() => setActiveUserListTab(listCol.name)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeUserListTab === listCol.name ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-zinc-500 hover:text-zinc-300 bg-white/5'}`}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${activeUserListTab === listCol.name ? 'bg-white/[0.14] text-white' : 'text-white/50 hover:text-white/85 bg-white/[0.04]'}`}
                             >
                               {listCol.name} ({listCol.entries?.length || 0})
                             </button>
@@ -1095,10 +1120,10 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                         {userLists.map((listCol: any) => {
                           if (listCol.name !== activeUserListTab) return null;
                           const entries = listCol.entries || [];
-                          if (entries.length === 0) return <p key={listCol.name} className="text-zinc-500 text-xs italic">No entries in this list.</p>;
+                          if (entries.length === 0) return <p key={listCol.name} className="text-white/45 text-xs italic">No entries in this list.</p>;
 
                           return (
-                            <div key={listCol.name} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4 pt-1 animate-in fade-in duration-300">
+                            <div key={listCol.name} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3.5 pt-1 animate-in fade-in duration-300">
                               {entries.map((entry: any) => {
                                 const med = entry.media;
                                 if (!med) return null;
@@ -1106,12 +1131,12 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                                   <div 
                                     key={entry.id} 
                                     onClick={() => { setSelectedUser(null); handleMediaClick(med.id, med.title); }}
-                                    className="cursor-pointer group/entry text-center"
+                                    className="cursor-pointer group/entry text-left"
                                   >
-                                    <div className="aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/5 group-hover/entry:border-white/20 transition-all mb-2 shadow-sm">
-                                      <img src={med.coverImage?.large} className="w-full h-full object-cover group-hover/entry:scale-105 transition-transform" alt="" />
+                                    <div className="aspect-[2/3] w-full rounded-xl overflow-hidden bg-white/[0.05] group-hover/entry:scale-[1.03] transition-transform duration-200 mb-1.5 shadow-sm">
+                                      <img src={med.coverImage?.large} className="w-full h-full object-cover" alt="" />
                                     </div>
-                                    <h5 className="font-medium text-[10px] text-zinc-400 group-hover/entry:text-white transition-colors line-clamp-2 leading-tight">
+                                    <h5 className="font-medium text-[10.5px] text-white/65 group-hover/entry:text-white transition-colors line-clamp-2 leading-tight">
                                       {med.title.english || med.title.userPreferred}
                                     </h5>
                                   </div>
@@ -1127,55 +1152,62 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Activity replies / Comments modal drawer */}
-        {selectedActivity && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm select-none p-4 animate-in fade-in duration-300">
-            <div className="relative w-full max-w-2xl bg-zinc-900 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
-              <div className="p-6 border-b border-white/5 flex items-center justify-between">
+        {selectedActivity && createPortal(
+          <div
+            onClick={() => setSelectedActivity(null)}
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md select-none p-4 animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-2xl liquid-glass-panel rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
+            >
+              <div className="p-5 flex items-center justify-between">
                 <div className="text-left">
-                  <h3 className="font-medium text-white text-base">Activity Comments</h3>
-                  <p className="text-[10px] text-zinc-500 font-normal mt-1 uppercase">Replies thread</p>
+                  <h3 className="font-semibold text-white text-base">Comments</h3>
+                  <p className="text-[11px] text-white/45 font-normal mt-0.5">Replies thread</p>
                 </div>
                 <button 
                   onClick={() => setSelectedActivity(null)} 
-                  className="p-2 bg-white/5 border border-white/5 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white transition-all duration-200"
+                  className="w-8 h-8 bg-white/[0.07] hover:bg-white/[0.15] rounded-full text-white/75 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer"
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+              <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-3 custom-scrollbar">
                 {repliesLoading ? (
-                  <div className="flex flex-col items-center justify-center py-20 gap-3">
-                    <Loader2 className="animate-spin text-red-500" size={24} />
-                    <span className="text-[10px] text-zinc-500 font-normal uppercase tracking-wider">Fetching replies...</span>
+                  <div className="flex flex-col items-center justify-center py-16 gap-3">
+                    <Loader2 className="animate-spin text-white/60" size={24} />
+                    <span className="text-xs text-white/45 font-normal">Loading replies...</span>
                   </div>
                 ) : activityReplies.length === 0 ? (
-                  <div className="text-zinc-500 text-xs py-10 italic text-center">No replies or comments on this activity yet.</div>
+                  <div className="text-white/45 text-xs py-10 text-center">No replies on this post yet.</div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {activityReplies.map((reply) => (
-                      <div key={reply.id} className="bg-white/5 p-4 border border-white/5 rounded-2xl flex gap-3 text-left">
+                      <div key={reply.id} className="bg-white/[0.04] p-4 rounded-2xl flex gap-3 text-left">
                         <img 
                           src={reply.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.user?.name || 'User')}&background=333&color=fff`} 
-                          className="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0" 
+                          className="w-8 h-8 rounded-full object-cover bg-white/[0.06] shrink-0" 
                           alt="" 
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h4 className="font-medium text-xs text-white">{reply.user?.name}</h4>
-                            <span className="w-0.5 h-0.5 rounded-full bg-zinc-700" />
-                            <p className="text-[9px] text-zinc-500 font-normal">{formatTimeAgo(reply.createdAt)}</p>
+                            <span className="w-0.5 h-0.5 rounded-full bg-white/25" />
+                            <p className="text-[10px] text-white/40 font-normal">{formatTimeAgo(reply.createdAt)}</p>
                           </div>
-                          <p className="text-zinc-300 text-xs leading-relaxed break-words font-normal whitespace-pre-line">
+                          <p className="text-white/75 text-xs leading-relaxed break-words font-normal whitespace-pre-line">
                             {reply.text}
                           </p>
-                          <div className="mt-3 flex items-center gap-1.5 text-zinc-500">
+                          <div className="mt-2.5 flex items-center gap-1.5 text-white/45">
                             <Heart size={10} className="fill-none" />
-                            <span className="text-[9px] font-normal">{reply.likeCount || 0}</span>
+                            <span className="text-[10px] font-normal">{reply.likeCount || 0}</span>
                           </div>
                         </div>
                       </div>
@@ -1185,19 +1217,19 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
               </div>
 
               {/* Add Comment Reply Input */}
-              <div className="p-4 border-t border-white/5 bg-[#0d0d0f]">
-                <div className="flex gap-3">
+              <div className="p-4 bg-white/[0.03]">
+                <div className="flex gap-2.5">
                   <input 
                     type="text" 
                     value={newReplyText} 
                     onChange={(e) => setNewReplyText(e.target.value)} 
                     placeholder="Write a comment..." 
-                    className="flex-1 bg-white/5 border border-white/5 focus:border-white/10 rounded-xl px-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none" 
+                    className="flex-1 bg-white/[0.06] focus:bg-white/[0.09] rounded-full px-4 py-2 text-xs text-white placeholder-white/40 focus:outline-none transition-colors" 
                   />
                   <button 
                     onClick={handleAddComment} 
                     disabled={!newReplyText.trim()}
-                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider transition-colors"
+                    className="px-4 py-2 rounded-full bg-white hover:bg-white/90 disabled:opacity-35 text-black font-semibold text-xs transition-all cursor-pointer"
                   >
                     Send
                   </button>
@@ -1205,7 +1237,8 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
               </div>
 
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </>
     );
@@ -1221,7 +1254,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
     return (
       <div 
         key={act.id} 
-        className="rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] p-4 transition-all duration-200 flex flex-col justify-between text-left"
+        className="rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] p-4 transition-all duration-200 flex flex-col justify-between text-left"
       >
         <div>
           {/* Header */}
@@ -1230,19 +1263,19 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
               src={act.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(act.user?.name || 'User')}&background=333&color=fff`} 
               alt={act.user?.name}
               onClick={(e) => { e.stopPropagation(); setSelectedUser(act.user?.name); fetchUserProfile(act.user?.name); }}
-              className="w-7 h-7 rounded-full object-cover ring-1 ring-white/10 hover:ring-red-500 cursor-pointer transition-all shrink-0" 
+              className="w-7 h-7 rounded-full object-cover bg-white/[0.06] hover:opacity-85 cursor-pointer transition-opacity shrink-0" 
             />
             <div className="text-left min-w-0 flex-1 flex items-baseline gap-2">
               <h4 
                 onClick={(e) => { e.stopPropagation(); setSelectedUser(act.user?.name); fetchUserProfile(act.user?.name); }}
-                className="font-medium text-xs text-zinc-200 hover:text-red-400 transition-colors cursor-pointer truncate"
+                className="font-medium text-xs text-white/85 hover:text-white transition-colors cursor-pointer truncate"
               >
                 {act.user?.name}
               </h4>
-              <span className="text-[10px] text-zinc-500 font-normal shrink-0">{formatTimeAgo(act.createdAt)}</span>
+              <span className="text-[10px] text-white/40 font-normal shrink-0">{formatTimeAgo(act.createdAt)}</span>
             </div>
             {act.isLocal && (
-              <span className="px-1.5 py-0.5 rounded text-[8px] bg-red-600/10 text-red-400 font-medium">
+              <span className="px-2 py-0.5 rounded-full text-[9px] bg-white/[0.08] text-white/75 font-medium">
                 You
               </span>
             )}
@@ -1252,19 +1285,19 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
           <div className="flex gap-3 items-start mb-3">
             <div className="flex-1 min-w-0">
               {!isText ? (
-                <p className="text-zinc-300 text-xs leading-relaxed">
-                  <span className="text-zinc-400 capitalize">{actionText}</span>{' '}
+                <p className="text-white/70 text-xs leading-relaxed">
+                  <span className="text-white/50 capitalize">{actionText}</span>{' '}
                   {hasMedia && (
                     <span 
                       onClick={(e) => { e.stopPropagation(); handleMediaClick(act.media.id, act.media.title); }}
-                      className="text-zinc-100 hover:text-red-400 transition-colors cursor-pointer font-medium"
+                      className="text-white/95 hover:text-white transition-colors cursor-pointer font-medium"
                     >
                       {act.media.title.english || act.media.title.userPreferred}
                     </span>
                   )}
                 </p>
               ) : (
-                <p className="text-zinc-300 text-xs leading-relaxed whitespace-pre-line break-words line-clamp-4 font-normal">
+                <p className="text-white/80 text-xs leading-relaxed whitespace-pre-line break-words line-clamp-4 font-normal">
                   {act.text}
                 </p>
               )}
@@ -1273,7 +1306,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
             {hasMedia && (
               <div 
                 onClick={(e) => { e.stopPropagation(); handleMediaClick(act.media.id, act.media.title); }}
-                className="shrink-0 w-11 h-16 rounded-lg overflow-hidden border border-white/10 cursor-pointer hover:opacity-85 transition-opacity bg-zinc-900"
+                className="shrink-0 w-11 h-16 rounded-xl overflow-hidden cursor-pointer hover:scale-[1.03] transition-transform bg-white/[0.05]"
               >
                 <img 
                   src={act.media.coverImage?.large} 
@@ -1287,19 +1320,19 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center gap-4 pt-2.5 border-t border-white/[0.04]">
+        <div className="flex items-center gap-4 pt-2.5">
           <button 
             onClick={(e) => { e.stopPropagation(); handleLikeToggle(act.id); }}
-            className={`flex items-center gap-1 transition-colors text-[11px] ${isLiked ? 'text-red-500' : 'text-zinc-500 hover:text-zinc-300'}`}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] transition-colors text-[11px] cursor-pointer ${isLiked ? 'text-rose-400' : 'text-white/55 hover:text-white/85'}`}
           >
-            <Heart size={12} className={isLiked ? 'fill-current' : 'fill-none'} />
+            <Heart size={11} className={isLiked ? 'fill-current' : 'fill-none'} />
             <span>{act.likeCount || 0}</span>
           </button>
           <button 
             onClick={(e) => { e.stopPropagation(); setSelectedActivity(act); fetchReplies(act.id); }} 
-            className="flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors ml-auto"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-[11px] text-white/55 hover:text-white/85 transition-colors ml-auto cursor-pointer"
           >
-            <MessageCircle size={12} className="fill-none" />
+            <MessageCircle size={11} className="fill-none" />
             <span>{act.replyCount || 0}</span>
           </button>
         </div>
@@ -1316,12 +1349,12 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
       <div 
         key={rev.id} 
         onClick={() => toggleReviewExpand(rev.id)} 
-        className="rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] p-4 transition-all duration-200 flex flex-col sm:flex-row gap-4 items-start cursor-pointer select-none text-left"
+        className="rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] p-4 transition-all duration-200 flex flex-col sm:flex-row gap-4 items-start cursor-pointer select-none text-left"
       >
         {/* Poster */}
         <div 
           onClick={(e) => { e.stopPropagation(); handleMediaClick(rev.media.id, rev.media.title); }}
-          className="shrink-0 w-16 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden border border-white/10 hover:opacity-85 transition-opacity mx-auto sm:mx-0"
+          className="shrink-0 w-16 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.05] shadow-md hover:scale-[1.03] transition-transform mx-auto sm:mx-0"
         >
           <img 
             src={rev.media.coverImage?.large} 
@@ -1331,32 +1364,35 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col w-full">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-2 min-w-0">
               <img 
                 src={rev.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(rev.user?.name || 'User')}&background=333&color=fff`} 
                 alt={rev.user?.name}
                 onClick={(e) => { e.stopPropagation(); setSelectedUser(rev.user?.name); fetchUserProfile(rev.user?.name); }}
-                className="w-5 h-5 rounded-full object-cover ring-1 ring-white/10 shrink-0" 
+                className="w-5 h-5 rounded-full object-cover bg-white/[0.06] shrink-0" 
               />
               <span 
                 onClick={(e) => { e.stopPropagation(); setSelectedUser(rev.user?.name); fetchUserProfile(rev.user?.name); }}
-                className="text-xs font-medium text-zinc-300 hover:text-red-400 transition-colors truncate"
+                className="text-xs font-medium text-white/80 hover:text-white transition-colors truncate"
               >
                 {rev.user?.name}
               </span>
-              <span className="text-[10px] text-zinc-500 font-normal shrink-0">
+              <span className="text-[10px] text-white/40 font-normal shrink-0">
                 {new Date(rev.createdAt * 1000).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
               </span>
             </div>
 
-            <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-full text-[10px] font-semibold shrink-0">
+            <span className="px-2.5 py-0.5 bg-amber-400/15 text-amber-300 rounded-full text-[10px] font-semibold shrink-0">
               ★ {formattedScore}
             </span>
           </div>
 
-          <div className="text-[10px] text-red-400 font-medium mb-1 truncate">
+          <div
+            onClick={(e) => { e.stopPropagation(); handleMediaClick(rev.media.id, rev.media.title); }}
+            className="text-[11px] text-white/55 hover:text-white font-medium mb-1 truncate transition-colors w-fit"
+          >
             {rev.media.title.english || rev.media.title.userPreferred}
           </div>
 
@@ -1364,13 +1400,17 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
             {rev.summary}
           </h3>
 
-          <p className={`text-zinc-400 text-xs leading-relaxed font-normal mb-2 ${isExpanded ? '' : 'line-clamp-2'}`}>
+          <p className={`text-white/65 text-xs leading-relaxed font-normal mb-2.5 ${isExpanded ? 'whitespace-pre-line' : 'line-clamp-2'}`}>
             {rev.body}
           </p>
 
-          <div className="mt-auto pt-2 border-t border-white/[0.04] flex items-center justify-between text-[10px] text-zinc-500">
-            <span>{rev.ratingAmount > 0 ? `${rev.rating} of ${rev.ratingAmount} helpful` : 'Review'}</span>
-            <span className="text-zinc-400">{isExpanded ? 'Less' : 'More'}</span>
+          <div className="mt-auto pt-1 flex items-center justify-between text-[10px] text-white/45">
+            <span>
+              {rev.ratingAmount > 0
+                ? `${rev.rating}/${rev.ratingAmount} helpful (${Math.round((rev.rating / rev.ratingAmount) * 100)}%)`
+                : 'Community Review'}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-white/75 font-medium">{isExpanded ? 'Less' : 'Read more'}</span>
           </div>
         </div>
       </div>
@@ -1378,89 +1418,102 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
   };
 
   const renderRecommendationCard = (rec: any) => {
-    const userRating = rec.userRating;
-    const hasUserRating = userRating !== 0;
+    const ratingScore = typeof rec.rating === 'number' ? rec.rating : 0;
+    const authorName = rec.user?.name && rec.user.name !== 'Removed' ? rec.user.name : null;
 
     return (
       <div 
         key={rec.id} 
-        className="rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] p-3.5 sm:p-4 transition-all duration-200 flex flex-col justify-between text-left"
+        className="rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] p-4 transition-all duration-200 flex flex-col justify-between text-left"
       >
-        <div>
-          {/* User info */}
-          <div className="flex items-center justify-between gap-2 mb-3">
+        {/* User info & Community Votes */}
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          {authorName ? (
             <div 
-              onClick={(e) => { e.stopPropagation(); setSelectedUser(rec.user?.name); fetchUserProfile(rec.user?.name); }}
-              className="flex items-center gap-2 cursor-pointer min-w-0"
+              onClick={(e) => { e.stopPropagation(); setSelectedUser(authorName); fetchUserProfile(authorName); }}
+              className="flex items-center gap-2 cursor-pointer min-w-0 group/user"
             >
               <img 
-                src={rec.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.user?.name || 'User')}&background=333&color=fff`} 
-                alt={rec.user?.name}
-                className="w-5 h-5 rounded-full object-cover ring-1 ring-white/10 shrink-0" 
+                src={rec.user?.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=333&color=fff`} 
+                alt={authorName}
+                className="w-6 h-6 rounded-full object-cover shrink-0 bg-white/[0.06]" 
               />
-              <span className="text-xs font-medium text-zinc-300 hover:text-red-400 truncate">
-                {rec.user?.name}
+              <span className="text-xs font-medium text-white/75 group-hover/user:text-white transition-colors truncate">
+                {authorName}
               </span>
             </div>
-
-            <div className="flex items-center gap-1 text-[11px] text-zinc-400">
-              <Heart size={11} className="text-red-500 fill-current" />
-              <span>{rec.rating || 0}</span>
-            </div>
-          </div>
-
-          {/* Compact Pairing Row */}
-          <div className="grid grid-cols-[1fr,auto,1fr] items-center gap-2 sm:gap-3 py-1">
-            {/* Left */}
-            <div 
-              onClick={(e) => { e.stopPropagation(); handleMediaClick(rec.media.id, rec.media.title); }}
-              className="cursor-pointer group/left flex flex-col items-center text-center min-w-0"
-            >
-              <div className="relative w-14 sm:w-16 aspect-[2/3] rounded-lg overflow-hidden border border-white/10 group-hover/left:opacity-85 transition-opacity">
-                <img 
-                  src={rec.media.coverImage?.large} 
-                  className="w-full h-full object-cover" 
-                  alt="" 
-                />
+          ) : (
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-full bg-white/[0.08] flex items-center justify-center text-[10px] font-bold text-white/60 shrink-0">
+                ★
               </div>
-              <span className="mt-1 text-[9px] uppercase tracking-wider text-zinc-500 font-medium">If you liked</span>
-              <h5 className="text-[11px] font-medium text-zinc-200 group-hover/left:text-red-400 line-clamp-1 leading-snug w-full">
-                {rec.media.title.english || rec.media.title.userPreferred}
-              </h5>
+              <span className="text-xs font-medium text-white/55 truncate">Community Pick</span>
             </div>
+          )}
 
-            {/* Connector */}
-            <div className="flex flex-col items-center justify-center">
-              <div className="w-6 h-6 rounded-full bg-white/[0.05] border border-white/10 text-red-500 flex items-center justify-center">
-                <ChevronRight size={13} />
-              </div>
-            </div>
-
-            {/* Right */}
-            <div 
-              onClick={(e) => { e.stopPropagation(); handleMediaClick(rec.mediaRecommendation.id, rec.mediaRecommendation.title); }}
-              className="cursor-pointer group/right flex flex-col items-center text-center min-w-0"
-            >
-              <div className="relative w-14 sm:w-16 aspect-[2/3] rounded-lg overflow-hidden border border-white/10 group-hover/right:opacity-85 transition-opacity">
-                <img 
-                  src={rec.mediaRecommendation.coverImage?.large} 
-                  className="w-full h-full object-cover" 
-                  alt="" 
-                />
-              </div>
-              <span className="mt-1 text-[9px] uppercase tracking-wider text-red-400 font-medium">Try next</span>
-              <h5 className="text-[11px] font-medium text-zinc-200 group-hover/right:text-red-400 line-clamp-1 leading-snug w-full">
-                {rec.mediaRecommendation.title.english || rec.mediaRecommendation.title.userPreferred}
-              </h5>
-            </div>
+          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[11px] font-medium text-white/75 shrink-0">
+            <Heart size={11} className="text-rose-400 fill-current" />
+            <span>{ratingScore.toLocaleString()}</span>
           </div>
         </div>
 
-        {hasUserRating && (
-          <div className="mt-2.5 pt-2 border-t border-white/[0.04] text-[10px] text-zinc-400 text-center">
-            {userRating}% match
+        {/* Horizontal Pairing Row */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-1">
+          {/* Left */}
+          <div 
+            onClick={(e) => { e.stopPropagation(); handleMediaClick(rec.media.id, rec.media.title); }}
+            className="cursor-pointer group/left flex flex-col items-center text-center min-w-0"
+          >
+            <div className="relative w-16 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.05] shadow-md group-hover/left:scale-[1.03] transition-transform duration-200">
+              <img 
+                src={rec.media.coverImage?.large} 
+                className="w-full h-full object-cover" 
+                alt="" 
+                loading="lazy"
+              />
+            </div>
+            <span className="mt-2 text-[9px] uppercase tracking-wider text-white/40 font-semibold">If you liked</span>
+            <h5 className="text-[11px] font-medium text-white/85 group-hover/left:text-white line-clamp-1 leading-snug w-full mt-0.5 transition-colors">
+              {rec.media.title.english || rec.media.title.userPreferred}
+            </h5>
+            {(rec.media.seasonYear || rec.media.averageScore) && (
+              <span className="text-[10px] text-white/40 mt-0.5">
+                {[rec.media.seasonYear, rec.media.averageScore ? `${rec.media.averageScore}%` : null].filter(Boolean).join(' • ')}
+              </span>
+            )}
           </div>
-        )}
+
+          {/* Connector */}
+          <div className="flex flex-col items-center justify-center">
+            <div className="w-7 h-7 rounded-full bg-white/[0.07] text-white/75 flex items-center justify-center shrink-0">
+              <ChevronRight size={14} />
+            </div>
+          </div>
+
+          {/* Right */}
+          <div 
+            onClick={(e) => { e.stopPropagation(); handleMediaClick(rec.mediaRecommendation.id, rec.mediaRecommendation.title); }}
+            className="cursor-pointer group/right flex flex-col items-center text-center min-w-0"
+          >
+            <div className="relative w-16 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.05] shadow-md group-hover/right:scale-[1.03] transition-transform duration-200">
+              <img 
+                src={rec.mediaRecommendation.coverImage?.large} 
+                className="w-full h-full object-cover" 
+                alt="" 
+                loading="lazy"
+              />
+            </div>
+            <span className="mt-2 text-[9px] uppercase tracking-wider text-white/60 font-semibold">Try next</span>
+            <h5 className="text-[11px] font-medium text-white/85 group-hover/right:text-white line-clamp-1 leading-snug w-full mt-0.5 transition-colors">
+              {rec.mediaRecommendation.title.english || rec.mediaRecommendation.title.userPreferred}
+            </h5>
+            {(rec.mediaRecommendation.seasonYear || rec.mediaRecommendation.averageScore) && (
+              <span className="text-[10px] text-white/40 mt-0.5">
+                {[rec.mediaRecommendation.seasonYear, rec.mediaRecommendation.averageScore ? `${rec.mediaRecommendation.averageScore}%` : null].filter(Boolean).join(' • ')}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     );
   };
@@ -1596,17 +1649,43 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
 
   // --- DEFAULT FORUM RENDER VIEW ---
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 md:pt-24 pb-12 animate-in fade-in duration-300 text-left">
-      
-      {/* Minimal Liquid-Glass Header & Segmented Pill Nav */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">Forum</h2>
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-        </div>
+    <div className="w-full min-h-screen bg-[#030303] text-white relative overflow-x-clip">
+      {/* Top Ambient Lighting emanating outward from Navbar */}
+      <div
+        className="pointer-events-none absolute top-0 left-0 right-0 h-[380px] md:h-[440px] z-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 250px at 50% 0%, rgba(244, 63, 94, 0.17) 0%, rgba(139, 92, 246, 0.14) 36%, rgba(99, 102, 241, 0.08) 65%, transparent 100%)',
+        }}
+      />
 
-        {/* Liquid-Glass Segmented Control */}
-        <div ref={forumTabPill.containerRef} className="relative flex items-center p-1 rounded-full liquid-glass-pill overflow-x-auto hide-scrollbar">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 md:pt-28 pb-16 relative z-10 animate-in fade-in duration-300 text-left">
+      
+        {/* Clean Liquid-Glass Header & Segmented Pill Nav */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Forum</h2>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.07] text-white/75 text-[11px] font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                Community
+              </span>
+              <button
+                type="button"
+                onClick={() => fetchCommunityData()}
+                title="Refresh"
+                className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white/60 hover:text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+              >
+                <RefreshCcw size={12} className={communityLoading ? 'animate-spin' : ''} />
+              </button>
+            </div>
+            <p className="text-xs text-white/45 mt-1">
+              Discussions, community reviews, curated pairings & member profiles
+            </p>
+          </div>
+
+          {/* Liquid-Glass Segmented Control */}
+          <div ref={forumTabPill.containerRef} className="relative inline-flex items-center p-1 rounded-full liquid-glass-pill overflow-x-auto hide-scrollbar self-start sm:self-auto">
           <div
             aria-hidden="true"
             className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${forumTabPill.indicatorClass}`}
@@ -1632,6 +1711,115 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         </div>
       </div>
 
+      {/* Inline Search & Sort/Filter Toolbar for Feed, Reviews, Pairings */}
+      {forumSection !== 'users' && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-5">
+          <div className="relative flex-1 max-w-md text-left">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" size={14} />
+            <input
+              type="text"
+              value={forumFilterQuery}
+              onChange={(e) => setForumFilterQuery(e.target.value)}
+              placeholder={
+                forumSection === 'feed'
+                  ? 'Filter posts, anime, or users...'
+                  : forumSection === 'reviews'
+                    ? 'Filter reviews, titles, or reviewers...'
+                    : 'Filter pairings or anime titles...'
+              }
+              className="w-full bg-white/[0.05] hover:bg-white/[0.07] focus:bg-white/[0.09] rounded-full py-2 pl-9 pr-8 text-xs text-white placeholder-white/40 focus:outline-none transition-colors"
+            />
+            {forumFilterQuery && (
+              <button
+                type="button"
+                onClick={() => setForumFilterQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white p-0.5 cursor-pointer"
+                aria-label="Clear filter"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          {forumSection === 'feed' && (
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.04] self-start sm:self-auto">
+              {([
+                { id: 'all', label: 'All' },
+                { id: 'text', label: 'Discussions' },
+                { id: 'updates', label: 'Updates' }
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    if (feedTypeFilter !== f.id) {
+                      setFeedTypeFilter(f.id);
+                      setFeedPage(1);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    feedTypeFilter === f.id ? 'bg-white/[0.12] text-white' : 'text-white/50 hover:text-white/85'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {forumSection === 'reviews' && (
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.04] self-start sm:self-auto">
+              {([
+                { id: 'ID_DESC', label: 'Latest' },
+                { id: 'RATING_DESC', label: 'Most Helpful' },
+                { id: 'SCORE_DESC', label: 'Top Scored' }
+              ] as const).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    if (reviewsSort !== s.id) {
+                      setReviewsSort(s.id);
+                      setReviewsPage(1);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    reviewsSort === s.id ? 'bg-white/[0.12] text-white' : 'text-white/50 hover:text-white/85'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {forumSection === 'recommendations' && (
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white/[0.04] self-start sm:self-auto">
+              {([
+                { id: 'RATING_DESC', label: 'Top Rated' },
+                { id: 'ID_DESC', label: 'Latest' }
+              ] as const).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    if (pairingsSort !== s.id) {
+                      setPairingsSort(s.id);
+                      setRecommendationsPage(1);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    pairingsSort === s.id ? 'bg-white/[0.12] text-white' : 'text-white/50 hover:text-white/85'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Main Forum Panels */}
       <div className="w-full">
         
@@ -1644,7 +1832,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
               <div className="flex gap-2.5 items-start">
                 <img 
                   src={currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=ef4444&color=fff`} 
-                  className="w-7 h-7 rounded-full object-cover ring-1 ring-white/10 shrink-0 mt-0.5" 
+                  className="w-7 h-7 rounded-full object-cover bg-white/[0.08] shrink-0 mt-0.5" 
                   alt="" 
                 />
                 <div className="flex-1 space-y-2">
@@ -1653,36 +1841,36 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                     value={postText}
                     onChange={(e) => setPostText(e.target.value)}
                     placeholder="Share your thoughts or ask a question..."
-                    className="w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none resize-none font-normal"
+                    className="w-full bg-transparent text-xs text-white placeholder-white/40 focus:outline-none resize-none font-normal"
                   />
                   
                   {/* Linked anime chip if selected */}
                   {selectedLinkAnime && (
-                    <div className="inline-flex items-center gap-2 bg-white/[0.05] border border-white/10 px-2.5 py-1 rounded-lg">
-                      <img src={selectedLinkAnime.coverImage?.large} className="w-4 h-6 rounded object-cover" alt="" />
-                      <span className="text-[11px] text-zinc-200 truncate max-w-[180px]">{selectedLinkAnime.title.english || selectedLinkAnime.title.userPreferred}</span>
+                    <div className="inline-flex items-center gap-2 bg-white/[0.06] px-2.5 py-1 rounded-full">
+                      <img src={selectedLinkAnime.coverImage?.large} className="w-4 h-5 rounded object-cover" alt="" />
+                      <span className="text-[11px] text-white/85 truncate max-w-[180px]">{selectedLinkAnime.title.english || selectedLinkAnime.title.userPreferred}</span>
                       <button 
                         onClick={() => setSelectedLinkAnime(null)}
-                        className="text-zinc-400 hover:text-white"
+                        className="text-white/50 hover:text-white cursor-pointer"
                       >
                         <X size={12} />
                       </button>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-1 border-t border-white/[0.04]">
+                  <div className="flex items-center justify-between pt-1.5">
                     {!selectedLinkAnime && (
                       <div className="relative text-left">
-                        <PlusCircle size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                        <PlusCircle size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/45" />
                         <input
                           type="text"
                           value={postAnimeSearch}
                           onChange={(e) => handleLinkAnimeSearch(e.target.value)}
                           placeholder="Link anime..."
-                          className="bg-white/[0.04] rounded-full py-1 pl-7 pr-3 text-[11px] text-white placeholder-zinc-500 focus:outline-none w-32 focus:w-44 transition-all"
+                          className="bg-white/[0.05] rounded-full py-1 pl-7 pr-3 text-[11px] text-white placeholder-white/40 focus:outline-none w-32 focus:w-44 transition-all"
                         />
                         {postAnimeResults.length > 0 && (
-                          <div className="absolute left-0 mt-1 bg-zinc-900 border border-white/10 rounded-xl overflow-hidden shadow-xl z-50 p-1 w-52 space-y-0.5">
+                          <div className="absolute left-0 mt-1.5 liquid-glass-panel rounded-2xl overflow-hidden z-50 p-1.5 w-56 space-y-0.5">
                             {postAnimeResults.map(media => (
                               <button
                                 key={media.id}
@@ -1691,7 +1879,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                                   setPostAnimeSearch('');
                                   setPostAnimeResults([]);
                                 }}
-                                className="w-full text-left px-2 py-1.5 rounded-lg text-xs hover:bg-white/5 text-zinc-300 hover:text-white transition-colors flex items-center gap-2"
+                                className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/[0.08] text-white/75 hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
                               >
                                 <img src={media.coverImage?.large} className="w-5 h-7 rounded object-cover shrink-0" alt="" />
                                 <span className="truncate">{media.title.english || media.title.userPreferred}</span>
@@ -1705,7 +1893,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
                     <button
                       onClick={handleCreatePost}
                       disabled={!postText.trim()}
-                      className="ml-auto px-3.5 py-1 rounded-full bg-red-600 hover:bg-red-500 disabled:opacity-30 text-white font-medium text-xs transition-all active:scale-95 flex items-center gap-1.5"
+                      className="ml-auto px-4 py-1.5 rounded-full bg-white hover:bg-white/90 disabled:opacity-30 text-black font-semibold text-xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send size={11} />
                       <span>Post</span>
@@ -1715,78 +1903,148 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
               </div>
             </div>
 
-            {combinedActivities.length === 0 && communityLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-2">
-                <Loader2 className="animate-spin text-red-500" size={24} />
-                <p className="text-[11px] text-zinc-500 font-normal">Loading updates...</p>
-              </div>
-            ) : combinedActivities.length === 0 ? (
-              <div className="text-zinc-500 text-xs py-8 italic text-center">No community activity yet.</div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {combinedActivities.map((act) => renderActivityCard(act))}
-                </div>
+            {(() => {
+              const q = forumFilterQuery.trim().toLowerCase();
+              const visibleActivities = combinedActivities.filter((act) => {
+                if (feedTypeFilter === 'text' && act.type !== 'TEXT') return false;
+                if (feedTypeFilter === 'updates' && act.type === 'TEXT') return false;
+                if (!q) return true;
+                return (
+                  act.text?.toLowerCase().includes(q) ||
+                  act.user?.name?.toLowerCase().includes(q) ||
+                  act.media?.title?.userPreferred?.toLowerCase().includes(q) ||
+                  act.media?.title?.english?.toLowerCase().includes(q)
+                );
+              });
 
-                {communityLoading && (
-                  <div className="flex justify-center mt-4">
-                    <Loader2 className="animate-spin text-red-500" size={16} />
+              if (combinedActivities.length === 0 && communityLoading) {
+                return (
+                  <div className="flex flex-col items-center justify-center py-16 gap-2">
+                    <Loader2 className="animate-spin text-white/60" size={24} />
+                    <p className="text-[11px] text-white/45 font-normal">Loading updates...</p>
                   </div>
-                )}
-              </>
-            )}
+                );
+              }
+              if (visibleActivities.length === 0) {
+                return <div className="text-white/45 text-xs py-10 text-center">No matching activity found.</div>;
+              }
+              return (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {visibleActivities.map((act) => renderActivityCard(act))}
+                  </div>
+                  <div className="flex justify-center pt-4">
+                    {communityLoading ? (
+                      <Loader2 className="animate-spin text-white/60" size={18} />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setFeedPage(prev => prev + 1)}
+                        className="px-5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 cursor-pointer"
+                      >
+                        Load more updates
+                      </button>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
         {/* Reviews Board Section */}
         {forumSection === 'reviews' && (
           <div className="space-y-3">
-            {reviews.length === 0 && communityLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-2">
-                <Loader2 className="animate-spin text-red-500" size={24} />
-                <p className="text-[11px] text-zinc-500 font-normal">Loading reviews...</p>
-              </div>
-            ) : reviews.length === 0 ? (
-              <div className="text-zinc-500 text-xs py-8 italic text-center">No reviews yet.</div>
-            ) : (
-              <>
-                <div className="space-y-3">
-                  {reviews.map((rev) => renderReviewCard(rev))}
-                </div>
+            {(() => {
+              const q = forumFilterQuery.trim().toLowerCase();
+              const visibleReviews = !q ? reviews : reviews.filter((rev) =>
+                rev.summary?.toLowerCase().includes(q) ||
+                rev.body?.toLowerCase().includes(q) ||
+                rev.user?.name?.toLowerCase().includes(q) ||
+                rev.media?.title?.userPreferred?.toLowerCase().includes(q) ||
+                rev.media?.title?.english?.toLowerCase().includes(q)
+              );
 
-                {communityLoading && (
-                  <div className="flex justify-center mt-4">
-                    <Loader2 className="animate-spin text-red-500" size={16} />
+              if (reviews.length === 0 && communityLoading) {
+                return (
+                  <div className="flex flex-col items-center justify-center py-16 gap-2">
+                    <Loader2 className="animate-spin text-white/60" size={24} />
+                    <p className="text-[11px] text-white/45 font-normal">Loading reviews...</p>
                   </div>
-                )}
-              </>
-            )}
+                );
+              }
+              if (visibleReviews.length === 0) {
+                return <div className="text-white/45 text-xs py-10 text-center">No matching reviews found.</div>;
+              }
+              return (
+                <>
+                  <div className="space-y-3">
+                    {visibleReviews.map((rev) => renderReviewCard(rev))}
+                  </div>
+                  <div className="flex justify-center pt-4">
+                    {communityLoading ? (
+                      <Loader2 className="animate-spin text-white/60" size={18} />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setReviewsPage(prev => prev + 1)}
+                        className="px-5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 cursor-pointer"
+                      >
+                        Load more reviews
+                      </button>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
         {/* Recommendations / Pairings Section */}
         {forumSection === 'recommendations' && (
           <div className="space-y-3">
-            {recommendations.length === 0 && communityLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-2">
-                <Loader2 className="animate-spin text-red-500" size={24} />
-                <p className="text-[11px] text-zinc-500 font-normal">Loading pairings...</p>
-              </div>
-            ) : recommendations.length === 0 ? (
-              <div className="text-zinc-500 text-xs py-8 italic text-center">No recommendations yet.</div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {recommendations.map((rec) => renderRecommendationCard(rec))}
-                </div>
+            {(() => {
+              const q = forumFilterQuery.trim().toLowerCase();
+              const visibleRecs = !q ? recommendations : recommendations.filter((rec) =>
+                rec.user?.name?.toLowerCase().includes(q) ||
+                rec.media?.title?.userPreferred?.toLowerCase().includes(q) ||
+                rec.media?.title?.english?.toLowerCase().includes(q) ||
+                rec.mediaRecommendation?.title?.userPreferred?.toLowerCase().includes(q) ||
+                rec.mediaRecommendation?.title?.english?.toLowerCase().includes(q)
+              );
 
-                {communityLoading && (
-                  <div className="flex justify-center mt-4">
-                    <Loader2 className="animate-spin text-red-500" size={16} />
+              if (recommendations.length === 0 && communityLoading) {
+                return (
+                  <div className="flex flex-col items-center justify-center py-16 gap-2">
+                    <Loader2 className="animate-spin text-white/60" size={24} />
+                    <p className="text-[11px] text-white/45 font-normal">Loading pairings...</p>
                   </div>
-                )}
-              </>
-            )}
+                );
+              }
+              if (visibleRecs.length === 0) {
+                return <div className="text-white/45 text-xs py-10 text-center">No matching pairings found.</div>;
+              }
+              return (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {visibleRecs.map((rec) => renderRecommendationCard(rec))}
+                  </div>
+                  <div className="flex justify-center pt-4">
+                    {communityLoading ? (
+                      <Loader2 className="animate-spin text-white/60" size={18} />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setRecommendationsPage(prev => prev + 1)}
+                        className="px-5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 cursor-pointer"
+                      >
+                        Load more pairings
+                      </button>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -1794,49 +2052,74 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         {forumSection === 'users' && (
           <div className="space-y-4">
             <div className="relative max-w-xs text-left">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" size={14} />
               <input
                 type="text"
                 value={usersSearchQuery}
                 onChange={(e) => handleUserSearch(e.target.value)}
                 placeholder="Search member..."
-                className="w-full bg-white/[0.04] border border-white/[0.08] rounded-full py-1.5 pl-8 pr-3 text-xs text-white placeholder-zinc-500 focus:outline-none"
+                className="w-full bg-white/[0.05] hover:bg-white/[0.07] focus:bg-white/[0.09] rounded-full py-2 pl-9 pr-8 text-xs text-white placeholder-white/40 focus:outline-none transition-colors"
               />
+              {usersSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleUserSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white p-0.5 cursor-pointer"
+                  aria-label="Clear member search"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
 
-            <div className="relative min-h-[180px]">
-              {usersLoading && (
-                <div className="flex justify-center py-10">
-                  <Loader2 className="animate-spin text-red-500" size={20} />
-                </div>
-              )}
-              
-              {searchedUsers.length === 0 && !usersLoading ? (
-                <div className="text-center py-12 text-zinc-500 text-xs">
-                  Type a username above to search for members.
-                </div>
-              ) : (
-                <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 transition-opacity ${usersLoading ? 'opacity-40' : ''}`}>
-                  {searchedUsers.map((user) => (
-                    <div 
-                      key={user.id} 
-                      onClick={() => { setSelectedUser(user.name); fetchUserProfile(user.name); }}
-                      className="rounded-xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/[0.06] p-3 flex items-center gap-2.5 cursor-pointer transition-all text-left"
-                    >
-                      <img 
-                        src={user.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=333&color=fff`} 
-                        className="w-8 h-8 rounded-full object-cover ring-1 ring-white/10 shrink-0" 
-                        alt="" 
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-medium text-zinc-200 truncate">{user.name}</h4>
-                        <p className="text-[10px] text-zinc-500 truncate">Member</p>
-                      </div>
+            {(() => {
+              const activeMemberMap = new Map<string, any>();
+              [...activities, ...reviews, ...recommendations].forEach((item) => {
+                const name = item?.user?.name;
+                if (name && name !== 'Removed' && !activeMemberMap.has(name)) {
+                  activeMemberMap.set(name, item.user);
+                }
+              });
+              const displayUsers = usersSearchQuery.trim()
+                ? searchedUsers
+                : Array.from(activeMemberMap.values()).slice(0, 16);
+
+              return (
+                <div className="relative min-h-[180px]">
+                  {usersLoading && (
+                    <div className="flex justify-center py-10">
+                      <Loader2 className="animate-spin text-white/60" size={20} />
                     </div>
-                  ))}
+                  )}
+
+                  {displayUsers.length === 0 && !usersLoading ? (
+                    <div className="text-center py-12 text-white/45 text-xs">
+                      {usersSearchQuery.trim() ? `No members found matching "${usersSearchQuery}".` : 'Type a username above to search for members.'}
+                    </div>
+                  ) : (
+                    <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 transition-opacity ${usersLoading ? 'opacity-40' : ''}`}>
+                      {displayUsers.map((user) => (
+                        <div 
+                          key={user.id || user.name} 
+                          onClick={() => { setSelectedUser(user.name); fetchUserProfile(user.name); }}
+                          className="rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] p-3 flex items-center gap-2.5 cursor-pointer transition-all text-left"
+                        >
+                          <img 
+                            src={user.avatar?.large || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=333&color=fff`} 
+                            className="w-8 h-8 rounded-full object-cover bg-white/[0.06] shrink-0" 
+                            alt="" 
+                          />
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-xs font-medium text-white/90 truncate">{user.name}</h4>
+                            <p className="text-[10px] text-white/45 truncate">Member</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         )}
 
@@ -1844,6 +2127,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
 
       {renderModals()}
 
+      </div>
     </div>
   );
 };
