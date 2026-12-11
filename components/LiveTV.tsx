@@ -2,11 +2,10 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Tv, Play, Search, AlertCircle, RefreshCcw, Wifi, Globe, Loader2, Lock, ChevronDown, Check, Info, ChevronRight, Clock, Calendar } from 'lucide-react';
 import { LiveChannel, UserProfile } from '../types';
 import { LiveTVPlayer } from './LiveTVPlayer';
-import { getCurrentProgram } from '../utils/epgGenerator';
 import { preloadChannelMetadata } from '../utils/channelMetadata';
 import { useTvFocus, TvFocusButton, TvFocusInput } from '../tvNavigation';
 import { ExpandedCategoryModal } from './Modals';
-import { GridEPG } from './GridEPG';
+import { useSlidingPill } from './Shared';
 
 interface LiveTVProps {
     userProfile: UserProfile;
@@ -461,18 +460,8 @@ export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({
         onFocus: handleFocus
     });
 
-    const [epg, setEpg] = useState<ReturnType<typeof getCurrentProgram>>(null);
-
-    useEffect(() => {
-        const updateEpg = () => {
-            setEpg(getCurrentProgram(channel));
-        };
-        updateEpg();
-        const interval = setInterval(updateEpg, 60000);
-        return () => clearInterval(interval);
-    }, [channel]);
-
     const displayName = cleanChannelName(channel.name);
+    const subtitle = channel.group ? channel.group.split(';')[0].trim() : 'Live Broadcast';
 
     return (
         <div 
@@ -509,11 +498,9 @@ export const LiveTVCard: React.FC<LiveTVCardProps> = React.memo(({
                 <p className="text-xs md:text-[13px] font-medium text-white/90 group-hover:text-white truncate leading-tight transition-colors duration-200">
                     {displayName}
                 </p>
-                {epg && (
-                    <p className="text-[11px] text-zinc-400 font-normal truncate mt-0.5 group-hover:text-zinc-300 transition-colors">
-                        Now: {epg.current.title}
-                    </p>
-                )}
+                <p className="text-[11px] text-zinc-400 font-normal truncate mt-0.5 group-hover:text-zinc-300 transition-colors">
+                    {subtitle}
+                </p>
             </div>
 
             {/* Subtle Apple TV Play Button on Hover */}
@@ -729,23 +716,6 @@ const LiveTVRow: React.FC<{
     );
 });
 
-const getChannelBackdrop = (channel: LiveChannel) => {
-    const name = (channel.name || "").toLowerCase();
-    if (name.includes('news') || name.includes('bbc') || name.includes('cnn') || name.includes('al jazeera') || name.includes('euronews')) {
-        return "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1600&q=80"; // Newsroom
-    }
-    if (name.includes('sport') || name.includes('espn') || name.includes('sky') || name.includes('football') || name.includes('cricket') || name.includes('tennis')) {
-        return "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1600&q=80"; // Sports stadium
-    }
-    if (name.includes('movie') || name.includes('action') || name.includes('cine') || name.includes('film') || name.includes('hbo')) {
-        return "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1600&q=80"; // Cinema
-    }
-    if (name.includes('music') || name.includes('mtv') || name.includes('song') || name.includes('radio')) {
-        return "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1600&q=80"; // Music stage
-    }
-    return "https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?w=1600&q=80"; // Clean dark moody broadcast atmosphere
-};
-
 const renderCountryFlag = (countryId: string, className = "w-5 h-3.5 object-cover rounded-sm shadow-sm shrink-0") => {
     if (countryId === 'ALL') {
         return <Globe className="text-zinc-400 shrink-0" size={14} />;
@@ -785,60 +755,25 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
     const [activePlaylist, setActivePlaylist] = useState<LiveChannel[]>([]);
     const [expandedCategory, setExpandedCategory] = useState<{ title: string; items: LiveChannel[] } | null>(null);
     const [hideOffline, setHideOffline] = useState(false);
-    const [showGridEpg, setShowGridEpg] = useState(false);
     
-    // Trending Channels Today
-    const [trendingChannels, setTrendingChannels] = useState<LiveChannel[]>([]);
-    const [trendingLoading, setTrendingLoading] = useState(false);
-    const [heroIndex, setHeroIndex] = useState(0);
+    const [selectedCategory, setSelectedCategory] = useState<string>('all');
+    const categoryTabs = useMemo(() => [
+        { id: 'all', label: 'All' },
+        { id: 'news', label: 'News' },
+        { id: 'movies', label: 'Movies' },
+        { id: 'sports', label: 'Sports' },
+        { id: 'entertainment', label: 'Entertainment' },
+        { id: 'documentary', label: 'Docs' },
+        { id: 'music', label: 'Music' },
+        { id: 'kids', label: 'Kids' },
+        { id: 'lifestyle', label: 'Lifestyle' }
+    ], []);
+    const categoryPill = useSlidingPill(selectedCategory, [categoryTabs.length]);
 
     // Preload API metadata on mount
     useEffect(() => {
         preloadChannelMetadata();
     }, []);
-
-    const trendingRowRef = useRef<HTMLDivElement>(null);
-
-    // Fetch news and movies on mount to extract top trending channels
-    useEffect(() => {
-        let isMounted = true;
-        setTrendingLoading(true);
-        Promise.all([
-            fetchAndParseM3U('https://iptv-org.github.io/iptv/categories/news.m3u').catch(() => []),
-            fetchAndParseM3U('https://iptv-org.github.io/iptv/categories/movies.m3u').catch(() => [])
-        ]).then(([news, movies]) => {
-            if (!isMounted) return;
-            const combined = [...news.slice(0, 10), ...movies.slice(0, 10)];
-            const getViewerCount = (id: string) => {
-                const timeIndex = Math.floor(new Date().getTime() / 600000);
-                let hash = 0;
-                for (let i = 0; i < id.length; i++) {
-                    hash = (hash << 5) - hash + id.charCodeAt(i);
-                    hash |= 0;
-                }
-                const seedVal = Math.abs(hash + timeIndex) % 2500;
-                return 100 + seedVal;
-            };
-
-            const sorted = combined
-                .map(c => ({ c, score: getViewerCount(c.id) }))
-                .sort((a, b) => b.score - a.score)
-                .map(item => item.c)
-                .slice(0, 10);
-            setTrendingChannels(sorted);
-            setTrendingLoading(false);
-        });
-        return () => { isMounted = false; };
-    }, []);
-
-    // Auto-slide EPG Hero Carousel index
-    useEffect(() => {
-        if (trendingChannels.length <= 1) return;
-        const interval = setInterval(() => {
-            setHeroIndex(prev => (prev + 1) % Math.min(5, trendingChannels.length));
-        }, 6000);
-        return () => clearInterval(interval);
-    }, [trendingChannels]);
 
     // Search states
     const [searchChannels, setSearchChannels] = useState<LiveChannel[]>([]);
@@ -1028,7 +963,14 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
     }
 
     return (
-        <div className="w-full min-h-screen bg-[#030303] text-white pb-20">
+        <div className="w-full min-h-screen bg-[#030303] text-white pb-20 relative overflow-x-clip">
+            {/* Top Ambient Lighting */}
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-[340px] md:h-[420px] overflow-hidden z-0">
+                <div className="absolute -top-24 left-[8%] md:left-[18%] w-[320px] md:w-[560px] h-[220px] md:h-[280px] rounded-full bg-red-600/[0.18] blur-[100px]" />
+                <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[360px] md:w-[620px] h-[200px] md:h-[260px] rounded-full bg-rose-500/[0.12] blur-[110px]" />
+                <div className="absolute -top-24 right-[8%] md:right-[18%] w-[300px] md:w-[520px] h-[220px] md:h-[280px] rounded-full bg-indigo-500/[0.16] blur-[110px]" />
+                <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent to-[#030303]" />
+            </div>
             {selectedChannel && (
                 <LiveTVPlayer 
                     channel={selectedChannel} 
@@ -1038,149 +980,54 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                 />
             )}
 
-            {/* Live TV Hero Spotlight */}
-            <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[70vh] md:max-h-none overflow-hidden group select-none bg-black border-b border-white/[0.06]">
-                {(() => {
-                    const activeHeroChannel = trendingChannels[heroIndex];
-                    const currentProg = activeHeroChannel ? getCurrentProgram(activeHeroChannel) : null;
-                    const heroName = activeHeroChannel ? cleanChannelName(activeHeroChannel.name) : "";
-                    return activeHeroChannel ? (
-                        <>
-                            {/* Backdrop Background */}
-                            <div className="absolute inset-0">
-                                <img
-                                    src={getChannelBackdrop(activeHeroChannel)}
-                                    alt={heroName}
-                                    className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105 opacity-70"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
-                                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
-                            </div>
-
-                            {/* Foreground Details Overlay */}
-                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
-                                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-red-600/15 border border-red-500/25 text-white/90 text-[11px] font-normal">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                                    <span className="text-red-400 font-medium">Live Broadcast</span>
-                                    {activeHeroChannel.country && (
-                                        <>
-                                            <span className="text-white/30">•</span>
-                                            <span className="uppercase text-[10px] text-zinc-300 font-medium">{activeHeroChannel.country}</span>
-                                        </>
-                                    )}
-                                </div>
-
-                                <div className="flex flex-col md:flex-row items-center gap-2.5 md:gap-3">
-                                    <div className="w-11 h-11 md:w-14 md:h-14 bg-white/[0.08] rounded-xl p-1.5 border border-white/10 flex items-center justify-center shadow-xl relative overflow-hidden shrink-0">
-                                        {activeHeroChannel.logo ? (
-                                            <img src={activeHeroChannel.logo} className="max-w-[90%] max-h-[90%] object-contain" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }}/>
-                                        ) : (
-                                            <Globe className="text-zinc-400" size={20} />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <h2 className="text-2xl md:text-5xl font-black tracking-tight text-white leading-tight drop-shadow-2xl">{heroName}</h2>
-                                        {currentProg && (
-                                            <div className="flex items-center justify-center md:justify-start gap-2 text-xs md:text-sm text-zinc-300 font-normal mt-0.5">
-                                                <span className="text-white font-medium">{currentProg.current.title}</span>
-                                                <span className="text-zinc-500">•</span>
-                                                <span className="text-zinc-400 text-[11px] md:text-xs">
-                                                    {currentProg.current.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })} – {currentProg.current.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full md:w-auto mt-1 md:mt-2">
-                                    <TvFocusButton
-                                        onClick={() => handleChannelPlay(activeHeroChannel, trendingChannels)}
-                                        className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
-                                    >
-                                        <Play size={16} fill="currentColor" /> Watch Live
-                                    </TvFocusButton>
-                                    <TvFocusButton
-                                        onClick={() => setShowGridEpg(true)}
-                                        className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 whitespace-nowrap bg-white/20 hover:bg-white/35 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
-                                    >
-                                        <Calendar size={16} /> Schedule
-                                    </TvFocusButton>
-                                </div>
-                            </div>
-
-                            {/* Horizontal Carousel Indicator Dots */}
-                            {trendingChannels.length > 1 && (
-                                <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
-                                    {trendingChannels.slice(0, 5).map((_, idx) => (
-                                        <button
-                                            key={idx}
-                                            aria-label={`Slide ${idx + 1}`}
-                                            onClick={() => setHeroIndex(idx)}
-                                            className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        <div className="h-full flex flex-col justify-end px-5 pb-8 md:p-12 text-left">
-                            <h2 className="text-2xl md:text-4xl font-bold tracking-tight text-white">Global Live TV</h2>
-                            <p className="text-xs md:text-sm text-zinc-400 font-normal mt-1">
-                                Stream free-to-air international television channels in real-time.
-                            </p>
-                        </div>
-                    );
-                })()}
-            </div>
-
             {/* Main Interactive Row and Filter Section */}
-            <div className="max-w-7xl mx-auto px-4 md:px-12 pt-6 relative z-30">
+            <div className="max-w-7xl mx-auto px-4 md:px-12 pt-5 sm:pt-6 md:pt-28 relative z-30">
                 {/* Clean Section Header & Filter Toolbar */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5">
                     <div className="text-left w-full sm:w-auto">
                         <div className="flex items-center justify-between gap-3 w-full">
-                            <h3 className="text-lg md:text-xl font-semibold text-white tracking-tight">
-                                {!searchQuery ? 'Live Channels' : `Search Results for "${searchQuery}"`}
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowGridEpg(true)}
-                                className="sm:hidden flex items-center gap-0.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors shrink-0 active:scale-95"
-                            >
-                                <span>Schedule</span>
-                                <ChevronRight size={14} />
-                            </button>
+                            <div className="flex items-center gap-2.5">
+                                <h2 className="text-2xl md:text-3xl font-bold text-white/95 tracking-tight">
+                                    {!searchQuery ? 'Live TV' : `Results for "${searchQuery}"`}
+                                </h2>
+                                {!searchQuery && (
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 text-[11px] font-semibold">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                        LIVE
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                        <p className="text-xs text-zinc-400 font-normal mt-0.5">
-                            {!searchQuery ? 'Explore live broadcasts by category, region, and language' : 'Channels matching your search query'}
+                        <p className="text-xs text-white/50 font-normal mt-1">
+                            {!searchQuery ? 'Free-to-air broadcasts by region & language' : 'Matching live channels'}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto flex-nowrap">
+                    <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
                         {/* Country Selector Dropdown */}
                         <div className="relative z-50" ref={dropdownRef}>
                             <TvFocusButton 
                                 onClick={() => { setIsCountryDropdownOpen(!isCountryDropdownOpen); setIsLanguageDropdownOpen(false); }}
-                                className="h-9 sm:h-10 md:h-10.5 flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm whitespace-nowrap"
+                                className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] transition-all active:scale-95 text-white/90 hover:text-white whitespace-nowrap cursor-pointer"
                             >
-                                {renderCountryFlag(activeCountryObj.id, "w-4 sm:w-4.5 h-3 object-cover rounded-sm shrink-0")}
-                                <span className="text-xs sm:text-[13px] font-normal text-zinc-100 truncate max-w-[115px] sm:max-w-[150px]">{activeCountryObj.name}</span>
-                                <ChevronDown size={13} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isCountryDropdownOpen ? 'rotate-180' : ''}`}/>
+                                {renderCountryFlag(activeCountryObj.id, "w-4 h-3 object-cover rounded-sm shrink-0")}
+                                <span className="text-xs font-semibold truncate max-w-[115px] sm:max-w-[150px]">{activeCountryObj.name}</span>
+                                <ChevronDown size={12} className={`transition-transform duration-200 text-white/55 shrink-0 ${isCountryDropdownOpen ? 'rotate-180' : ''}`}/>
                             </TvFocusButton>
 
                             {isCountryDropdownOpen && (
-                                <div className="absolute top-full left-0 mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-56 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
+                                <div className="absolute top-full left-0 mt-2 liquid-glass-panel rounded-2xl overflow-hidden w-56 max-h-80 overflow-y-auto hide-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 z-50 p-1.5">
                                     {COUNTRIES.map(country => (
                                         <TvFocusButton 
                                             key={country.id}
                                             onClick={() => { handleCountryChange(country.id); setIsCountryDropdownOpen(false); }}
-                                            className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl hover:bg-white/5 transition-colors ${selectedCountry === country.id ? 'bg-white/10 text-white font-medium' : 'text-zinc-400 hover:text-white font-normal'}`}
+                                            className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-colors cursor-pointer ${selectedCountry === country.id ? 'liquid-glass-active font-semibold' : 'text-white/70 hover:bg-white/[0.08] hover:text-white font-medium'}`}
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                                                 {renderCountryFlag(country.id, "w-4 h-3 object-cover rounded-sm shrink-0")}
                                                 <span className="text-xs truncate">{country.name}</span>
                                             </div>
-                                            {selectedCountry === country.id && <Check size={13} className="shrink-0 text-white ml-2" />}
+                                            {selectedCountry === country.id && <Check size={12} className="shrink-0 text-white ml-2" />}
                                         </TvFocusButton>
                                     ))}
                                 </div>
@@ -1191,47 +1038,69 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                         <div className="relative z-50" ref={langDropdownRef}>
                             <TvFocusButton 
                                 onClick={() => { setIsLanguageDropdownOpen(!isLanguageDropdownOpen); setIsCountryDropdownOpen(false); }}
-                                className="h-9 sm:h-10 md:h-10.5 flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 transition-all active:scale-95 text-white shadow-sm whitespace-nowrap"
+                                className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] transition-all active:scale-95 text-white/90 hover:text-white whitespace-nowrap cursor-pointer"
                             >
-                                <span className="text-xs sm:text-sm shrink-0">{activeLanguageObj.icon}</span>
-                                <span className="text-xs sm:text-[13px] font-normal text-zinc-100 truncate max-w-[115px] sm:max-w-[140px]">{activeLanguageObj.name}</span>
-                                <ChevronDown size={13} className={`transition-transform duration-200 text-zinc-400 shrink-0 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`}/>
+                                <span className="text-xs shrink-0">{activeLanguageObj.icon}</span>
+                                <span className="text-xs font-semibold truncate max-w-[115px] sm:max-w-[140px]">{activeLanguageObj.name}</span>
+                                <ChevronDown size={12} className={`transition-transform duration-200 text-white/55 shrink-0 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`}/>
                             </TvFocusButton>
 
                             {isLanguageDropdownOpen && (
-                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 bg-[#101116] border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden w-52 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in duration-150 z-50 p-2">
+                                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 liquid-glass-panel rounded-2xl overflow-hidden w-52 max-h-80 overflow-y-auto hide-scrollbar animate-in fade-in slide-in-from-top-2 duration-150 z-50 p-1.5">
                                     {LANGUAGES.map(lang => (
                                         <TvFocusButton 
                                             key={lang.id}
                                             onClick={() => { handleLanguageChange(lang.id); setIsLanguageDropdownOpen(false); }}
-                                            className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl hover:bg-white/5 transition-colors ${selectedLanguage === lang.id ? 'bg-white/10 text-white font-medium' : 'text-zinc-400 hover:text-white font-normal'}`}
+                                            className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-colors cursor-pointer ${selectedLanguage === lang.id ? 'liquid-glass-active font-semibold' : 'text-white/70 hover:bg-white/[0.08] hover:text-white font-medium'}`}
                                         >
                                             <div className="flex items-center gap-2 min-w-0 flex-1 text-left">
                                                 <span className="text-xs shrink-0">{lang.icon}</span>
                                                 <span className="text-xs truncate">{lang.name}</span>
                                             </div>
-                                            {selectedLanguage === lang.id && <Check size={13} className="shrink-0 text-white ml-2" />}
+                                            {selectedLanguage === lang.id && <Check size={12} className="shrink-0 text-white ml-2" />}
                                         </TvFocusButton>
                                     ))}
                                 </div>
                             )}
                         </div>
-
-                        {/* Interactive Grid EPG Button (Desktop) */}
-                        <TvFocusButton
-                            onClick={() => setShowGridEpg(true)}
-                            className="hidden sm:flex h-10 md:h-10.5 px-4 md:px-5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 text-zinc-200 hover:text-white transition-all active:scale-95 items-center justify-center gap-2 text-[13px] font-normal whitespace-nowrap shadow-sm"
-                        >
-                            <Calendar size={14} className="text-zinc-400" />
-                            <span>Schedule</span>
-                        </TvFocusButton>
                     </div>
                 </div>
+
+                {/* Quick Category Filter Pills */}
+                {!searchQuery && (
+                    <div className="mb-6 overflow-x-auto hide-scrollbar">
+                        <div
+                            ref={categoryPill.containerRef}
+                            className="relative inline-flex items-center gap-1 p-1 rounded-full liquid-glass-pill"
+                        >
+                            <div
+                                className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${categoryPill.indicatorClass}`}
+                                style={categoryPill.indicatorStyle}
+                            />
+                            {categoryTabs.map((tab) => {
+                                const isActive = selectedCategory === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        ref={categoryPill.registerItem(tab.id)}
+                                        type="button"
+                                        onClick={() => setSelectedCategory(tab.id)}
+                                        className={`relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                                            isActive ? 'text-white' : 'text-white/55 hover:text-white/85'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Dynamic Netflix-style Grid or Category Rows */}
                 {!searchQuery ? (
                     <div className="space-y-4 relative z-10">
-                        {CATEGORIES.map(cat => (
+                        {CATEGORIES.filter(cat => selectedCategory === 'all' || cat.id === selectedCategory).map(cat => (
                             <LiveTVRow 
                                 key={cat.id}
                                 title={cat.name}
@@ -1318,17 +1187,6 @@ export const LiveTV: React.FC<LiveTVProps> = React.memo(({ userProfile, searchQu
                     />
                 )}
             />
-
-            {showGridEpg && (
-                <GridEPG 
-                    selectedCountry={selectedCountry}
-                    onClose={() => setShowGridEpg(false)}
-                    onChannelSelect={(channel, playlist) => {
-                        handleChannelPlay(channel, playlist);
-                        setShowGridEpg(false);
-                    }}
-                />
-            )}
         </div>
     );
 });

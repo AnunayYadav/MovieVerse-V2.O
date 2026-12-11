@@ -189,12 +189,12 @@ const ActorMovieCard = ({ movie, onClick }: { movie: Movie; onClick: () => void;
     return (
         <div 
             onClick={onClick}
-            className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/5 cursor-pointer shadow-lg hover:scale-[1.03] hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] transition-all duration-500 group relative text-left select-none"
+            className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.04] cursor-pointer shadow-lg hover:scale-[1.03] hover:bg-white/[0.08] transition-all duration-300 group relative text-left select-none"
         >
             <img 
                 src={posterUrl} 
                 alt={movie.title || movie.name} 
-                className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-all duration-700 ease-out" 
+                className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-all duration-500 ease-out" 
                 loading="lazy" 
             />
             {/* Gradient Overlay */}
@@ -202,23 +202,23 @@ const ActorMovieCard = ({ movie, onClick }: { movie: Movie; onClick: () => void;
             
             {/* Content overlay */}
             <div className="absolute inset-0 p-2.5 flex flex-col justify-end text-left select-none pointer-events-none">
-                <h4 className="text-xs font-medium text-white line-clamp-2 leading-tight group-hover:text-red-500 transition-colors duration-300 drop-shadow-md">
+                <h4 className="text-xs font-medium text-white line-clamp-2 leading-tight transition-colors duration-200 drop-shadow-md">
                     {movie.title || movie.name}
                 </h4>
-                <div className="flex items-center justify-between mt-1 text-[10px] text-zinc-400 font-normal">
+                <div className="flex items-center justify-between mt-1 text-[10px] text-white/55 font-normal">
                     <span>{year || 'TBA'}</span>
                     {rating > 0 && (
-                        <div className="flex items-center gap-0.5 text-yellow-500 font-medium">
+                        <div className="flex items-center gap-0.5 text-yellow-400 font-medium">
                             <Star size={10} fill="currentColor"/> {rating.toFixed(1)}
                         </div>
                     )}
                 </div>
                 {(movie as any).character ? (
-                    <p className="text-[10px] text-red-400/90 font-normal truncate mt-0.5 opacity-90">
+                    <p className="text-[10px] text-white/60 font-normal truncate mt-0.5">
                         as {(movie as any).character}
                     </p>
                 ) : (movie as any).job ? (
-                    <p className="text-[10px] text-amber-500/90 font-normal truncate mt-0.5 opacity-90">
+                    <p className="text-[10px] text-white/60 font-normal truncate mt-0.5">
                         {(movie as any).job}
                     </p>
                 ) : null}
@@ -239,30 +239,30 @@ const TimelineMovieCard = ({ movie, onClick }: { movie: Movie; onClick: () => vo
         <div className="flex flex-col items-center shrink-0">
             {/* Timeline node */}
             <div className="relative mb-3 flex flex-col items-center">
-                <span className="bg-red-600/10 border border-red-500/30 text-red-500 font-medium text-[10px] px-2.5 py-0.5 rounded-full mb-1.5 shadow relative z-10 backdrop-blur-md">
+                <span className="bg-white/[0.08] text-white/85 font-semibold text-[10px] px-2.5 py-0.5 rounded-full mb-1.5 relative z-10 backdrop-blur-md">
                     {year}
                 </span>
-                <div className="w-2.5 h-2.5 rounded-full bg-red-600 ring-4 ring-red-500/20 z-10" />
+                <div className="w-2.5 h-2.5 rounded-full bg-white/80 ring-4 ring-white/10 z-10" />
             </div>
 
             {/* Vertical poster card */}
             <div 
                 onClick={onClick}
-                className="w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/5 cursor-pointer shadow-lg hover:scale-[1.03] hover:border-red-500/50 hover:shadow-[0_0_20px_rgba(239,68,68,0.25)] transition-all duration-500 group relative text-left select-none"
+                className="w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.04] cursor-pointer shadow-lg hover:scale-[1.03] hover:bg-white/[0.08] transition-all duration-300 group relative text-left select-none"
             >
                 <img 
                     src={posterUrl} 
                     alt={movie.title || movie.name} 
-                    className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-all duration-700 ease-out" 
+                    className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-all duration-500 ease-out" 
                     loading="lazy" 
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent opacity-90 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                 
                 <div className="absolute inset-0 p-2.5 flex flex-col justify-end select-none pointer-events-none">
-                    <h4 className="text-xs font-medium text-white line-clamp-2 leading-tight group-hover:text-red-500 transition-colors duration-300 drop-shadow-md">
+                    <h4 className="text-xs font-medium text-white line-clamp-2 leading-tight transition-colors duration-200 drop-shadow-md">
                         {movie.title || movie.name}
                     </h4>
-                    <div className="flex items-center justify-between mt-1 text-[10px] text-zinc-400 font-normal">
+                    <div className="flex items-center justify-between mt-1 text-[10px] text-white/55 font-normal">
                         <span>{rating > 0 ? `⭐ ${rating.toFixed(1)}` : 'NR'}</span>
                     </div>
                 </div>
@@ -318,14 +318,14 @@ const HorizontalScrollRow = ({
                 ))}
                 {loadingMore && (
                     <>
-                        <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/5 border border-white/5 rounded-xl overflow-hidden relative animate-pulse flex items-end p-3">
+                        <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/[0.04] rounded-xl overflow-hidden relative animate-pulse flex items-end p-3">
                             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
                             <div className="space-y-2 w-3/4">
                                 <div className="h-3 bg-white/10 rounded w-full" />
                                 <div className="h-2 bg-white/10 rounded w-1/2" />
                             </div>
                         </div>
-                        <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/5 border border-white/5 rounded-xl overflow-hidden relative animate-pulse flex items-end p-3">
+                        <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/[0.04] rounded-xl overflow-hidden relative animate-pulse flex items-end p-3">
                             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
                             <div className="space-y-2 w-3/4">
                                 <div className="h-3 bg-white/10 rounded w-full" />
@@ -380,10 +380,10 @@ const TimelineScrollRow = ({
                 </h3>
                 <button
                     onClick={onToggle}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300 transition-all active:scale-95"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 cursor-pointer"
                 >
                     <span>{isDescending ? "Newest First" : "Oldest First"}</span>
-                    {isDescending ? <ArrowDown size={14} className="text-red-500" /> : <ArrowUp size={14} className="text-red-500" />}
+                    {isDescending ? <ArrowDown size={13} className="text-white/65" /> : <ArrowUp size={13} className="text-white/65" />}
                 </button>
             </div>
             <div className="relative">
@@ -403,8 +403,8 @@ const TimelineScrollRow = ({
                     ))}
                     {loadingMore && (
                         <>
-                            <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/5 border border-white/5 rounded-xl animate-pulse mt-[42px]" />
-                            <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/5 border border-white/5 rounded-xl animate-pulse mt-[42px]" />
+                            <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/[0.04] rounded-xl animate-pulse mt-[42px]" />
+                            <div className="shrink-0 w-[125px] sm:w-[145px] md:w-[150px] aspect-[2/3] bg-white/[0.04] rounded-xl animate-pulse mt-[42px]" />
                         </>
                     )}
                 </div>
@@ -1130,134 +1130,136 @@ export const PersonPage: React.FC<PersonPageProps> = ({ personId, personName, is
     const SocialLink = ({ url, icon: Icon, color }: { url?: string, icon: any, color: string }) => {
         if (!url) return null;
         return (
-            <a href={url} target="_blank" rel="noopener noreferrer" className={`p-2.5 rounded-full bg-black/40 hover:bg-white/10 transition-all hover:scale-105 active:scale-95 text-white border border-white/10 flex items-center justify-center shadow-md ${color}`}>
-                <Icon size={16}/>
+            <a href={url} target="_blank" rel="noopener noreferrer" className={`w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.15] transition-all hover:scale-105 active:scale-95 text-white/80 hover:text-white flex items-center justify-center ${color}`}>
+                <Icon size={15}/>
             </a>
         );
     };
+
+    const genderLabel = details?.gender === 1 ? 'Female' : details?.gender === 2 ? 'Male' : details?.gender === 3 ? 'Non-binary' : (typeof details?.gender === 'string' ? details.gender : null);
   
     return (
-      <div className={`fixed inset-0 z-[160] bg-[#0a0a0a] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
+      <div className={`fixed inset-0 z-[160] bg-[#030303] overflow-y-auto custom-scrollbar select-none ${isClosing ? 'ios-sheet-exit' : 'ios-sheet-enter'}`}>
           {loading ? (
              <div className="h-screen flex items-center justify-center flex-col gap-4 relative">
                  <button 
                      onClick={handleClose} 
-                     className="absolute top-5 left-5 md:top-6 md:left-8 z-[120] bg-black/60 hover:bg-black/85 backdrop-blur-md px-3.5 py-1.5 rounded-full text-zinc-300 hover:text-white flex items-center gap-2 border border-white/10 text-xs font-medium active:scale-95 transition-all shadow-md cursor-pointer"
+                     className="absolute top-5 left-5 md:top-6 md:left-8 z-[120] bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl px-3.5 py-1.5 rounded-full text-white/85 hover:text-white flex items-center gap-2 text-xs font-semibold active:scale-95 transition-all cursor-pointer shadow-lg"
                  >
-                     <ArrowLeft size={16}/> Back
+                     <ArrowLeft size={15}/> Back
                  </button>
-                 <div className="w-16 h-16 rounded-full border-4 border-white/5 border-t-red-600 animate-spin"></div>
-                 <p className="text-zinc-500 text-xs animate-pulse uppercase tracking-wider font-medium">Loading Details...</p>
+                 <div className="w-12 h-12 rounded-full border-2 border-white/10 border-t-white/80 animate-spin"></div>
+                 <p className="text-white/45 text-xs animate-pulse tracking-wide font-medium">Loading profile...</p>
              </div>
           ) : details ? (
              <div className="w-full flex flex-col pb-20">
                  {/* Top Hero Banner with Blurred Backdrop */}
-                 <div className="relative w-full h-[32vh] sm:h-[40vh] md:h-[46vh] overflow-hidden bg-[#0c0c0e]">
+                 <div className="relative w-full min-h-[300px] md:min-h-[360px] flex flex-col justify-end bg-[#08080b]">
                      {heroBackdrop ? (
                          <img 
                              src={`${TMDB_BACKDROP_BASE}${heroBackdrop}`} 
-                             className="w-full h-full object-cover opacity-25 filter blur-[2px]" 
+                             className="absolute inset-0 w-full h-full object-cover opacity-25 blur-[2px]" 
                              alt=""
                          />
                      ) : (
-                         <div className="w-full h-full bg-gradient-to-br from-red-950/20 to-zinc-950" />
+                         <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-white/[0.04] to-transparent" />
                      )}
                      {/* Gradient Overlays */}
-                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/60 to-transparent" />
-                     <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-transparent h-24" />
+                     <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent pointer-events-none" />
+                     <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-transparent to-transparent h-24 pointer-events-none" />
                      
                      {/* Back Button */}
                      <button 
                          onClick={handleClose} 
-                         className="absolute top-5 left-5 md:top-6 md:left-8 z-[120] bg-black/50 hover:bg-black/80 backdrop-blur-md px-3.5 py-1.5 rounded-full text-zinc-300 hover:text-white flex items-center gap-2 border border-white/10 text-xs font-medium active:scale-95 transition-all shadow-md cursor-pointer"
+                         className="absolute top-4 left-4 md:top-6 md:left-10 z-[120] bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl px-3.5 py-1.5 rounded-full text-white/85 hover:text-white flex items-center gap-1.5 text-xs font-semibold active:scale-95 transition-all cursor-pointer shadow-lg"
                      >
-                         <ArrowLeft size={16}/> Back
+                         <ArrowLeft size={15}/> Back
                      </button>
                      
-                     {/* Hero Floating Card Content */}
-                     <div className="absolute bottom-5 left-5 md:left-12 flex flex-col md:flex-row items-center md:items-end gap-5 z-10 w-[calc(100%-2.5rem)] md:w-[calc(100%-6rem)]">
-                         <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-zinc-900 shrink-0 transform hover:scale-[1.02] transition-transform duration-500 shadow-black/80">
+                     {/* Hero Content (in normal flow so photo never clips on mobile) */}
+                     <div className="relative z-10 w-full px-5 md:px-12 pt-16 sm:pt-20 md:pt-28 pb-6 md:pb-8 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
+                         <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden shadow-2xl bg-white/[0.06] shrink-0 transition-transform duration-300 hover:scale-[1.02]">
                              <img 
                                  src={details.profile_path ? (details.profile_path.startsWith('http') ? details.profile_path : `${TMDB_IMAGE_BASE}${details.profile_path}`) : `https://ui-avatars.com/api/?name=${encodeURIComponent(details.name)}&background=222&color=fff`} 
                                  alt={details.name} 
-                                 className="w-full h-full object-cover"
+                                 className="w-full h-full object-cover object-top"
                              />
                          </div>
                          <div className="text-center md:text-left flex-1 min-w-0">
                              {details.known_for_department && (
-                                 <p className="text-red-500 text-xs font-medium tracking-wide uppercase mb-1">{details.known_for_department}</p>
+                                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/[0.08] text-white/75 text-[11px] font-semibold tracking-wide uppercase mb-2">{details.known_for_department}</span>
                              )}
-                             <div className="flex flex-wrap items-baseline gap-2 mb-1 justify-center md:justify-start">
-                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-white tracking-tight leading-tight">{details.name}</h2>
+                             <div className="flex flex-wrap items-baseline gap-2 mb-1.5 justify-center md:justify-start">
+                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight">{details.name}</h2>
                                  {details.native_name && (
-                                     <span className="text-base sm:text-lg font-normal text-red-500">{details.native_name}</span>
+                                     <span className="text-base sm:text-lg font-normal text-white/55">{details.native_name}</span>
                                  )}
                              </div>
 
                              {(details.alternative_names && details.alternative_names.length > 0) && (
-                                 <p className="text-xs text-zinc-400 font-normal mb-2">
-                                     <span className="text-zinc-500">Alternative Names:</span> {details.alternative_names.join(', ')}
+                                 <p className="text-xs text-white/50 font-normal mb-2">
+                                     <span className="text-white/35">Also known as:</span> {details.alternative_names.join(', ')}
                                  </p>
                              )}
                              
                              {/* Personal Info Clean Metadata in Header */}
-                             {(details.birthday || details.place_of_birth || details.deathday || details.language || details.gender) && (
-                                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1 text-xs text-zinc-400 font-normal mb-3">
-                                     {details.gender && <span>Gender: <span className="text-zinc-200">{details.gender}</span></span>}
+                             {(details.birthday || details.place_of_birth || details.deathday || details.language || genderLabel) && (
+                                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1 text-xs text-white/55 font-normal mb-3.5">
+                                     {genderLabel && <span className="text-white/75">{genderLabel}</span>}
                                      {details.birthday && (
                                          <>
-                                             {details.gender && <span className="text-zinc-600">•</span>}
-                                             <span>Born: <span className="text-zinc-200">{details.birthday}</span></span>
+                                             {genderLabel && <span className="text-white/25">•</span>}
+                                             <span>Born <span className="text-white/85">{details.birthday}</span></span>
                                          </>
                                      )}
                                      {details.place_of_birth && (
                                          <>
-                                             <span className="text-zinc-600">•</span>
-                                             <span>From: <span className="text-zinc-200">{details.place_of_birth}</span></span>
+                                             <span className="text-white/25">•</span>
+                                             <span>{details.place_of_birth}</span>
                                          </>
                                      )}
                                      {details.language && (
                                          <>
-                                             <span className="text-zinc-600">•</span>
-                                             <span>Language: <span className="text-zinc-200">{details.language}</span></span>
+                                             <span className="text-white/25">•</span>
+                                             <span>{details.language}</span>
                                          </>
                                      )}
                                      {details.deathday && (
                                          <>
-                                             <span className="text-zinc-600">•</span>
-                                             <span>Died: <span className="text-zinc-200">{details.deathday}</span></span>
+                                             <span className="text-white/25">•</span>
+                                             <span>Died <span className="text-white/85">{details.deathday}</span></span>
                                          </>
                                      )}
                                  </div>
                              )}
 
                              {/* Social Links */}
-                             <div className="flex justify-center md:justify-start gap-2.5">
-                                 {details.external_ids?.imdb_id && <SocialLink url={`https://www.imdb.com/name/${details.external_ids.imdb_id}`} icon={Film} color="hover:text-yellow-400 hover:border-yellow-400/30"/>}
-                                 {details.external_ids?.instagram_id && <SocialLink url={`https://instagram.com/${details.external_ids.instagram_id}`} icon={Instagram} color="hover:text-pink-400 hover:border-pink-400/30"/>}
-                                 {details.external_ids?.twitter_id && <SocialLink url={`https://twitter.com/${details.external_ids.twitter_id}`} icon={Twitter} color="hover:text-sky-400 hover:border-sky-400/30"/>}
-                                 {details.external_ids?.facebook_id && <SocialLink url={`https://facebook.com/${details.external_ids.facebook_id}`} icon={Facebook} color="hover:text-blue-500 hover:border-blue-500/30"/>}
-                                 {details.homepage && <SocialLink url={details.homepage} icon={Globe} color="hover:text-emerald-400 hover:border-emerald-400/30"/>}
+                             <div className="flex justify-center md:justify-start gap-2">
+                                 {details.external_ids?.imdb_id && <SocialLink url={`https://www.imdb.com/name/${details.external_ids.imdb_id}`} icon={Film} color="hover:text-yellow-400"/>}
+                                 {details.external_ids?.instagram_id && <SocialLink url={`https://instagram.com/${details.external_ids.instagram_id}`} icon={Instagram} color="hover:text-pink-400"/>}
+                                 {details.external_ids?.twitter_id && <SocialLink url={`https://twitter.com/${details.external_ids.twitter_id}`} icon={Twitter} color="hover:text-sky-400"/>}
+                                 {details.external_ids?.facebook_id && <SocialLink url={`https://facebook.com/${details.external_ids.facebook_id}`} icon={Facebook} color="hover:text-blue-400"/>}
+                                 {details.homepage && <SocialLink url={details.homepage} icon={Globe} color="hover:text-emerald-400"/>}
                              </div>
                          </div>
                      </div>
                  </div>
 
                  {/* Content Section - Clean Full Width Layout */}
-                 <div className="w-full px-5 md:px-12 py-8">
+                 <div className="w-full px-5 md:px-12 py-6">
                      {/* Clean Unboxed Biography - Collapsible */}
                      {details.biography && (
                          <div className="text-left space-y-2 mb-8 w-full">
-                             <div className="flex items-center gap-2 mb-2">
+                             <div className="flex items-center gap-2 mb-1.5">
                                  <h3 className="text-sm md:text-base font-semibold text-white tracking-tight">Biography</h3>
                              </div>
-                             <p className={`text-zinc-300 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line w-full ${isBioExpanded ? '' : 'line-clamp-3 sm:line-clamp-4'}`}>
+                             <p className={`text-white/70 text-xs sm:text-sm leading-relaxed font-normal whitespace-pre-line w-full ${isBioExpanded ? '' : 'line-clamp-3 sm:line-clamp-4'}`}>
                                  {details.biography}
                              </p>
                              {details.biography.length > 200 && (
                                  <button
                                      onClick={() => setIsBioExpanded(!isBioExpanded)}
-                                     className="text-xs font-medium text-red-500 hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer pt-0.5 active:scale-95"
+                                     className="text-xs font-medium text-white/75 hover:text-white transition-colors flex items-center gap-1 cursor-pointer pt-0.5 active:scale-95"
                                  >
                                      <span>{isBioExpanded ? 'Read less' : 'Read more'}</span>
                                      <ChevronDown size={14} className={`transition-transform duration-300 ${isBioExpanded ? 'rotate-180' : ''}`} />

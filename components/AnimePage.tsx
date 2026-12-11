@@ -1200,70 +1200,99 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
       
       {/* 1. Hero Spotlight Carousel (Catalog Only) */}
       {!searchQuery && activeTab === 'catalog' && featured && (
-        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none overflow-hidden group mb-4 md:mb-10 border-b border-white/5 select-none bg-black">
+        <div className="relative w-full h-[54vh] min-h-[400px] max-h-[500px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] overflow-hidden group mb-4 md:mb-10 select-none bg-[#030303]">
           <div className="absolute inset-0">
             <img
               src={featured.bannerImage || featured.coverImage.extraLarge || featured.coverImage.large}
               alt={getAnimeTitle(featured)}
-              className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
+              className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-[1.03]"
               referrerPolicy="no-referrer"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
-            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/35 to-transparent" />
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303]/90 via-[#030303]/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
+          <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-3.5 md:max-w-2xl animate-in slide-in-from-bottom-8 duration-700 font-sans">
             {featuredLogoUrl ? (
               <img 
                 src={featuredLogoUrl} 
                 alt={getAnimeTitle(featured)} 
-                className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
+                className="max-h-14 md:max-h-24 max-w-[78%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] animate-in fade-in duration-300" 
               />
             ) : (
-              <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.12] tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
                 {getAnimeTitle(featured)}
               </h1>
             )}
 
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3.5 text-xs font-medium text-gray-300">
-              {featured.averageScore && (
-                <span className="text-green-400 font-bold">{featured.averageScore ? `${(featured.averageScore / 10).toFixed(1)} Score` : ''}</span>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs sm:text-sm font-medium text-white/90 drop-shadow-sm">
+              {featured.averageScore ? (
+                <>
+                  <span className="flex items-center gap-1 font-semibold text-white">
+                    <Star size={13} className="text-amber-400" fill="currentColor" />
+                    {(featured.averageScore / 10).toFixed(1)}
+                  </span>
+                  <span className="text-white/40">·</span>
+                </>
+              ) : null}
+              {(featured.seasonYear || featured.season) && (
+                <>
+                  <span className="capitalize">{[featured.season?.toLowerCase(), featured.seasonYear].filter(Boolean).join(' ')}</span>
+                  <span className="text-white/40">·</span>
+                </>
               )}
-              <span>•</span>
               <span>{featured.episodes ? `${featured.episodes} Episodes` : 'Ongoing'}</span>
-              <span>•</span>
-              <span className="uppercase">{featured.season} {featured.seasonYear}</span>
-              <span>•</span>
-              <span className="px-2 py-0.5 rounded bg-white/10 text-white text-[9px] tracking-wider font-extrabold uppercase">
-                {featured.status.replace('_', ' ')}
-              </span>
+              {featured.genres && featured.genres.length > 0 && (
+                <>
+                  <span className="text-white/40">·</span>
+                  <span className="text-white/85">{featured.genres.slice(0, 2).join(', ')}</span>
+                </>
+              )}
             </div>
 
-            <p className="text-gray-300 text-xs md:text-lg line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
+            <p className="text-white/80 text-xs sm:text-sm md:text-[15px] line-clamp-2 md:line-clamp-3 max-w-xl leading-relaxed drop-shadow-sm">
               {cleanDescription(featured.description) || "Step into this captivating anime world."}
             </p>
 
-            <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
+            <div className="flex flex-row items-center justify-center md:justify-start gap-3 w-full md:w-auto mt-1">
               <TvFocusButton
                 onClick={() => handleAnimeClick(featured)}
-                className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+                className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-lg bg-white text-black hover:bg-white/90"
               >
-                <Play size={18} fill="currentColor" /> Watch Now
+                <Play size={15} fill="currentColor" />
+                <span>Play</span>
               </TvFocusButton>
-              {featured.trailer && featured.trailer.site === 'youtube' && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${featured.trailer.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 bg-white/10 hover:bg-white/20 text-white transition-all hover:scale-[1.02] active:scale-95 border border-white/10 backdrop-blur-md"
-                >
-                  Trailer
-                </a>
-              )}
+              <TvFocusButton
+                onClick={() => handleAnimeClick(featured)}
+                className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap bg-white/15 hover:bg-white/25 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
+              >
+                <Info size={15} />
+                <span>More info</span>
+              </TvFocusButton>
             </div>
           </div>
 
-          <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
+          {/* Bottom-Right Trending Badge + Carousel Dots */}
+          <div className="hidden md:flex flex-col items-end gap-3.5 absolute right-14 bottom-12 z-30">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md shadow-lg">
+              <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-black tracking-wider text-white uppercase">TOP 10</span>
+              <span className="text-xs font-medium text-white/90">#{heroIndex + 1} in Anime</span>
+            </div>
+            <div className="flex flex-row items-center gap-1.5 pr-1">
+              {[...Array(Math.min(trending.length, 5))].map((_, i) => (
+                <button
+                  key={i}
+                  aria-label={`Slide ${i + 1}`}
+                  onClick={() => setHeroIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/60'}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Carousel Dots */}
+          <div className="flex md:hidden absolute left-1/2 -translate-x-1/2 bottom-2.5 z-30 flex-row items-center gap-1.5">
             {[...Array(Math.min(trending.length, 5))].map((_, i) => (
               <button
                 key={i}
@@ -1346,16 +1375,21 @@ export const AnimePage: React.FC<AnimePageProps> = ({ apiKey, onMovieClick, sear
         </div>
       ) : error ? (
         // Error display
-        <div className="flex flex-col items-center justify-center py-24 text-center max-w-md mx-auto px-4">
-          <AlertCircle size={48} className="text-red-500 mb-4 animate-bounce" />
-          <h3 className="text-xl font-bold text-white mb-2">Failed to load AniList catalog</h3>
-          <p className="text-zinc-500 text-xs leading-relaxed mb-6">{error}</p>
-          <button
-            onClick={loadPageData}
-            className="flex items-center gap-2 px-6 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-lg transition-all active:scale-95"
-          >
-            <RefreshCcw size={14} /> Retry Loading
-          </button>
+        <div className="px-4 py-20 flex items-center justify-center">
+          <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-300">
+            <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-4">
+              <AlertCircle size={22} />
+            </div>
+            <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mb-1.5">Failed to load AniList catalog</h3>
+            <p className="text-xs text-white/55 leading-relaxed mb-5">{error}</p>
+            <button
+              onClick={loadPageData}
+              className="flex items-center gap-2 px-5 py-2.5 liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold rounded-full transition-all active:scale-95 cursor-pointer"
+            >
+              <RefreshCcw size={14} />
+              <span>Retry Loading</span>
+            </button>
+          </div>
         </div>
       ) : (
         // Standard Grid Sections and Dynamic Scroll Genre Rows
@@ -1992,22 +2026,22 @@ export const AiringCard: React.FC<AiringCardProps> = ({ item, apiKey, onAnimeCli
 export const AnimePageSkeleton: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#030303] pb-24 text-white font-sans text-left overflow-hidden animate-pulse">
-      {/* Hero Banner Skeleton (matches 52vh mobile / 80vh desktop + centered mobile details) */}
-      <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none bg-zinc-900/40 border-b border-white/5 overflow-hidden">
-        <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl">
+      {/* Hero Banner Skeleton */}
+      <div className="relative w-full h-[54vh] min-h-[400px] max-h-[500px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] bg-zinc-900/40 overflow-hidden animate-pulse">
+        <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-3.5 md:max-w-2xl">
           <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
           <div className="h-3.5 w-48 bg-white/10 rounded-full" />
           <div className="space-y-1.5 w-full max-w-xl">
             <div className="h-3 w-full bg-white/[0.07] rounded" />
             <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
           </div>
-          <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
-            <div className="h-10 w-32 bg-white/15 rounded-full" />
-            <div className="h-10 w-24 bg-white/10 rounded-full" />
+          <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
+            <div className="h-10 w-28 bg-white/15 rounded-full" />
+            <div className="h-10 w-32 bg-white/10 rounded-full" />
           </div>
         </div>
         {/* Horizontal dot indicators placeholder */}
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 flex items-center gap-1.5">
+        <div className="hidden md:flex items-center gap-1.5 absolute right-14 bottom-12">
           <div className="h-1.5 w-5 bg-white/25 rounded-full" />
           <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
           <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />

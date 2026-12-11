@@ -83,34 +83,33 @@ export const WatchPartyRoomsPage: React.FC<WatchPartyRoomsPageProps> = ({ apiKey
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#070709] text-zinc-100 select-none pb-24 px-4 md:px-12 pt-24 md:pt-28">
-      <div className="max-w-7xl mx-auto space-y-10">
+    <div className="w-full min-h-screen bg-[#030303] text-zinc-100 select-none pb-24 px-4 md:px-12 pt-6 md:pt-24">
+      <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-white/[0.06] pb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-2">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white flex items-center gap-3">
-              <span className="w-1.5 h-6 bg-red-500 rounded-full"></span>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Live Watch Parties
             </h1>
-            <p className="text-zinc-400 text-xs mt-2 font-normal">Join synchronized watch parties with friends in real-time or select a title to host your own.</p>
+            <p className="text-white/55 text-xs mt-1.5 font-normal">Join synchronized watch parties with friends in real-time or host your own from any title.</p>
           </div>
           
           {/* Quick Join form & Refresh */}
-          <div className="flex items-center gap-3 shrink-0">
-            <form onSubmit={handleJoinSubmit} className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] rounded-full p-1 focus-within:border-white/25 focus-within:bg-white/[0.06] transition-all shadow-sm">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <form onSubmit={handleJoinSubmit} className="liquid-glass-pill flex items-center gap-1.5 rounded-full p-1.5 transition-all">
               <input
                 type="text"
                 maxLength={5}
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder="ENTER CODE"
-                className="w-28 bg-transparent text-center font-mono font-semibold tracking-widest text-xs text-white placeholder-zinc-500 outline-none uppercase"
+                className="relative z-10 w-28 bg-transparent text-center font-mono font-semibold tracking-widest text-xs text-white placeholder-white/40 outline-none uppercase"
               />
               <button
                 type="submit"
                 disabled={joining || !joinCode.trim()}
-                className="px-4 py-1.5 bg-white text-black hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:pointer-events-none text-xs font-medium rounded-full transition-all cursor-pointer shadow-sm"
+                className="relative z-10 px-4 py-1.5 liquid-glass-active hover:bg-white/[0.16] active:scale-95 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold rounded-full transition-all cursor-pointer"
               >
                 {joining ? <Loader2 className="animate-spin" size={13} /> : 'Join'}
               </button>
@@ -119,7 +118,7 @@ export const WatchPartyRoomsPage: React.FC<WatchPartyRoomsPageProps> = ({ apiKey
             <button
               onClick={handleManualRefresh}
               disabled={refreshing}
-              className="p-2.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-full text-zinc-400 hover:text-white transition-all active:scale-90"
+              className="w-9 h-9 bg-white/[0.07] hover:bg-white/[0.14] rounded-full text-white/70 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
               title="Refresh Rooms"
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
@@ -128,7 +127,7 @@ export const WatchPartyRoomsPage: React.FC<WatchPartyRoomsPageProps> = ({ apiKey
         </div>
 
         {joinError && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-semibold p-3.5 rounded-2xl max-w-md animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="bg-red-500/15 text-red-300 text-xs font-semibold p-3.5 rounded-2xl max-w-md animate-in fade-in slide-in-from-top-2 duration-300">
             {joinError}
           </div>
         )}
@@ -137,14 +136,18 @@ export const WatchPartyRoomsPage: React.FC<WatchPartyRoomsPageProps> = ({ apiKey
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="aspect-[16/10] bg-zinc-900/40 border border-white/5 rounded-3xl animate-pulse"></div>
+              <div key={i} className="aspect-[16/10] bg-white/[0.04] rounded-3xl animate-pulse"></div>
             ))}
           </div>
         ) : rooms.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-white/5 rounded-3xl bg-white/[0.01]">
-            <Tv size={48} className="text-zinc-700 mb-4 stroke-[1.5]" />
-            <h3 className="text-base font-extrabold text-zinc-400">No active watch parties</h3>
-            <p className="text-zinc-600 text-xs mt-1.5 max-w-sm leading-relaxed">To host a watch party, browse to any movie or TV episode details page and click the "Watch Party" button to invite friends.</p>
+          <div className="py-14 flex items-center justify-center">
+            <div className="liquid-glass-panel rounded-3xl p-8 max-w-md w-full flex flex-col items-center text-center">
+              <div className="w-12 h-12 rounded-full bg-white/[0.08] text-white/70 flex items-center justify-center mb-4">
+                <Tv size={22} />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1.5">No active watch parties</h3>
+              <p className="text-white/55 text-xs leading-relaxed">To host a watch party, open any movie or TV episode details page and tap "Watch Party" to invite friends.</p>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

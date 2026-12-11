@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Film, Star, Eye, Download, X, Check, ArrowLeft, Loader2 } from 'lucide-react';
+import { Film, Star, Eye, Download, X, Check, ArrowLeft, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Movie } from '../types';
 import { useTvFocus } from '../tvNavigation';
 
@@ -421,30 +421,61 @@ export const PosterMarquee = React.memo(({ movies, onMovieClick }: { movies: Mov
   );
 });
 
-export const ImageLightbox = ({ src, onClose }: { src: string, onClose: () => void }) => {
+export const ImageLightbox = ({ src, images, onClose }: { src: string; images?: string[]; onClose: () => void }) => {
   const [downloading, setDownloading] = useState(false);
+  const gallery = React.useMemo(() => {
+    const list = (images && images.length > 0 ? images : [src]).filter(Boolean);
+    return list.includes(src) ? list : [src, ...list];
+  }, [src, images]);
+
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    const idx = gallery.indexOf(src);
+    return idx >= 0 ? idx : 0;
+  });
+
+  useEffect(() => {
+    const idx = gallery.indexOf(src);
+    setCurrentIndex(idx >= 0 ? idx : 0);
+  }, [src, gallery]);
+
+  const hasMultiple = gallery.length > 1;
+  const activeSrc = gallery[currentIndex] || src;
+
+  const goPrev = useCallback(() => {
+    if (!hasMultiple) return;
+    setCurrentIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+  }, [hasMultiple, gallery.length]);
+
+  const goNext = useCallback(() => {
+    if (!hasMultiple) return;
+    setCurrentIndex((prev) => (prev + 1) % gallery.length);
+  }, [hasMultiple, gallery.length]);
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft') goPrev();
+      else if (e.key === 'ArrowRight') goNext();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, [onClose, goPrev, goNext]);
 
-  if (!src) return null;
+  if (!activeSrc) return null;
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (downloading) return;
     setDownloading(true);
     try {
-      const response = await fetch(src);
+      const response = await fetch(activeSrc);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -455,7 +486,7 @@ export const ImageLightbox = ({ src, onClose }: { src: string, onClose: () => vo
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch {
-      window.open(src, '_blank');
+      window.open(activeSrc, '_blank');
     } finally {
       setDownloading(false);
     }
@@ -463,40 +494,104 @@ export const ImageLightbox = ({ src, onClose }: { src: string, onClose: () => vo
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[500] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200 select-none font-sans"
+      className="fixed inset-0 z-[500] bg-black/85 backdrop-blur-2xl flex items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200 select-none font-sans"
       onClick={onClose}
+      onTouchStart={(e) => {
+        if (e.touches.length === 1) {
+          touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }}
+      onTouchEnd={(e) => {
+        if (!touchStartRef.current || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+        const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+        touchStartRef.current = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx > 0) goPrev();
+          else goNext();
+        }
+      }}
     >
-      {/* Proper Close Button Top-Right */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onClose(); }}
-        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 p-2.5 rounded-full bg-black/60 hover:bg-black text-white/80 hover:text-white border border-white/20 backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xl"
-        title="Close (Esc)"
-      >
-        <X size={20} />
-      </button>
+      {/* Top Bar: Counter Pill & Close Pill */}
+      <div className="fixed top-4 inset-x-4 sm:top-6 sm:inset-x-6 z-30 flex items-center justify-between pointer-events-none">
+        {hasMultiple ? (
+          <div className="pointer-events-auto liquid-glass-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/85">
+            <span className="relative z-10">{currentIndex + 1} / {gallery.length}</span>
+          </div>
+        ) : <div />}
 
-      {/* Centered Modal Content with Proportional Sizing */}
+        <button
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          className="pointer-events-auto w-10 h-10 rounded-full liquid-glass-pill flex items-center justify-center text-white/80 hover:text-white transition-all hover:scale-105 active:scale-95 cursor-pointer"
+          title="Close (Esc)"
+        >
+          <X size={18} className="relative z-10" />
+        </button>
+      </div>
+
+      {/* Desktop Left / Right Floating Glass Arrows */}
+      {hasMultiple && (
+        <>
+          <button
+            onClick={(e) => { e.stopPropagation(); goPrev(); }}
+            className="hidden sm:flex fixed left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full liquid-glass-pill items-center justify-center text-white/80 hover:text-white transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            title="Previous (Left Arrow)"
+          >
+            <ChevronLeft size={20} className="relative z-10" />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); goNext(); }}
+            className="hidden sm:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full liquid-glass-pill items-center justify-center text-white/80 hover:text-white transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            title="Next (Right Arrow)"
+          >
+            <ChevronRight size={20} className="relative z-10" />
+          </button>
+        </>
+      )}
+
+      {/* Centered Modal Content */}
       <div
         className="relative max-w-full flex flex-col items-center justify-center animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black/50 max-w-[85vw] md:max-w-3xl lg:max-w-4xl max-h-[65vh] flex items-center justify-center">
+        <div className="relative rounded-2xl overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.9)] bg-black/40 max-w-[90vw] md:max-w-3xl lg:max-w-4xl max-h-[68vh] flex items-center justify-center">
           <img
-            src={src}
-            className="max-w-full max-h-[65vh] w-auto h-auto object-contain"
+            key={activeSrc}
+            src={activeSrc}
+            className="max-w-full max-h-[68vh] w-auto h-auto object-contain animate-in fade-in duration-200"
             alt="Preview"
           />
         </div>
 
-        {/* Clean, Minimalist Download Button */}
-        <button
-          onClick={handleDownload}
-          disabled={downloading}
-          className="mt-4 sm:mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold tracking-wide border border-white/15 backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-lg hover:shadow-white/5"
-        >
-          {downloading ? <Loader2 size={14} className="animate-spin text-zinc-300" /> : <Download size={14} className="text-zinc-200" />}
-          <span>{downloading ? 'Downloading...' : 'Download High-Res'}</span>
-        </button>
+        {/* Liquid-Glass Action Pill Bar */}
+        <div className="mt-4 sm:mt-5 liquid-glass-pill rounded-full p-1.5 flex items-center gap-1.5">
+          {hasMultiple && (
+            <button
+              onClick={(e) => { e.stopPropagation(); goPrev(); }}
+              className="relative z-10 sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+              title="Previous"
+            >
+              <ChevronLeft size={16} />
+            </button>
+          )}
+          <button
+            onClick={handleDownload}
+            disabled={downloading}
+            className="relative z-10 inline-flex items-center gap-2 px-5 py-2 rounded-full liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold tracking-wide transition-all active:scale-95 cursor-pointer"
+          >
+            {downloading ? <Loader2 size={14} className="animate-spin text-white/80" /> : <Download size={14} className="text-white/90" />}
+            <span>{downloading ? 'Downloading...' : 'Download High-Res'}</span>
+          </button>
+          {hasMultiple && (
+            <button
+              onClick={(e) => { e.stopPropagation(); goNext(); }}
+              className="relative z-10 sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+              title="Next"
+            >
+              <ChevronRight size={16} />
+            </button>
+          )}
+        </div>
       </div>
     </div>,
     document.body
@@ -734,3 +829,94 @@ export const UserAvatar: React.FC<{
   const initial = (name || 'M').trim().charAt(0).toUpperCase() || 'M';
   return <span aria-hidden="true">{initial}</span>;
 };
+
+/**
+ * Scores a search result by exact/prefix title match, popularity, vote count, and poster presence.
+ */
+export const getSearchRelevanceScore = (item: any, rawQuery: string): number => {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return Number(item?.popularity || 0);
+
+  const title = (item?.title || item?.name || '').toLowerCase().trim();
+  const exactBoost = title === q ? 2.6 : title.startsWith(q) ? 1.45 : 1;
+  const basePop = Number(item?.popularity || 0);
+  const normalizedPop = item?.isAnimeDirect ? basePop / 1000 : basePop;
+  const voteBoost = Math.log10((Number(item?.vote_count || 0)) + 1) * 12;
+  const posterBoost = item?.poster_path ? 1 : 0.25;
+
+  return (normalizedPop + voteBoost) * exactBoost * posterBoost;
+};
+
+export const sortSearchItems = (items: any[], query: string): any[] =>
+  [...items].sort((a, b) => getSearchRelevanceScore(b, query) - getSearchRelevanceScore(a, query));
+
+/**
+ * Zero-lag GPU-accelerated sliding pill indicator.
+ * Snaps immediately on initial mount (no page-load slide/lag) and animates smoothly on tab changes.
+ */
+export function useSlidingPill(activeKey: string | number | null, deps: any[] = []) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+  const [animate, setAnimate] = useState(false);
+  const mountedRef = useRef(false);
+
+  const registerItem = useCallback((key: string | number) => (el: HTMLElement | null) => {
+    itemRefs.current[String(key)] = el;
+  }, []);
+
+  const measure = useCallback(() => {
+    if (activeKey === null || activeKey === undefined) {
+      setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const el = itemRefs.current[String(activeKey)];
+    if (!el) {
+      setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const left = el.offsetLeft;
+    const width = el.offsetWidth;
+    setIndicator((prev) => {
+      if (prev.left === left && prev.width === width && prev.visible) return prev;
+      return { left, width, visible: width > 0 };
+    });
+  }, [activeKey]);
+
+  useLayoutEffect(() => {
+    measure();
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setAnimate(true));
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measure, ...deps]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  const indicatorStyle: React.CSSProperties = {
+    width: indicator.width,
+    transform: `translate3d(${indicator.left}px, 0, 0)`,
+    opacity: indicator.visible ? 1 : 0,
+    willChange: 'transform, width',
+  };
+
+  const indicatorClass = animate
+    ? 'transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+    : 'transition-none';
+
+  return { containerRef, registerItem, indicatorStyle, indicatorClass };
+}

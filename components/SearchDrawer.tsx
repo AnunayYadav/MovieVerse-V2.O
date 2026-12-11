@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Sparkles, User, Folder, ChevronRight, Radio } from 'lucide-react';
-import { TMDB_BASE_URL, TMDB_IMAGE_BASE } from './Shared';
+import { TMDB_BASE_URL, TMDB_IMAGE_BASE, getSearchRelevanceScore, sortSearchItems, useSlidingPill } from './Shared';
 import { LiveChannel } from '../types';
 import { LiveTVCard, LiveTVCountryFilter, searchLiveTVChannels } from './LiveTV';
 import { LiveTVPlayer } from './LiveTVPlayer';
@@ -20,6 +20,7 @@ interface SearchDrawerProps {
     isAiSearchActive?: boolean;
     onToggleAiSearch?: () => void;
     userProfile?: any;
+    disableEscClose?: boolean;
 }
 
 type SearchTab = 'Content' | 'Collections' | 'Cast & Crew' | 'Live TV';
@@ -58,7 +59,8 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
     onSearchSubmit,
     isAiSearchActive = false,
     onToggleAiSearch,
-    userProfile
+    userProfile,
+    disableEscClose = false
 }) => {
     const [query, setQuery] = useState('');
     const [activeTab, setActiveTab] = useState<SearchTab>('Content');
@@ -89,13 +91,13 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
     // Handle ESC key to close
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && isOpen) {
+            if (e.key === 'Escape' && isOpen && !disableEscClose) {
                 onClose();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onClose]);
+    }, [isOpen, onClose, disableEscClose]);
 
     // Fetch results categorized into anime, movies, tvShows, manga, etc.
     const performSearch = useCallback(async (searchQuery: string, tab: SearchTab) => {
@@ -361,6 +363,9 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         results.anime.length +
         results.manga.length;
 
+    const tabPill = useSlidingPill(activeTab, [isOpen, query]);
+    const filterPill = useSlidingPill(contentFilter, [isOpen, activeTab, totalContentMatches, results.movies.length, results.tvShows.length, results.anime.length, results.manga.length]);
+
     const renderCard = (item: any) => {
         const title = item.title || item.name || 'Untitled';
         let mediaLabel = 'Movie';
@@ -373,80 +378,85 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         }
 
         const year = item.year || (item.release_date || item.first_air_date || '').split('-')[0];
-        const fallbackPlaceholder = `https://placehold.co/300x450/141416/777?text=${encodeURIComponent(title.slice(0, 15))}`;
+        const rating = item.vote_average ? Number(item.vote_average) : 0;
         let poster = item.poster_path;
         if (poster && !poster.startsWith('http') && !poster.startsWith('/api/')) {
             poster = `${TMDB_IMAGE_BASE}${poster.startsWith('/') ? poster : `/${poster}`}`;
-        }
-        if (!poster) {
-            poster = fallbackPlaceholder;
         }
 
         return (
             <div
                 key={`card-${item.isMangaDirect ? 'manga-' : item.isAnimeDirect ? 'anime-' : ''}${item.id}`}
                 onClick={() => handleItemClick(item)}
-                className="w-[235px] shrink-0 snap-start sm:w-auto flex items-center gap-3 p-2 rounded-xl bg-[#121214] hover:bg-[#18181b] border border-white/5 hover:border-white/15 transition-all duration-200 cursor-pointer group text-left shadow-sm active:scale-[0.98]"
+                className="flex items-center gap-3 p-2 rounded-2xl bg-transparent hover:bg-white/[0.08] transition-all duration-150 cursor-pointer group text-left active:scale-[0.99]"
             >
-                <div className="w-12 h-16 sm:w-14 sm:h-20 rounded-lg overflow-hidden bg-[#18181b] shrink-0 border border-white/5">
-                    <img
-                        src={poster}
-                        alt={title}
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                            const img = e.currentTarget;
-                            if (item.raw_poster && img.src !== item.raw_poster) {
-                                img.src = item.raw_poster;
-                            } else if (img.src !== fallbackPlaceholder) {
-                                img.src = fallbackPlaceholder;
-                            }
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                    />
+                <div className="w-11 h-16 rounded-xl overflow-hidden bg-white/[0.06] shrink-0 flex items-center justify-center">
+                    {poster ? (
+                        <img
+                            src={poster}
+                            alt={title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                                const img = e.currentTarget;
+                                if (item.raw_poster && img.src !== item.raw_poster) {
+                                    img.src = item.raw_poster;
+                                } else {
+                                    img.style.display = 'none';
+                                }
+                            }}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                        />
+                    ) : (
+                        <Search size={15} className="text-white/25" />
+                    )}
                 </div>
-                <div className="flex flex-col min-w-0 justify-center">
-                    <h4 className="text-sm font-semibold text-zinc-100 group-hover:text-white truncate">
+                <div className="flex flex-col min-w-0 flex-1 justify-center">
+                    <h4 className="text-sm font-medium text-white/90 group-hover:text-white truncate">
                         {title}
                     </h4>
-                    <p className="text-xs text-zinc-400 truncate mt-1">
-                        {year ? `${year} • ` : ''}{mediaLabel}
+                    <p className="text-xs text-white/50 truncate mt-0.5 flex items-center gap-1.5">
+                        <span>{year ? `${year} · ` : ''}{mediaLabel}</span>
+                        {rating > 0 && (
+                            <span className="text-amber-400/90 font-medium">· ★ {rating.toFixed(1)}</span>
+                        )}
                     </p>
                 </div>
+                <ChevronRight size={15} className="text-white/40 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0 mr-1" />
             </div>
         );
     };
 
     return (
         <>
-            {/* Dark Dimmed Backdrop (starts from top 0) */}
+            {/* Soft Dimmed Backdrop */}
             <div
-                className={`fixed inset-0 bg-black/80 backdrop-blur-md z-[55] transition-opacity duration-300 ${
+                className={`fixed inset-0 bg-black/55 backdrop-blur-sm z-[55] transition-opacity duration-300 ${
                     isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
                 }`}
                 onClick={onClose}
             />
 
-            {/* Expanding Search Drawer starting from top 0 */}
+            {/* Expanding Liquid-Glass Search Modal transforming from Navbar Pill */}
             <div
-                className={`fixed top-0 left-0 right-0 z-[58] pt-4 md:pt-20 pb-24 md:pb-6 max-h-screen md:max-h-none overflow-y-auto bg-[#0a0a0c] border-b border-white/10 shadow-[0_25px_60px_rgba(0,0,0,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`fixed top-3 md:top-[5.25rem] left-3 right-3 md:left-1/2 md:-translate-x-1/2 max-w-[calc(100vw-1.5rem)] md:w-full md:max-w-3xl z-[58] max-h-[82vh] overflow-hidden flex flex-col liquid-glass-panel rounded-3xl p-4 sm:p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${
                     isOpen
-                        ? 'opacity-100 translate-y-0 pointer-events-auto'
-                        : 'opacity-0 -translate-y-4 pointer-events-none'
+                        ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                        : 'opacity-0 scale-95 -translate-y-3 pointer-events-none'
                 }`}
             >
-                <div className="max-w-7xl mx-auto px-4 md:px-8 pt-2">
-                    {/* Search Bar Input Container */}
-                    <form onSubmit={handleFormSubmit} className="relative w-full">
-                        <div className="relative flex items-center w-full bg-[#121214] border border-white/10 hover:border-white/20 focus-within:!border-white/25 rounded-2xl px-4 py-2.5 transition-all shadow-inner">
-                            <Search size={18} className="text-zinc-400 shrink-0 mr-3" />
+                <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col">
+                    {/* Search Bar Input Pill */}
+                    <form onSubmit={handleFormSubmit} className="relative w-full shrink-0">
+                        <div className="relative flex items-center w-full min-w-0 bg-white/[0.08] hover:bg-white/[0.11] focus-within:bg-white/[0.13] rounded-full px-4 py-2.5 transition-all duration-200">
+                            <Search size={17} className="text-white/60 shrink-0 mr-2.5 sm:mr-3" />
                             <input
                                 ref={inputRef}
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search for Movies, Shows, Anime, Manga, Live TV, Cast & Crew..."
-                                className="w-full bg-transparent border-none outline-none text-sm md:text-base text-zinc-100 placeholder-zinc-500 font-normal selection:bg-white/20"
+                                placeholder="Search Movies, Shows, Anime, Manga, Live TV..."
+                                className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm text-white placeholder-white/45 font-normal selection:bg-white/20"
                             />
                             {query && (
                                 <button
@@ -455,7 +465,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                         setQuery('');
                                         inputRef.current?.focus();
                                     }}
-                                    className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors mr-1 cursor-pointer"
+                                    className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors mr-1 cursor-pointer"
                                     title="Clear input"
                                 >
                                     <X size={15} />
@@ -465,58 +475,61 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                 <button
                                     type="button"
                                     onClick={onToggleAiSearch}
-                                    className={`ml-1 px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                                    className={`ml-1 px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-all cursor-pointer ${
                                         isAiSearchActive
-                                            ? 'bg-white/15 text-white border border-white/25 shadow-sm'
-                                            : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+                                            ? 'liquid-glass-active'
+                                            : 'text-white/65 hover:text-white hover:bg-white/[0.08]'
                                     }`}
                                     title={isAiSearchActive ? 'Smart Semantic Search Enabled' : 'Enable Smart Semantic Search'}
                                 >
-                                    <Sparkles size={13} className={isAiSearchActive ? 'text-amber-400' : ''} />
+                                    <Sparkles size={13} className={isAiSearchActive ? 'text-amber-500' : ''} />
                                     <span className="hidden sm:inline">AI</span>
                                 </button>
                             )}
                         </div>
                     </form>
 
-                    {/* Sub-Category Filter Tabs */}
-                    <div className="flex items-center gap-6 mt-4 border-b border-white/10 text-xs md:text-sm select-none">
+                    {/* Sub-Category Pill Tabs */}
+                    <div ref={tabPill.containerRef} className="relative flex items-center gap-1.5 mt-3.5 py-0.5 text-xs select-none overflow-x-auto hide-scrollbar shrink-0">
+                        <div
+                            aria-hidden="true"
+                            className={`absolute top-0.5 bottom-0.5 left-0 rounded-full liquid-glass-active pointer-events-none ${tabPill.indicatorClass}`}
+                            style={tabPill.indicatorStyle}
+                        />
                         {tabs.map((tab) => {
                             const isActive = activeTab === tab;
                             return (
                                 <button
                                     key={tab}
+                                    ref={tabPill.registerItem(tab)}
                                     type="button"
                                     onClick={() => setActiveTab(tab)}
-                                    className={`pb-2.5 font-medium transition-colors relative cursor-pointer ${
+                                    className={`relative z-10 shrink-0 min-h-[30px] px-3.5 py-1.5 rounded-full font-semibold transition-colors duration-200 whitespace-nowrap cursor-pointer ${
                                         isActive
-                                            ? 'text-white font-semibold'
-                                            : 'text-zinc-400 hover:text-zinc-200'
+                                            ? 'text-white'
+                                            : 'text-white/65 hover:text-white hover:bg-white/[0.06]'
                                     }`}
                                 >
                                     <span>{tab}</span>
-                                    {isActive && (
-                                        <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full transition-all duration-300" />
-                                    )}
                                 </button>
                             );
                         })}
                     </div>
 
                     {/* Content Section: Recent Searches OR Live Categorized Search Results */}
-                    <div className="mt-5 pb-1">
+                    <div className="mt-4 pb-1 flex-1 min-h-0 flex flex-col">
                         {/* State A: Empty input -> Show Recent Searches */}
                         {!query.trim() && (
                             <div className="animate-in fade-in duration-200">
-                                <div className="flex items-center justify-between mb-3 select-none">
-                                    <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
+                                <div className="flex items-center justify-between mb-2.5 select-none">
+                                    <span className="text-[11px] font-bold tracking-wider text-white/45 uppercase">
                                         RECENT SEARCHES
                                     </span>
                                     {searchHistory && searchHistory.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={onClearHistory}
-                                            className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                                            className="text-xs text-white/50 hover:text-white/85 transition-colors cursor-pointer"
                                         >
                                             Clear history
                                         </button>
@@ -524,11 +537,11 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                 </div>
 
                                 {searchHistory && searchHistory.length > 0 ? (
-                                    <div className="flex flex-wrap gap-2 pt-1">
+                                    <div className="flex flex-wrap gap-2 pt-0.5">
                                         {searchHistory.map((item, idx) => (
                                             <div
                                                 key={`${item}-${idx}`}
-                                                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#141416] hover:bg-[#1a1a1d] border border-white/10 hover:border-white/20 text-zinc-300 hover:text-white text-xs transition-all duration-150 cursor-pointer group"
+                                                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white/85 hover:text-white text-xs transition-all duration-150 cursor-pointer group"
                                             >
                                                 <span
                                                     onClick={() => handleRecentSearchClick(item)}
@@ -542,7 +555,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                         e.stopPropagation();
                                                         onRemoveHistoryItem(item);
                                                     }}
-                                                    className="text-zinc-500 group-hover:text-zinc-300 hover:!text-white p-0.5 transition-colors cursor-pointer"
+                                                    className="text-white/50 group-hover:text-white/80 hover:!text-white p-0.5 transition-colors cursor-pointer"
                                                     title={`Remove "${item}"`}
                                                 >
                                                     <X size={12} />
@@ -551,7 +564,7 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="text-xs text-zinc-500 py-4 select-none">
+                                    <p className="text-xs text-white/50 py-3 select-none">
                                         No recent searches yet. Search for any movie, series, anime, manga, franchise, or actor!
                                     </p>
                                 )}
@@ -560,8 +573,8 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
 
                         {/* State B: Query Typed -> Categorized Results Rows */}
                         {query.trim() && (
-                            <div className="animate-in fade-in duration-200">
-                                <div className="flex items-center justify-between mb-3 select-none">
+                            <div className="animate-in fade-in duration-200 flex-1 min-h-0 flex flex-col">
+                                <div className="flex items-center justify-between mb-3 select-none shrink-0">
                                     <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
                                         SEARCH RESULTS
                                     </span>
@@ -594,12 +607,17 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="max-h-[calc(100vh-14rem)] md:max-h-[58vh] overflow-y-auto pr-1 space-y-4 sm:space-y-6">
+                                    <div className="flex-1 min-h-0 md:max-h-[55vh] overflow-y-auto hide-scrollbar pt-1 pb-3 space-y-5 overscroll-contain">
                                         {/* TAB: CONTENT (Categorized into separate rows) */}
                                         {activeTab === 'Content' && (
                                             <>
                                                 {hasContentResults && (
-                                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar select-none">
+                                                    <div ref={filterPill.containerRef} className="relative flex items-center gap-2 overflow-x-auto py-0.5 hide-scrollbar select-none shrink-0">
+                                                        <div
+                                                            aria-hidden="true"
+                                                            className={`absolute top-0.5 bottom-0.5 left-0 rounded-full liquid-glass-active pointer-events-none ${filterPill.indicatorClass}`}
+                                                            style={filterPill.indicatorStyle}
+                                                        />
                                                         {[
                                                             { id: 'all' as const, label: 'All', count: totalContentMatches },
                                                             { id: 'movies' as const, label: 'Movies', count: results.movies.length },
@@ -611,89 +629,53 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
                                                             return (
                                                                 <button
                                                                     key={pill.id}
+                                                                    ref={filterPill.registerItem(pill.id)}
                                                                     type="button"
                                                                     onClick={() => setContentFilter(pill.id)}
-                                                                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                                                                    className={`relative z-10 shrink-0 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
                                                                         active
-                                                                            ? 'bg-white text-black font-semibold'
-                                                                            : 'bg-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/[0.12]'
+                                                                            ? 'text-white font-semibold'
+                                                                            : 'bg-white/[0.06] text-white/65 hover:text-white hover:bg-white/[0.12]'
                                                                     }`}
                                                                 >
                                                                     <span>{pill.label}</span>
-                                                                    <span className={`text-[10px] ${active ? 'text-black/60' : 'text-zinc-500'}`}>{pill.count}</span>
+                                                                    <span className={`text-[10px] ${active ? 'text-white/80' : 'text-white/45'}`}>{pill.count}</span>
                                                                 </button>
                                                             );
                                                         })}
                                                     </div>
                                                 )}
 
-                                                {/* 1. Movies Section (First) */}
-                                                {(contentFilter === 'all' || contentFilter === 'movies') && results.movies.length > 0 && (
-                                                    <div className="space-y-2.5">
-                                                        <div className="flex items-center gap-2 select-none">
-                                                            <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
-                                                                Movies
-                                                            </span>
-                                                            <span className="text-[11px] text-zinc-500 font-medium">
-                                                                ({results.movies.length})
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
-                                                            {results.movies.map(renderCard)}
-                                                        </div>
-                                                    </div>
-                                                )}
+                                                {(() => {
+                                                    const sections = [
+                                                        { id: 'movies' as const, label: 'Movies', items: sortSearchItems(results.movies, query) },
+                                                        { id: 'tv' as const, label: 'TV Shows', items: sortSearchItems(results.tvShows, query) },
+                                                        { id: 'anime' as const, label: 'Anime', items: sortSearchItems(results.anime, query) },
+                                                        { id: 'manga' as const, label: 'Manga', items: results.manga },
+                                                    ]
+                                                        .filter(s => s.items.length > 0 && (contentFilter === 'all' || contentFilter === s.id))
+                                                        .sort((a, b) => {
+                                                            const topA = a.items[0] ? getSearchRelevanceScore(a.items[0], query) : 0;
+                                                            const topB = b.items[0] ? getSearchRelevanceScore(b.items[0], query) : 0;
+                                                            return topB - topA;
+                                                        });
 
-                                                {/* 2. TV Shows Section */}
-                                                {(contentFilter === 'all' || contentFilter === 'tv') && results.tvShows.length > 0 && (
-                                                    <div className="space-y-2.5">
-                                                        <div className="flex items-center gap-2 select-none">
-                                                            <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
-                                                                TV Shows
-                                                            </span>
-                                                            <span className="text-[11px] text-zinc-500 font-medium">
-                                                                ({results.tvShows.length})
-                                                            </span>
+                                                    return sections.map((sec) => (
+                                                        <div key={sec.id} className="space-y-2.5">
+                                                            <div className="flex items-center gap-2 select-none">
+                                                                <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
+                                                                    {sec.label}
+                                                                </span>
+                                                                <span className="text-[11px] text-zinc-500 font-medium">
+                                                                    ({sec.items.length})
+                                                                </span>
+                                                            </div>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                                {sec.items.map(renderCard)}
+                                                            </div>
                                                         </div>
-                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
-                                                            {results.tvShows.map(renderCard)}
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* 3. Anime Section */}
-                                                {(contentFilter === 'all' || contentFilter === 'anime') && results.anime.length > 0 && (
-                                                    <div className="space-y-2.5">
-                                                        <div className="flex items-center gap-2 select-none">
-                                                            <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
-                                                                Anime
-                                                            </span>
-                                                            <span className="text-[11px] text-zinc-500 font-medium">
-                                                                ({results.anime.length})
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
-                                                            {results.anime.map(renderCard)}
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* 4. Manga Section */}
-                                                {(contentFilter === 'all' || contentFilter === 'manga') && results.manga.length > 0 && (
-                                                    <div className="space-y-2.5">
-                                                        <div className="flex items-center gap-2 select-none">
-                                                            <span className="text-xs font-bold tracking-wider text-zinc-300 uppercase">
-                                                                Manga
-                                                            </span>
-                                                            <span className="text-[11px] text-zinc-500 font-medium">
-                                                                ({results.manga.length})
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex overflow-x-auto gap-2.5 pb-1 hide-scrollbar snap-x sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
-                                                            {results.manga.map(renderCard)}
-                                                        </div>
-                                                    </div>
-                                                )}
+                                                    ));
+                                                })()}
 
                                                 {!hasContentResults && (
                                                     <div className="py-10 text-center text-zinc-500 text-xs select-none">

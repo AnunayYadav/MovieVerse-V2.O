@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Sparkles, Folder, User, Film, Tv, BookOpen, Star, Ghost, Radio } from 'lucide-react';
-import { TMDB_BASE_URL, TMDB_IMAGE_BASE } from './Shared';
+import { TMDB_BASE_URL, TMDB_IMAGE_BASE, getSearchRelevanceScore, sortSearchItems, useSlidingPill } from './Shared';
 import { LiveChannel } from '../types';
 import { LiveTVCard, LiveTVCountryFilter, searchLiveTVChannels } from './LiveTV';
 import { LiveTVPlayer } from './LiveTVPlayer';
@@ -41,6 +41,87 @@ interface SearchPageProps {
     watched?: any[];
     onToggleWatched?: (movie: any) => void;
 }
+
+const SearchPosterCard: React.FC<{
+    item: any;
+    type: 'movie' | 'tv' | 'anime' | 'manga';
+    onClick: () => void;
+}> = ({ item, type, onClick }) => {
+    const title = item.title || item.name || 'Untitled';
+    const year = item.year || (item.release_date || item.first_air_date || '').split('-')[0];
+    const rating = item.vote_average ? Number(item.vote_average) : 0;
+
+    let poster = item.poster_path;
+    if (poster && !poster.startsWith('http') && !poster.startsWith('/api/')) {
+        poster = `${TMDB_IMAGE_BASE}${poster.startsWith('/') ? poster : `/${poster}`}`;
+    }
+
+    const [imgFailed, setImgFailed] = useState(false);
+
+    return (
+        <div
+            onClick={onClick}
+            className="group flex flex-col gap-2 cursor-pointer select-none text-left font-sans transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]"
+        >
+            {/* Poster container */}
+            <div className="relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-white/[0.04] group-hover:shadow-[0_16px_40px_rgba(0,0,0,0.65)] group-hover:scale-[1.03] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]">
+                {poster && !imgFailed ? (
+                    <img
+                        src={poster}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                            const img = e.currentTarget;
+                            if (item.raw_poster && img.src !== item.raw_poster) {
+                                img.src = item.raw_poster;
+                            } else {
+                                setImgFailed(true);
+                            }
+                        }}
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-transparent">
+                        <Film size={24} className="text-white/25 mb-2" />
+                        <span className="text-xs font-medium text-white/55 line-clamp-3 leading-snug">{title}</span>
+                    </div>
+                )}
+
+                {/* Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+
+                {/* Format / Type Tag on top right */}
+                {item.format && (
+                    <div className="absolute top-2 right-2 z-10 pointer-events-none">
+                        <span className="bg-black/55 backdrop-blur-md text-[10px] font-semibold text-white/85 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            {item.format}
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            {/* Details below poster */}
+            <div className="flex flex-col px-0.5 pt-0.5">
+                <h4 className="text-xs sm:text-sm font-semibold text-white/90 line-clamp-1 group-hover:text-white transition-colors duration-200 leading-snug tracking-tight">
+                    {title}
+                </h4>
+                <div className="flex items-center justify-between mt-1 text-[11px] text-white/50 font-medium font-sans">
+                    <span>
+                        {year || (type === 'manga' ? 'Manga' : 'TBA')}
+                    </span>
+                    {rating > 0 && (
+                        <span className="flex items-center gap-1 font-semibold text-white/80">
+                            <Star size={11} fill="currentColor" className="text-amber-400" />
+                            {rating.toFixed(1)}
+                        </span>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
 
 export const SearchPage: React.FC<SearchPageProps> = ({
     initialQuery,
@@ -304,192 +385,112 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         results.anime.length +
         results.manga.length;
 
+    const tabPill = useSlidingPill(activeTab, [query]);
+    const filterPill = useSlidingPill(contentFilter, [activeTab, totalContentMatches, results.movies.length, results.tvShows.length, results.anime.length, results.manga.length]);
+
     // Poster Card component for segregated rows
     const renderPosterCard = (
         item: any,
         type: 'movie' | 'tv' | 'anime' | 'manga'
-    ) => {
-        const title = item.title || item.name || 'Untitled';
-        const year = item.year || (item.release_date || item.first_air_date || '').split('-')[0];
-        const rating = item.vote_average ? Number(item.vote_average) : 0;
-
-        const fallbackPlaceholder = `https://placehold.co/320x480/121214/555?text=${encodeURIComponent(title.slice(0, 16))}`;
-        let poster = item.poster_path;
-        if (poster && !poster.startsWith('http') && !poster.startsWith('/api/')) {
-            poster = `${TMDB_IMAGE_BASE}${poster.startsWith('/') ? poster : `/${poster}`}`;
-        }
-        if (!poster) {
-            poster = fallbackPlaceholder;
-        }
-
-        const handleClick = () => {
-            if (type === 'manga' || item.isMangaDirect) {
-                onSelectManga(item.mangaId || item.id);
-            } else {
-                onSelectMovie(item);
-            }
-        };
-
-        return (
-            <div
-                key={`${type}-${item.id}`}
-                onClick={handleClick}
-                className="group flex flex-col gap-2 cursor-pointer select-none text-left font-sans transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]"
-            >
-                {/* Poster container */}
-                <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#121214] border border-white/5 group-hover:border-white/20 group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.8)] group-hover:scale-[1.03] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]">
-                    <img
-                        src={poster}
-                        alt={title}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                            const img = e.currentTarget;
-                            if (item.raw_poster && img.src !== item.raw_poster) {
-                                img.src = item.raw_poster;
-                            } else if (img.src !== fallbackPlaceholder) {
-                                img.src = fallbackPlaceholder;
-                            }
-                        }}
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-                    {/* Format / Type Tag on top right */}
-                    {item.format && (
-                        <div className="absolute top-2 right-2 z-10 pointer-events-none">
-                            <span className="bg-black/60 backdrop-blur-md text-[10px] font-semibold text-zinc-300 px-2 py-0.5 rounded-md border border-white/10 uppercase tracking-wider">
-                                {item.format}
-                            </span>
-                        </div>
-                    )}
-                </div>
-
-                {/* Details below poster */}
-                <div className="flex flex-col px-0.5 pt-0.5">
-                    <h4 className="text-xs sm:text-sm font-semibold text-zinc-100 line-clamp-1 group-hover:text-white transition-colors duration-200 leading-snug tracking-tight">
-                        {title}
-                    </h4>
-                    <div className="flex items-center justify-between mt-1 text-[11px] text-zinc-400 font-medium font-sans">
-                        <span className="text-zinc-500 font-mono">
-                            {year || (type === 'manga' ? 'Manga' : 'TBA')}
-                        </span>
-                        {rating > 0 && (
-                            <span className="flex items-center gap-1 font-bold text-zinc-200">
-                                <Star size={11} fill="currentColor" className="text-amber-400" />
-                                {rating.toFixed(1)}
-                            </span>
-                        )}
-                    </div>
-                </div>
-            </div>
-        );
-    };
+    ) => (
+        <SearchPosterCard
+            key={`${type}-${item.id}`}
+            item={item}
+            type={type}
+            onClick={() => {
+                if (type === 'manga' || item.isMangaDirect) {
+                    onSelectManga(item.mangaId || item.id);
+                } else {
+                    onSelectMovie(item);
+                }
+            }}
+        />
+    );
 
     return (
-        <div className="w-full max-w-7xl mx-auto animate-in fade-in duration-300">
-            {/* 1. Prominent Search Bar Input */}
-            <form onSubmit={handleSubmit} className="relative w-full mb-6">
-                <div className="relative flex items-center w-full bg-[#121214] border border-white/10 hover:border-white/20 focus-within:!border-white/30 rounded-2xl px-4 py-3 sm:py-3.5 transition-all shadow-lg">
-                    <Search size={20} className="text-zinc-400 shrink-0 mr-3" />
+        <div className="w-full max-w-7xl mx-auto pt-3 md:pt-5 animate-in fade-in slide-in-from-top-3 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+            {/* 1. Prominent Liquid-Glass Search Bar Pill */}
+            <form onSubmit={handleSubmit} className="relative w-full mb-5">
+                <div className="liquid-glass-pill flex items-center w-full rounded-full px-5 py-3 transition-all">
+                    <Search size={18} className="relative z-10 text-white/60 shrink-0 mr-3" />
                     <input
                         ref={inputRef}
                         type="text"
                         value={query}
                         onChange={handleInputChange}
-                        placeholder="Search for Movies, Shows, Anime, Manga, Live TV, Cast & Crew..."
-                        className="w-full bg-transparent border-none outline-none text-sm sm:text-base md:text-lg text-zinc-100 placeholder-zinc-500 font-normal selection:bg-white/20"
+                        placeholder="Search Movies, Shows, Anime, Manga, Live TV, Cast..."
+                        className="relative z-10 w-full bg-transparent border-none outline-none text-sm sm:text-base text-white placeholder-white/45 font-normal selection:bg-white/20"
                     />
                     {query && (
                         <button
                             type="button"
                             onClick={handleClearInput}
-                            className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors mr-1 cursor-pointer"
+                            className="relative z-10 p-1.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors mr-1 cursor-pointer"
                             title="Clear input"
                         >
-                            <X size={16} />
+                            <X size={15} />
                         </button>
                     )}
                     {onToggleAiSearch && (
                         <button
                             type="button"
                             onClick={onToggleAiSearch}
-                            className={`ml-1 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                            className={`relative z-10 ml-1 px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold tracking-wide transition-all cursor-pointer ${
                                 isAiSearchActive
-                                    ? 'bg-white/15 text-white border border-white/25 shadow-sm'
-                                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+                                    ? 'liquid-glass-active'
+                                    : 'text-white/65 hover:text-white hover:bg-white/[0.08]'
                             }`}
                             title={isAiSearchActive ? 'Smart Semantic Search Enabled' : 'Enable Smart Semantic Search'}
                         >
-                            <Sparkles size={14} className={isAiSearchActive ? 'text-amber-400' : ''} />
+                            <Sparkles size={13} className={isAiSearchActive ? 'text-amber-500' : ''} />
                             <span className="hidden sm:inline">AI</span>
                         </button>
                     )}
                 </div>
             </form>
 
-            {/* 2. Category Tabs */}
-            <div className="flex items-center gap-6 sm:gap-8 border-b border-white/10 text-sm select-none">
-                {tabs.map((tab) => {
-                    const isActive = activeTab === tab;
-                    return (
-                        <button
-                            key={tab}
-                            type="button"
-                            onClick={() => setActiveTab(tab)}
-                            className={`pb-3 font-medium transition-colors relative cursor-pointer text-xs sm:text-sm ${
-                                isActive
-                                    ? 'text-white font-semibold'
-                                    : 'text-zinc-400 hover:text-zinc-200'
-                            }`}
-                        >
-                            <span>{tab}</span>
-                            {isActive && (
-                                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full transition-all duration-300" />
-                            )}
-                        </button>
-                    );
-                })}
+            {/* 2. Liquid-Glass Category Pill Tabs */}
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-2 select-none">
+                <div ref={tabPill.containerRef} className="relative flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5">
+                    <div
+                        aria-hidden="true"
+                        className={`absolute top-0.5 bottom-0.5 left-0 rounded-full liquid-glass-active pointer-events-none ${tabPill.indicatorClass}`}
+                        style={tabPill.indicatorStyle}
+                    />
+                    {tabs.map((tab) => {
+                        const isActive = activeTab === tab;
+                        return (
+                            <button
+                                key={tab}
+                                ref={tabPill.registerItem(tab)}
+                                type="button"
+                                onClick={() => setActiveTab(tab)}
+                                className={`relative z-10 shrink-0 px-4 py-1.5 rounded-full font-semibold transition-colors duration-200 cursor-pointer text-xs whitespace-nowrap ${
+                                    isActive
+                                        ? 'text-white'
+                                        : 'bg-white/[0.05] text-white/65 hover:text-white hover:bg-white/[0.1]'
+                                }`}
+                            >
+                                <span>{tab}</span>
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
-            {/* 3. Header Bar with Results Query and Clear button */}
-            {query.trim() && (
-                <div className="flex items-center justify-between pt-5 pb-3 select-none">
-                    <div className="flex items-baseline gap-2">
-                        <span className="text-xs font-bold tracking-wider text-zinc-500 uppercase">
-                            RESULTS FOR
-                        </span>
-                        <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-                            "{query}"
-                        </h1>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClearSearch}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95"
-                    >
-                        <X size={13} />
-                        <span>Clear search</span>
-                    </button>
-                </div>
-            )}
-
-            {/* 4. Tab Content Area */}
-            <div className="mt-4">
+            {/* 3. Tab Content Area */}
+            <div className="mt-3">
                 {loading ? (
                     /* Loading Skeleton Grid */
                     <div className="space-y-8 animate-pulse py-4">
                         <div className="space-y-3">
-                            <div className="h-5 bg-white/10 rounded w-28" />
+                            <div className="h-5 bg-white/10 rounded-full w-28" />
                             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
                                 {[...Array(6)].map((_, i) => (
                                     <div key={`skel-c-${i}`} className="flex flex-col gap-2">
-                                        <div className="w-full aspect-[2/3] bg-white/5 rounded-xl border border-white/5" />
-                                        <div className="h-4 bg-white/5 rounded w-3/4" />
-                                        <div className="h-3 bg-white/5 rounded w-1/2" />
+                                        <div className="w-full aspect-[2/3] bg-white/[0.06] rounded-2xl" />
+                                        <div className="h-4 bg-white/[0.06] rounded-full w-3/4" />
+                                        <div className="h-3 bg-white/[0.04] rounded-full w-1/2" />
                                     </div>
                                 ))}
                             </div>
@@ -499,9 +500,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     <>
                         {/* TAB 1: CONTENT (Segregated Rows for Movies, TV Series, Anime, Manga) */}
                         {activeTab === 'Content' && (
-                            <div className="space-y-7">
+                            <div className="space-y-7 animate-in fade-in duration-300">
                                 {totalContentMatches > 0 && (
-                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar select-none">
+                                    <div ref={filterPill.containerRef} className="relative flex items-center gap-2 overflow-x-auto py-0.5 hide-scrollbar select-none">
+                                        <div
+                                            aria-hidden="true"
+                                            className={`absolute top-0.5 bottom-0.5 left-0 rounded-full liquid-glass-active pointer-events-none ${filterPill.indicatorClass}`}
+                                            style={filterPill.indicatorStyle}
+                                        />
                                         {[
                                             { id: 'all' as const, label: 'All', count: totalContentMatches },
                                             ...(results.movies.length > 0 ? [{ id: 'movies' as const, label: 'Movies', count: results.movies.length }] : []),
@@ -513,16 +519,17 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                             return (
                                                 <button
                                                     key={f.id}
+                                                    ref={filterPill.registerItem(f.id)}
                                                     type="button"
                                                     onClick={() => setContentFilter(f.id)}
-                                                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 border ${
+                                                    className={`relative z-10 shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer active:scale-95 flex items-center gap-1.5 ${
                                                         active
-                                                            ? 'bg-white text-black border-white font-semibold'
-                                                            : 'bg-white/[0.05] text-zinc-300 border-white/[0.08] hover:bg-white/[0.1] hover:text-white'
+                                                            ? 'text-white font-semibold'
+                                                            : 'bg-white/[0.05] text-white/65 hover:bg-white/[0.1] hover:text-white'
                                                     }`}
                                                 >
                                                     <span>{f.label}</span>
-                                                    <span className={`text-[10px] ${active ? 'text-black/70' : 'text-zinc-500'}`}>
+                                                    <span className={`text-[10px] ${active ? 'text-white/80' : 'text-white/45'}`}>
                                                         {f.count}
                                                     </span>
                                                 </button>
@@ -531,77 +538,37 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                                     </div>
                                 )}
 
-                                {/* Section A: Movies */}
-                                {results.movies.length > 0 && (contentFilter === 'all' || contentFilter === 'movies') && (
-                                    <div className="space-y-3">
-                                        <div className="flex items-center gap-2 select-none">
-                                            <Film size={16} className="text-zinc-400" />
-                                            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                                                Movies
-                                            </h2>
-                                            <span className="text-xs text-zinc-500 font-medium">
-                                                ({results.movies.length})
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
-                                            {results.movies.map((m) => renderPosterCard(m, 'movie'))}
-                                        </div>
-                                    </div>
-                                )}
+                                {(() => {
+                                    const sections = [
+                                        { id: 'movies' as const, type: 'movie' as const, label: 'Movies', Icon: Film, items: sortSearchItems(results.movies, query) },
+                                        { id: 'tv' as const, type: 'tv' as const, label: 'TV Series', Icon: Tv, items: sortSearchItems(results.tvShows, query) },
+                                        { id: 'anime' as const, type: 'anime' as const, label: 'Anime', Icon: Sparkles, items: sortSearchItems(results.anime, query) },
+                                        { id: 'manga' as const, type: 'manga' as const, label: 'Manga', Icon: BookOpen, items: results.manga },
+                                    ]
+                                        .filter(s => s.items.length > 0 && (contentFilter === 'all' || contentFilter === s.id))
+                                        .sort((a, b) => {
+                                            const topA = a.items[0] ? getSearchRelevanceScore(a.items[0], query) : 0;
+                                            const topB = b.items[0] ? getSearchRelevanceScore(b.items[0], query) : 0;
+                                            return topB - topA;
+                                        });
 
-                                {/* Section B: TV Series */}
-                                {results.tvShows.length > 0 && (contentFilter === 'all' || contentFilter === 'tv') && (
-                                    <div className="space-y-3">
-                                        <div className="flex items-center gap-2 select-none">
-                                            <Tv size={16} className="text-zinc-400" />
-                                            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                                                TV Series
-                                            </h2>
-                                            <span className="text-xs text-zinc-500 font-medium">
-                                                ({results.tvShows.length})
-                                            </span>
+                                    return sections.map(({ id, type, label, Icon, items }) => (
+                                        <div key={id} className="space-y-3">
+                                            <div className="flex items-center gap-2 select-none">
+                                                <Icon size={16} className="text-zinc-400" />
+                                                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                                                    {label}
+                                                </h2>
+                                                <span className="text-xs text-zinc-500 font-medium">
+                                                    ({items.length})
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
+                                                {items.map((item) => renderPosterCard(item, type))}
+                                            </div>
                                         </div>
-                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
-                                            {results.tvShows.map((s) => renderPosterCard(s, 'tv'))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Section C: Anime */}
-                                {results.anime.length > 0 && (contentFilter === 'all' || contentFilter === 'anime') && (
-                                    <div className="space-y-3">
-                                        <div className="flex items-center gap-2 select-none">
-                                            <Sparkles size={16} className="text-zinc-400" />
-                                            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                                                Anime
-                                            </h2>
-                                            <span className="text-xs text-zinc-500 font-medium">
-                                                ({results.anime.length})
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
-                                            {results.anime.map((a) => renderPosterCard(a, 'anime'))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Section D: Manga */}
-                                {results.manga.length > 0 && (contentFilter === 'all' || contentFilter === 'manga') && (
-                                    <div className="space-y-3">
-                                        <div className="flex items-center gap-2 select-none">
-                                            <BookOpen size={16} className="text-zinc-400" />
-                                            <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                                                Manga
-                                            </h2>
-                                            <span className="text-xs text-zinc-500 font-medium">
-                                                ({results.manga.length})
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6">
-                                            {results.manga.map((mg) => renderPosterCard(mg, 'manga'))}
-                                        </div>
-                                    </div>
-                                )}
+                                    ));
+                                })()}
 
                                 {/* Empty state if no content results */}
                                 {totalContentMatches === 0 && query.trim() && (

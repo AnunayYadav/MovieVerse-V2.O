@@ -172,15 +172,15 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
   return (
     <div
-      className="fixed inset-x-0 z-[95] flex justify-center px-4 pointer-events-none"
+      className="fixed inset-x-0 z-[95] flex justify-center px-3 pointer-events-none"
       style={{
-        bottom: 'calc(2.25rem + 60px + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))',
+        bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))',
       }}
     >
       <div
         role="dialog"
         aria-label="Install MovieVerse App"
-        className="pointer-events-auto w-full max-w-[380px] rounded-3xl bg-[#101013]/92 backdrop-blur-2xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-3.5 text-white ios-sheet-enter"
+        className="pointer-events-auto w-full max-w-[380px] rounded-3xl liquid-glass-panel p-4 text-white ios-sheet-enter"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
@@ -188,13 +188,13 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
             <img
               src="/apple-touch-icon.png"
               alt="MovieVerse"
-              className="w-10 h-10 rounded-xl border border-white/10 bg-black object-cover shrink-0"
+              className="w-10 h-10 rounded-2xl bg-black/50 object-cover shrink-0"
             />
             <div className="min-w-0">
               <h3 className="text-sm font-semibold tracking-tight text-white truncate">
                 Install MovieVerse
               </h3>
-              <p className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
+              <p className="text-[11px] text-white/55 leading-snug line-clamp-2">
                 {os === 'ios'
                   ? 'Tap below, then choose "Add to Home Screen" in Share.'
                   : os === 'android'
@@ -207,7 +207,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
           <button
             onClick={() => dismissPrompt(false)}
             aria-label="Close install prompt"
-            className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0"
+            className="p-1.5 rounded-full text-white/55 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -242,13 +242,13 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
                       // User cancelled Share Sheet or unsupported context
                     }
                   }}
-                  className="flex-1 px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 px-4 py-2 rounded-full liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <PlusSquare size={14} />
                   Add to Home Screen
                 </button>
               ) : (
-                <div className="flex-1 flex items-center gap-2 text-[11px] text-zinc-300 bg-white/[0.05] rounded-full px-3 py-2">
+                <div className="flex-1 flex items-center gap-2 text-[11px] text-white/75 bg-white/[0.06] rounded-full px-3 py-2">
                   <IOSShareIcon className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span>Tap Share → Add to Home Screen</span>
                 </div>
@@ -256,7 +256,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
               <button
                 onClick={() => dismissPrompt(true)}
-                className="px-3 py-2 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0"
+                className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.06] text-white/70 hover:text-white hover:bg-white/[0.12] transition-colors shrink-0 cursor-pointer"
               >
                 Not now
               </button>
@@ -282,7 +282,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
               {deferredPrompt && (
                 <button
                   onClick={handleNativeInstall}
-                  className="flex-1 min-w-[130px] px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+                  className="flex-1 min-w-[130px] px-4 py-2 rounded-full liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Smartphone size={14} />
                   Install App
@@ -295,8 +295,8 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
                   download
                   className={`px-4 py-2 rounded-full text-xs font-semibold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 ${
                     deferredPrompt
-                      ? 'bg-white/[0.08] hover:bg-white/[0.14] text-white border border-white/10'
-                      : 'flex-1 bg-white text-black hover:bg-zinc-200'
+                      ? 'bg-white/[0.07] hover:bg-white/[0.14] text-white/85 hover:text-white'
+                      : 'flex-1 liquid-glass-active hover:bg-white/[0.16]'
                   }`}
                 >
                   <Download size={14} />
@@ -306,7 +306,7 @@ export const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ disabled = f
 
               <button
                 onClick={() => dismissPrompt(false)}
-                className="px-3 py-2 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.06] text-white/70 hover:text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
               >
                 Not now
               </button>

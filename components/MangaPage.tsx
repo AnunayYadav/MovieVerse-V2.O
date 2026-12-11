@@ -160,7 +160,7 @@ export const translateAniListToManga = (aniMedia: any): MangaDexManga => {
       {
         type: "cover_art",
         attributes: {
-          fileName: aniMedia.coverImage?.large || ""
+          fileName: aniMedia.coverImage?.extraLarge || aniMedia.coverImage?.large || ""
         }
       }
     ],
@@ -2501,7 +2501,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
       const aniListQuery = `
         query {
           trending: Page(page: 1, perPage: 25) {
-            media(type: MANGA, sort: [TRENDING_DESC], format_in: [MANGA, ONE_SHOT]) {
+            media(type: MANGA, status: RELEASING, sort: [TRENDING_DESC], format_in: [MANGA, ONE_SHOT]) {
               id
               title {
                 romaji
@@ -2574,17 +2574,23 @@ export const MangaPage: React.FC<MangaPageProps> = ({
         const aniListData = await fetchAniList(aniListQuery);
 
         trendingMapped = (aniListData.trending?.media || []).map(translateAniListToManga).slice(0, 12);
-        popularMapped = (aniListData.popular?.media || []).map(translateAniListToManga).slice(0, 12);
+        const trendingIds = new Set(trendingMapped.map(m => String(m.id)));
+        popularMapped = (aniListData.popular?.media || [])
+          .map(translateAniListToManga)
+          .filter(m => !trendingIds.has(String(m.id)))
+          .slice(0, 12);
         topRatedMapped = (aniListData.topRated?.media || []).map(translateAniListToManga).slice(0, 12);
       } catch (aniListErr) {
         console.error("Failed to load or map categories from AniList, falling back to MangaDex:", aniListErr);
         // Fallback to MangaDex queries
-        const [fallbackTrending, fallbackTopRated] = await Promise.all([
+        const [fallbackTrending, fallbackPopular, fallbackTopRated] = await Promise.all([
+          fetchMangaDex(`/manga?limit=12&status[]=ongoing&order[latestUploadedChapter]=desc&includes[]=cover_art&availableTranslatedLanguage[]=en${ratings}`).then(d => d.data || []),
           fetchMangaDex(`/manga?limit=12&order[followedCount]=desc&includes[]=cover_art&availableTranslatedLanguage[]=en${ratings}`).then(d => d.data || []),
           fetchMangaDex(`/manga?limit=12&order[rating]=desc&includes[]=cover_art&availableTranslatedLanguage[]=en${ratings}`).then(d => d.data || [])
         ]);
         trendingMapped = fallbackTrending;
-        popularMapped = fallbackTrending;
+        const fallbackTrendingIds = new Set(fallbackTrending.map((m: any) => String(m.id)));
+        popularMapped = fallbackPopular.filter((m: any) => !fallbackTrendingIds.has(String(m.id)));
         topRatedMapped = fallbackTopRated;
       }
 
@@ -5987,55 +5993,122 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     <div className="min-h-screen bg-[#030303] text-white pb-16 relative">
 
       {/* 1. Spotlight Hero Banner */}
-      {!searchQuery && trending[heroIndex] && (
-        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none overflow-hidden group mb-4 md:mb-10 border-b border-white/5 select-none">
+      {!searchQuery && trending[heroIndex] && (() => {
+        const heroManga = trending[heroIndex];
+        const hasBanner = Boolean((heroManga as any)?.bannerImage);
+        const coverUrl = getMangaCover(heroManga);
+        const heroBgSrc = (heroManga as any)?.bannerImage || coverUrl;
+
+        return (
+        <div className="relative w-full h-[64vh] min-h-[490px] max-h-[580px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] overflow-hidden group mb-4 md:mb-10 select-none bg-[#030303]">
           <div className="absolute inset-0">
             <img
-              src={(trending[heroIndex] as any)?.bannerImage || getMangaCover(trending[heroIndex])}
-              alt={getMangaTitle(trending[heroIndex])}
+              src={heroBgSrc}
+              alt={getMangaTitle(heroManga)}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105 opacity-85"
+              className={`w-full h-full object-cover object-center transition-transform duration-1000 ${
+                hasBanner
+                  ? 'opacity-75 group-hover:scale-[1.03]'
+                  : 'blur-[2px] opacity-65 brightness-95 group-hover:scale-[1.02]'
+              }`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
-            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/45 to-transparent" />
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303]/92 via-[#030303]/55 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
-            <h1 className="text-2xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-center md:text-left">
-              {getMangaTitle(trending[heroIndex])}
+          {/* Crisp Framed Portrait Cover on Right (Desktop) */}
+          <div className="hidden md:flex items-center justify-center absolute right-14 lg:right-24 top-1/2 -translate-y-[54%] z-20 pointer-events-none">
+            <div className="w-[220px] lg:w-[260px] aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.85)] ring-1 ring-white/10 transition-transform duration-700 group-hover:scale-[1.02]">
+              <img
+                src={coverUrl}
+                alt={getMangaTitle(heroManga)}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-3.5 md:max-w-2xl animate-in slide-in-from-bottom-8 duration-700 font-sans">
+            {/* Crisp Framed Portrait Cover (Mobile) */}
+            <div className="flex md:hidden items-center justify-center mb-1">
+              <div className="w-[130px] sm:w-[150px] aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_18px_45px_rgba(0,0,0,0.9)] ring-1 ring-white/15">
+                <img
+                  src={coverUrl}
+                  alt={getMangaTitle(heroManga)}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.12] tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] text-center md:text-left">
+              {getMangaTitle(heroManga)}
             </h1>
 
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3.5 text-xs font-bold text-gray-300">
-              <span className="text-zinc-200 font-extrabold flex items-center gap-1 text-sm bg-white/10 px-2 py-0.5 rounded border border-white/15 uppercase">
-                {trending[heroIndex].attributes.status}
-              </span>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs sm:text-sm font-medium text-white/90 drop-shadow-sm">
               {trending[heroIndex].attributes.year && (
                 <>
-                  <span>•</span>
-                  <span>{trending[heroIndex].attributes.year} Year</span>
+                  <span>{trending[heroIndex].attributes.year}</span>
+                  <span className="text-white/40">·</span>
                 </>
               )}
-              <span>•</span>
-              <span className="px-2 py-0.5 rounded bg-white/10 text-white text-[9px] tracking-wider font-extrabold uppercase">
-                {trending[heroIndex].attributes.contentRating}
-              </span>
+              <span>Manga</span>
+              {trending[heroIndex].attributes.status && (
+                <>
+                  <span className="text-white/40">·</span>
+                  <span className="capitalize">{trending[heroIndex].attributes.status}</span>
+                </>
+              )}
+              {trending[heroIndex].attributes.contentRating && (
+                <>
+                  <span className="text-white/40">·</span>
+                  <span className="capitalize text-white/85">{trending[heroIndex].attributes.contentRating}</span>
+                </>
+              )}
             </div>
 
-            <p className="text-gray-300 text-xs md:text-sm line-clamp-2 max-w-2xl leading-relaxed text-center md:text-left font-medium drop-shadow-md">
+            <p className="text-white/80 text-xs sm:text-sm md:text-[15px] line-clamp-2 md:line-clamp-3 max-w-xl leading-relaxed text-center md:text-left drop-shadow-sm">
               {cleanDescription(trending[heroIndex].attributes.description?.en || null)}
             </p>
 
-            <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full sm:w-auto mt-1 md:mt-2">
+            <div className="flex flex-row items-center justify-center md:justify-start gap-3 w-full md:w-auto mt-1">
               <TvFocusButton
                 onClick={() => handleMangaSelect(trending[heroIndex].id)}
-                className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+                className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-lg bg-white text-black hover:bg-white/90"
               >
-                <BookOpen size={18} /> Read Now
+                <BookOpen size={15} />
+                <span>Read Now</span>
+              </TvFocusButton>
+              <TvFocusButton
+                onClick={() => handleMangaSelect(trending[heroIndex].id)}
+                className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap bg-white/15 hover:bg-white/25 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
+              >
+                <Info size={15} />
+                <span>More info</span>
               </TvFocusButton>
             </div>
           </div>
 
-          <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
+          {/* Bottom-Right Trending Badge + Carousel Dots */}
+          <div className="hidden md:flex flex-col items-end gap-3.5 absolute right-14 bottom-12 z-30">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md shadow-lg">
+              <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-black tracking-wider text-white uppercase">TOP 10</span>
+              <span className="text-xs font-medium text-white/90">#{heroIndex + 1} in Manga</span>
+            </div>
+            <div className="flex flex-row items-center gap-1.5 pr-1">
+              {[...Array(Math.min(trending.length, 5))].map((_, i) => (
+                <button
+                  key={i}
+                  aria-label={`Slide ${i + 1}`}
+                  onClick={() => setHeroIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/60'}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Carousel Dots */}
+          <div className="flex md:hidden absolute left-1/2 -translate-x-1/2 bottom-2.5 z-30 flex-row items-center gap-1.5">
             {[...Array(Math.min(trending.length, 5))].map((_, i) => (
               <button
                 key={i}
@@ -6046,7 +6119,8 @@ export const MangaPage: React.FC<MangaPageProps> = ({
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* 2. Manga List Categories or Search Results */}
       {searchQuery ? (
@@ -6101,58 +6175,63 @@ export const MangaPage: React.FC<MangaPageProps> = ({
           ))}
         </div>
       ) : error ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center max-w-md mx-auto px-4">
-          <AlertCircle size={48} className="text-red-500 mb-4 animate-bounce" />
-          <h3 className="text-xl font-bold text-white mb-2">Failed to load Manga catalog</h3>
-          <p className="text-zinc-500 text-xs leading-relaxed mb-6">{error}</p>
-          <button
-            onClick={loadMangaCatalog}
-            className="flex items-center gap-2 px-6 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-lg transition-all active:scale-95"
-          >
-            <RefreshCcw size={14} /> Retry Loading
-          </button>
+        <div className="px-4 py-20 flex items-center justify-center">
+          <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-300">
+            <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-4">
+              <AlertCircle size={22} />
+            </div>
+            <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mb-1.5">Failed to load Manga catalog</h3>
+            <p className="text-xs text-white/55 leading-relaxed mb-5">{error}</p>
+            <button
+              onClick={loadMangaCatalog}
+              className="flex items-center gap-2 px-5 py-2.5 liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold rounded-full transition-all active:scale-95 cursor-pointer"
+            >
+              <RefreshCcw size={14} />
+              <span>Retry Loading</span>
+            </button>
+          </div>
         </div>
       ) : (
         // Category rows
         <div className="space-y-4">
 
           {/* Section Header with Language Selector Dropdown */}
-          <div className="flex items-center justify-between gap-3 px-4 md:px-12 py-4 border-b border-white/5 mb-6 select-none">
+          <div className="flex items-center justify-between gap-3 px-4 md:px-12 pt-1 pb-3 select-none">
             <div className="flex items-center gap-3 min-w-0">
-              <h2 className="text-xl md:text-2xl font-black text-white tracking-tight text-left whitespace-nowrap truncate">
+              <h2 className="text-lg md:text-2xl font-bold text-white/95 tracking-tight text-left whitespace-nowrap truncate">
                 Manga Catalog
               </h2>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {/* NSFW Content Toggle Button */}
               <button
                 onClick={() => setIncludeNsfw(prev => !prev)}
-                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 border rounded-full text-xs font-bold transition-all active:scale-95 shadow-md backdrop-blur-md whitespace-nowrap shrink-0 ${includeNsfw
-                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                    : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white hover:bg-white/10'
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${includeNsfw
+                    ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                    : 'bg-white/[0.06] text-white/70 hover:text-white hover:bg-white/[0.12]'
                   }`}
                 title="Toggle Explicit/NSFW content"
               >
-                <AlertTriangle size={13} className={includeNsfw ? 'text-amber-400 animate-pulse' : 'text-zinc-400'} />
+                <AlertTriangle size={13} className={includeNsfw ? 'text-amber-400' : 'text-white/55'} />
                 <span>NSFW<span className="hidden sm:inline"> Content</span></span>
               </button>
 
               <div className="relative group shrink-0">
                 <button
                   onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-                  className="flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-full text-xs font-bold text-white transition-all active:scale-95 shadow-md backdrop-blur-md whitespace-nowrap shrink-0"
+                  className="flex items-center gap-2 px-3.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] rounded-full text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <Languages size={14} className="text-white" />
+                  <div className="flex items-center gap-1.5">
+                    <Languages size={13} className="text-white/80" />
                     <span>{titleLanguage === 'english' ? 'English' : titleLanguage === 'romaji' ? 'Romaji' : 'Native'}</span>
                   </div>
-                  <ChevronDown size={12} className="text-zinc-400 group-hover:text-white transition-colors" />
+                  <ChevronDown size={12} className={`text-white/55 group-hover:text-white transition-transform duration-200 ${isLangDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isLangDropdownOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsLangDropdownOpen(false)} />
-                    <div className="absolute right-0 mt-2 w-40 bg-[#0c0c0e]/95 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden shadow-2xl transition-all origin-top-right z-50 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute right-0 mt-2 w-40 liquid-glass-panel rounded-2xl overflow-hidden transition-all origin-top-right z-50 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
                       {[
                         { value: 'english', label: 'English' },
                         { value: 'romaji', label: 'Romaji' },
@@ -6164,9 +6243,9 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                             setTitleLanguage(opt.value as any);
                             setIsLangDropdownOpen(false);
                           }}
-                          className={`w-full text-left px-3.5 py-2 text-xs font-bold rounded-xl transition-colors flex items-center justify-between ${titleLanguage === opt.value
-                              ? 'bg-white/15 text-white shadow-sm'
-                              : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                          className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center justify-between cursor-pointer ${titleLanguage === opt.value
+                              ? 'liquid-glass-active'
+                              : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                             }`}
                         >
                           {opt.label}
@@ -6386,25 +6465,22 @@ export const MangaRow: React.FC<MangaRowProps> = ({ title, items, onMangaClick, 
 export const MangaPageSkeleton: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#030303] pb-24 text-white font-sans text-left overflow-hidden animate-pulse">
-      {/* Hero Banner Skeleton (matches 52vh mobile / 75vh desktop + centered mobile details) */}
-      <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[75vh] md:max-h-none bg-zinc-900/40 border-b border-white/5 overflow-hidden">
-        <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-3.5 md:max-w-4xl">
-          <div className="h-8 md:h-12 w-56 md:w-80 bg-white/10 rounded-xl" />
-          <div className="flex items-center justify-center md:justify-start gap-2">
-            <div className="h-5 w-16 bg-white/10 rounded" />
-            <div className="h-4 w-12 bg-white/10 rounded" />
-            <div className="h-5 w-14 bg-white/10 rounded" />
-          </div>
+      {/* Hero Banner Skeleton */}
+      <div className="relative w-full h-[54vh] min-h-[400px] max-h-[500px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] bg-zinc-900/40 overflow-hidden">
+        <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-3.5 md:max-w-2xl">
+          <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
+          <div className="h-3.5 w-48 bg-white/10 rounded-full" />
           <div className="space-y-1.5 w-full max-w-xl">
             <div className="h-3 w-full bg-white/[0.07] rounded" />
-            <div className="h-3 w-3/4 mx-auto md:mx-0 bg-white/[0.07] rounded" />
+            <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
           </div>
-          <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
-            <div className="h-10 w-32 bg-white/15 rounded-full" />
+          <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
+            <div className="h-10 w-28 bg-white/15 rounded-full" />
+            <div className="h-10 w-32 bg-white/10 rounded-full" />
           </div>
         </div>
         {/* Horizontal dot indicators placeholder */}
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 flex items-center gap-1.5">
+        <div className="hidden md:flex items-center gap-1.5 absolute right-14 bottom-12">
           <div className="h-1.5 w-5 bg-white/25 rounded-full" />
           <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
           <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />

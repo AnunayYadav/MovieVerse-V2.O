@@ -4724,7 +4724,15 @@ export const MoviePage: React.FC<MoviePageProps> = ({
                     </div>
                 )}
             </div>
-            {viewingImage && <ImageLightbox src={viewingImage} onClose={() => setViewingImage(null)} />}
+            {viewingImage && (
+                <ImageLightbox
+                    src={viewingImage}
+                    images={[...backdrops, ...posters, ...logos].map((img: any) =>
+                        img.isFullUrl ? img.file_path : `${TMDB_BACKDROP_BASE}${img.file_path}`
+                    )}
+                    onClose={() => setViewingImage(null)}
+                />
+            )}
             {viewingTrailerKey && createPortal(
                 <div className="fixed inset-0 z-[500] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in" onClick={() => setViewingTrailerKey(null)}>
                     <div className="relative w-full max-w-4xl aspect-video rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl" onClick={e => e.stopPropagation()}>

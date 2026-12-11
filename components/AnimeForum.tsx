@@ -4,7 +4,7 @@ import {
   MessageCircle, ChevronDown, ChevronRight, X, AlertCircle, Film,
   Users, Send, PlusCircle, Search
 } from 'lucide-react';
-import { TMDB_BASE_URL, tvFetch } from './Shared';
+import { TMDB_BASE_URL, tvFetch, useSlidingPill } from './Shared';
 import { useTvFocus, TvFocusButton } from '../tvNavigation';
 import { AniListMedia } from './AnimePage';
 
@@ -32,6 +32,7 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
 
   // Community discussion board state variables
   const [forumSection, setForumSection] = useState<'feed' | 'reviews' | 'recommendations' | 'users'>('feed');
+  const forumTabPill = useSlidingPill(forumSection, []);
   const [activities, setActivities] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [recommendations, setRecommendations] = useState<any[]>([]);
@@ -1595,41 +1596,39 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
 
   // --- DEFAULT FORUM RENDER VIEW ---
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-12 animate-in fade-in duration-300 text-left">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 md:pt-24 pb-12 animate-in fade-in duration-300 text-left">
       
-      {/* Minimal Apple-Style Header & Segmented Pill Nav */}
-      <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.06]">
+      {/* Minimal Liquid-Glass Header & Segmented Pill Nav */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-base sm:text-lg font-semibold text-white tracking-tight">Forum</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">Forum</h2>
           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
         </div>
 
-        {/* Compact Segmented Control */}
-        <div className="flex items-center p-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] overflow-x-auto hide-scrollbar">
-          <button 
-            onClick={() => setForumSection('feed')} 
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${forumSection === 'feed' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
-          >
-            Feed
-          </button>
-          <button 
-            onClick={() => setForumSection('reviews')} 
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${forumSection === 'reviews' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
-          >
-            Reviews
-          </button>
-          <button 
-            onClick={() => setForumSection('recommendations')} 
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${forumSection === 'recommendations' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
-          >
-            Pairings
-          </button>
-          <button 
-            onClick={() => setForumSection('users')} 
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${forumSection === 'users' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
-          >
-            Members
-          </button>
+        {/* Liquid-Glass Segmented Control */}
+        <div ref={forumTabPill.containerRef} className="relative flex items-center p-1 rounded-full liquid-glass-pill overflow-x-auto hide-scrollbar">
+          <div
+            aria-hidden="true"
+            className={`absolute top-1 bottom-1 left-0 rounded-full liquid-glass-active pointer-events-none ${forumTabPill.indicatorClass}`}
+            style={forumTabPill.indicatorStyle}
+          />
+          {[
+            { id: 'feed' as const, label: 'Feed' },
+            { id: 'reviews' as const, label: 'Reviews' },
+            { id: 'recommendations' as const, label: 'Pairings' },
+            { id: 'users' as const, label: 'Members' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              ref={forumTabPill.registerItem(tab.id)}
+              onClick={() => setForumSection(tab.id)}
+              className={`relative z-10 shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                forumSection === tab.id ? 'text-white' : 'text-white/60 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -1640,8 +1639,8 @@ export const AnimeForum: React.FC<AnimeForumProps> = ({
         {forumSection === 'feed' && (
           <div className="space-y-4">
             
-            {/* Compact Post Composer */}
-            <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3 sm:p-3.5 focus-within:border-white/15 transition-all">
+            {/* Compact Liquid-Glass Post Composer */}
+            <div className="rounded-3xl liquid-glass-panel p-4 transition-all">
               <div className="flex gap-2.5 items-start">
                 <img 
                   src={currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=ef4444&color=fff`} 

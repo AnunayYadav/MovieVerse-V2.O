@@ -288,33 +288,42 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     ];
 
     return (
-        <div className={`fixed inset-0 z-[100] bg-black/90 backdrop-blur-3xl overflow-y-auto font-sans transition-all duration-300 ${isOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}>
+        <div className={`fixed inset-0 z-[100] bg-black/80 backdrop-blur-3xl overflow-y-auto hide-scrollbar font-sans transition-all duration-300 ${isOpen ? 'visible opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'}`}>
             {/* Inner Content Centered Wrapper */}
-            <div className={`max-w-3xl mx-auto px-5 py-8 md:py-14 relative ${isOpen ? 'ios-sheet-enter' : ''}`}>
+            <div className={`max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-12 relative space-y-5 ${isOpen ? 'ios-sheet-enter' : ''}`}>
                 
                 {/* Header Title band */}
-                <div className="flex justify-between items-center pb-6 border-b border-white/[0.08] mb-8">
+                <div className="flex justify-between items-center pb-2">
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-semibold text-white tracking-tight">
-                            Account
+                        <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                            Settings
                         </h1>
-                        <p className="text-xs text-zinc-400 font-medium mt-1 flex items-center gap-1.5">
-                            <Calendar size={13} className="text-zinc-500" /> Member since {joinDate || '2025'}
+                        <p className="text-xs text-white/50 font-medium mt-1 flex items-center gap-1.5">
+                            <Calendar size={12} className="text-white/40" /> Joined {joinDate || '2025'}
                         </p>
                     </div>
-                    <button 
-                        onClick={onClose} 
-                        className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 text-zinc-400 hover:text-white transition-all flex items-center justify-center border border-white/10"
-                        title="Close settings"
-                        aria-label="Close"
-                    >
-                        <X size={18} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => { onClose(); onLogout?.(); }}
+                            className="px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-red-500/15 text-xs font-semibold text-red-400 hover:text-red-300 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <LogOut size={13} />
+                            <span>Sign Out</span>
+                        </button>
+                        <button 
+                            onClick={onClose} 
+                            className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                            title="Close settings"
+                            aria-label="Close"
+                        >
+                            <X size={17} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Error Banner */}
                 {profileError && (
-                    <div className="mb-6 p-3.5 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-red-200 text-xs font-medium animate-in slide-in-from-top-2 duration-200">
+                    <div className="p-3.5 bg-red-500/10 rounded-2xl flex items-start gap-3 text-red-200 text-xs font-medium animate-in slide-in-from-top-2 duration-200">
                         <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
                         <div>
                             <p className="font-semibold text-red-300">Please note:</p>
@@ -323,75 +332,67 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     </div>
                 )}
 
-                {/* APK & WEB APP INSTALL BANNERS (Apple Minimal Style) */}
-                <div className="mb-8 space-y-3">
+                {/* APK & WEB APP INSTALL BANNERS */}
+                <div className="space-y-3">
                     {!isStandaloneMode() && (
-                        <div className="p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/15 transition-all flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="p-4 sm:p-5 rounded-3xl liquid-glass-panel flex flex-col sm:flex-row items-center justify-between gap-4">
                             <div className="flex items-center gap-3.5 text-center sm:text-left">
-                                <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shrink-0">
-                                    <Smartphone size={20} />
+                                <div className="w-10 h-10 rounded-full bg-white/[0.08] text-white/85 flex items-center justify-center shrink-0">
+                                    <Smartphone size={18} />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-semibold text-white tracking-tight">Install MovieVerse Web App (iOS & Mobile)</h3>
-                                    <p className="text-xs text-zinc-400 mt-0.5">Add MovieVerse to your iPhone, iPad, or Android Home Screen for a full-screen app experience.</p>
+                                    <h3 className="text-sm font-semibold text-white tracking-tight">Install Web App</h3>
+                                    <p className="text-xs text-white/55 mt-0.5">Add MovieVerse to your Home Screen for a full-screen experience.</p>
                                 </div>
                             </div>
                             <button
                                 onClick={() => { onClose(); triggerInstallPromptModal(); }}
-                                className="px-4 py-2 bg-white text-black font-semibold text-xs rounded-full hover:bg-zinc-200 transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2 cursor-pointer"
+                                className="px-4 py-2 liquid-glass-active hover:bg-white/[0.16] font-semibold text-xs rounded-full transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2 cursor-pointer"
                             >
                                 <Smartphone size={14} /> Add to Home Screen
                             </button>
                         </div>
                     )}
 
-                    <div className="p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/15 transition-all flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="p-4 sm:p-5 rounded-3xl liquid-glass-panel flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-3.5 text-center sm:text-left">
-                            <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white flex items-center justify-center shrink-0">
-                                <Download size={20} />
+                            <div className="w-10 h-10 rounded-full bg-white/[0.08] text-white/85 flex items-center justify-center shrink-0">
+                                <Download size={18} />
                             </div>
                             <div>
                                 <h3 className="text-sm font-semibold text-white tracking-tight">MovieVerse for Android & TV</h3>
-                                <p className="text-xs text-zinc-400 mt-0.5">Dedicated cinematic console application for Android phones and televisions.</p>
+                                <p className="text-xs text-white/55 mt-0.5">Dedicated app for Android phones and televisions.</p>
                             </div>
                         </div>
                         <a 
                             href="/movieverse.apk" 
                             download
-                            className="px-4 py-2 bg-white text-black font-semibold text-xs rounded-full hover:bg-zinc-200 transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2"
+                            className="px-4 py-2 liquid-glass-active hover:bg-white/[0.16] font-semibold text-xs rounded-full transition-all active:scale-[0.98] shrink-0 text-center flex items-center gap-2"
                         >
                             <Download size={14} /> Download APK
                         </a>
                     </div>
                 </div>
 
-                {/* SECTION 1: MEMBERSHIP & BILLING */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-7 border-b border-white/[0.08]">
-                    <div className="md:col-span-4 space-y-2">
-                        <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Membership</h2>
-                        <button 
-                            onClick={() => { onClose(); onLogout?.(); }}
-                            className="text-xs text-zinc-400 hover:text-red-400 transition-colors py-1 flex items-center gap-1.5"
-                        >
-                            <LogOut size={13} /> Sign Out
-                        </button>
-                    </div>
+                {/* SECTION 1: ACCOUNT */}
+                <div className="liquid-glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+                    <h2 className="text-[11px] font-bold text-white/45 uppercase tracking-wider">Account</h2>
                     
-                    <div className="md:col-span-8 space-y-4">
+                    <div className="space-y-3.5">
                         {/* Row: Email Address */}
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 pb-3 border-b border-white/[0.06]">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 pb-3.5 border-b border-white/[0.06]">
                             <div>
-                                <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">Email Address</p>
+                                <p className="text-[11px] text-white/45 font-medium uppercase tracking-wider">Email</p>
                                 <p className="text-sm font-medium text-white mt-0.5">{userEmail}</p>
                             </div>
-                            <span className="text-[10px] text-zinc-400 bg-white/[0.05] border border-white/10 px-2.5 py-0.5 rounded-full self-start sm:self-auto font-medium">{provider} Login</span>
+                            <span className="text-[11px] text-white/75 bg-white/[0.07] px-3 py-1 rounded-full self-start sm:self-auto font-medium capitalize">{provider} Login</span>
                         </div>
 
                         {/* Row: Password Mask */}
-                        <div className="flex justify-between items-center pb-3 border-b border-white/[0.06]">
+                        <div className="flex justify-between items-center pb-3.5 border-b border-white/[0.06]">
                             <div>
-                                <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">Password</p>
-                                <p className="text-sm font-mono text-zinc-400 mt-0.5">••••••••••••••••</p>
+                                <p className="text-[11px] text-white/45 font-medium uppercase tracking-wider">Password</p>
+                                <p className="text-sm font-mono text-white/50 mt-0.5">••••••••••••••••</p>
                             </div>
                             <button 
                                 onClick={async () => {
@@ -410,7 +411,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                                         alert("Password resets are not supported in guest mode.");
                                     }
                                 }} 
-                                className="text-xs text-zinc-300 hover:text-white font-medium underline-offset-4 hover:underline transition-colors"
+                                className="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs text-white/85 hover:text-white font-medium transition-all cursor-pointer"
                             >
                                 Reset Password
                             </button>
@@ -418,48 +419,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
                         {/* Row: User ID */}
                         <div className="flex justify-between items-center">
-                            <div>
-                                <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">User ID</p>
-                                <p className="text-xs font-mono text-zinc-400 mt-0.5 truncate max-w-[200px] sm:max-w-xs">{userId}</p>
+                            <div className="min-w-0 pr-3">
+                                <p className="text-[11px] text-white/45 font-medium uppercase tracking-wider">User ID</p>
+                                <p className="text-xs font-mono text-white/55 mt-0.5 truncate max-w-[200px] sm:max-w-xs">{userId}</p>
                             </div>
                             <button 
                                 onClick={handleCopyId} 
-                                className="text-xs text-zinc-300 hover:text-white font-medium transition-all flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1.5 rounded-lg border border-white/10"
+                                className="text-xs text-white/85 hover:text-white font-medium transition-all flex items-center gap-1.5 bg-white/[0.07] hover:bg-white/[0.14] px-3.5 py-1.5 rounded-full shrink-0 cursor-pointer"
                             >
-                                {idCopied ? <Check size={13} className="text-zinc-200" /> : <Copy size={13} />}
+                                {idCopied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
                                 <span>{idCopied ? "Copied" : "Copy ID"}</span>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                {/* SECTION 2: PLAN DETAILS */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-7 border-b border-white/[0.08]">
+                {/* SECTION 2: SYSTEM SETTINGS */}
+                <div className="liquid-glass-panel rounded-3xl p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
                     <div className="md:col-span-4">
-                        <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Plan Details</h2>
-                    </div>
-                    <div className="md:col-span-8 flex justify-between items-center">
-                        <div className="flex items-center gap-2.5">
-                            <p className="text-sm font-medium text-white">Premium Ultra HD</p>
-                            <span className="text-[10px] font-semibold text-zinc-300 bg-white/[0.08] border border-white/10 px-2 py-0.5 rounded-md uppercase tracking-wider">4K HDR</span>
-                        </div>
-                        <span className="text-xs text-zinc-500 font-medium select-none cursor-default">Active Plan</span>
-                    </div>
-                </div>
-
-                {/* SECTION 3: SYSTEM SETTINGS */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-7 border-b border-white/[0.08]">
-                    <div className="md:col-span-4">
-                        <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Engines & API</h2>
+                        <h2 className="text-[11px] font-bold text-white/45 uppercase tracking-wider">Engines & API</h2>
                     </div>
                     <div className="md:col-span-8 space-y-4">
                         
                         {/* TMDB API Key row */}
                         <div className="space-y-2 pb-3 border-b border-white/[0.06]">
                             <div className="flex justify-between items-center">
-                                <label className="text-xs text-zinc-500 font-medium uppercase tracking-wider">TMDB API Key</label>
+                                <label className="text-xs text-white/45 font-medium uppercase tracking-wider">TMDB API Key</label>
                                 {!isEditingTmdb && (
-                                    <span className="text-[10px] text-zinc-400 font-medium bg-white/[0.05] px-2.5 py-0.5 rounded-full border border-white/10 flex items-center gap-1">
+                                    <span className="text-[10px] text-white/70 font-medium bg-white/[0.07] px-2.5 py-0.5 rounded-full flex items-center gap-1">
                                         <ShieldCheck size={11} /> Default Engine
                                     </span>
                                 )}

@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle,X, Loader2, Play, Pause, Volume2, VolumeX, Maximize, Minimize, Radio, ArrowLeft, RefreshCw, SkipBack, SkipForward, Calendar, Clock, List, ExternalLink, Tv, Cast } from 'lucide-react';
 import { LiveChannel } from '../types';
-import { getCurrentProgram, generateEPG } from '../utils/epgGenerator';
 import { getDynamicChannelDetails, ChannelDetails, StreamServer, cleanChannelName } from '../utils/channelMetadata';
 import { useCasting } from '../utils/castManager';
 import { useScreenWakeLock } from '../utils/screenWakeLock';
@@ -53,25 +52,12 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
         }
     }, [prevChannel, onChannelChange]);
 
-    // EPG State
-    const [epg, setEpg] = useState<ReturnType<typeof getCurrentProgram>>(null);
-    const [showEpgGuide, setShowEpgGuide] = useState(false);
     const [isMinimized, setIsMinimized] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
-    const activeProgramRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setIsMinimized(false);
         setIsClosing(false);
-    }, [channel]);
-
-    useEffect(() => {
-        const updateEpg = () => {
-            setEpg(getCurrentProgram(channel));
-        };
-        updateEpg();
-        const interval = setInterval(updateEpg, 60000);
-        return () => clearInterval(interval);
     }, [channel]);
 
     // Channel API Details & Stream Servers
@@ -204,18 +190,6 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
             video.removeEventListener('leavepictureinpicture', handleLeavePip);
         };
     }, [onClose]);
-
-    // Scroll active show into view on guide open
-    useEffect(() => {
-        if (showEpgGuide) {
-            setTimeout(() => {
-                activeProgramRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center'
-                });
-            }, 300);
-        }
-    }, [showEpgGuide]);
 
     const handleClose = () => {
         const isPip = document.pictureInPictureElement && document.pictureInPictureElement === videoRef.current;
@@ -463,9 +437,6 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                     e.preventDefault();
                     handlePrev();
                 }
-            } else if (e.key === 'g' || e.key === 'G') {
-                e.preventDefault();
-                setShowEpgGuide(prev => !prev);
             } else if (e.key === 'Escape' && !document.fullscreenElement) {
                 handleClose();
             }
@@ -473,7 +444,7 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isMuted, volume, isFullscreen, isPlaying, handleNext, handlePrev, nextChannel, prevChannel, onClose, setShowEpgGuide]);
+    }, [isMuted, volume, isFullscreen, isPlaying, handleNext, handlePrev, nextChannel, prevChannel, onClose]);
 
     // Handle video state bindings on external interaction
     useEffect(() => {
@@ -549,21 +520,21 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                 )}
                 
                 {error && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-15 bg-black/75 backdrop-blur-md p-4 text-center animate-in fade-in duration-150">
-                        <div className="bg-[#101014]/95 border border-white/[0.06] rounded-2xl p-4 sm:p-5 max-w-[270px] w-full shadow-[0_20px_50px_rgba(0,0,0,0.85)] relative overflow-hidden text-center">
-                            <div className="w-9 h-9 rounded-full bg-white/[0.06] flex items-center justify-center mx-auto mb-2.5">
-                                <AlertCircle size={17} className="text-zinc-200" strokeWidth={1.75} />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-15 bg-black/70 backdrop-blur-md p-4 text-center animate-in fade-in duration-150">
+                        <div className="liquid-glass-panel rounded-3xl p-6 max-w-xs w-full relative overflow-hidden text-center animate-in zoom-in-95 duration-200">
+                            <div className="w-11 h-11 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mx-auto mb-3.5">
+                                <AlertCircle size={20} strokeWidth={1.75} />
                             </div>
                             
-                            <h2 className="text-sm font-semibold mb-1 tracking-tight text-white">Signal Lost</h2>
-                            <p className="text-zinc-400 text-[11px] leading-snug mb-3.5 px-1 font-normal">
+                            <h2 className="text-base font-bold mb-1 tracking-tight text-white">Signal Lost</h2>
+                            <p className="text-white/55 text-xs leading-relaxed mb-4 px-1 font-normal">
                                 {error}
                             </p>
 
                             {/* Stream Server Recovery Selector */}
                             {servers.length > 1 && (
-                                <div className="mb-5 select-none text-center">
-                                    <span className="text-[11px] font-normal text-zinc-500 block mb-2">Switch Stream Server</span>
+                                <div className="mb-4 select-none text-center">
+                                    <span className="text-[11px] font-medium text-white/45 block mb-2">Switch Stream Server</span>
                                     <div className="flex flex-wrap gap-1.5 justify-center">
                                         {servers.map((s, idx) => (
                                             <button
@@ -573,10 +544,10 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                                                     setError(null);
                                                     setLoading(true);
                                                 }}
-                                                className={`px-3 py-1.5 rounded-full text-xs transition-all duration-150 ${
+                                                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 cursor-pointer ${
                                                     currentServerIndex === idx
-                                                        ? 'bg-white text-black font-semibold'
-                                                        : 'bg-white/[0.06] text-zinc-400 hover:text-white hover:bg-white/10'
+                                                        ? 'liquid-glass-active'
+                                                        : 'bg-white/[0.06] text-white/65 hover:text-white hover:bg-white/[0.12]'
                                                 }`}
                                             >
                                                 Server {idx + 1}
@@ -586,17 +557,17 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                                 </div>
                             )}
                             
-                            <div className="flex items-center gap-2 justify-center">
+                            <div className="flex items-center gap-2.5 justify-center">
                                 <button 
                                     onClick={handleRetry} 
-                                    className="flex-1 h-8 px-4 bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] rounded-full transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                    className="flex-1 py-2.5 px-4 liquid-glass-active hover:bg-white/[0.16] font-semibold text-xs rounded-full transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                                 >
-                                    <RefreshCw size={12} />
+                                    <RefreshCw size={13} />
                                     <span>Retry</span>
                                 </button>
                                 <button 
                                     onClick={onClose} 
-                                    className="flex-1 h-8 px-4 bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 font-medium text-[11px] rounded-full transition-all active:scale-95 whitespace-nowrap"
+                                    className="flex-1 py-2.5 px-4 bg-white/[0.07] hover:bg-white/[0.14] text-white/80 hover:text-white font-semibold text-xs rounded-full transition-all active:scale-95 whitespace-nowrap cursor-pointer"
                                 >
                                     Close
                                 </button>
@@ -616,22 +587,20 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                 />
 
                 {isCasting && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-15 bg-black/90 backdrop-blur-md p-6 text-center animate-in fade-in duration-300">
-                        <div className="bg-[#0e0e10]/60 border border-white/5 rounded-3xl p-8 max-w-[340px] w-full shadow-2xl relative overflow-hidden text-center animate-in zoom-in-95 duration-200">
-                            <div className="absolute top-0 left-0 w-full h-1 bg-red-600"></div>
-                            
-                            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-5 border border-red-500/20 animate-pulse">
-                                <Cast size={30} className="text-red-500"/>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-15 bg-black/80 backdrop-blur-md p-6 text-center animate-in fade-in duration-300">
+                        <div className="liquid-glass-panel rounded-3xl p-7 max-w-[340px] w-full relative overflow-hidden text-center animate-in zoom-in-95 duration-200">
+                            <div className="w-14 h-14 bg-red-500/15 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+                                <Cast size={26} className="text-red-400"/>
                             </div>
                             
                             <h2 className="text-base font-bold mb-1 tracking-tight text-white font-sans text-center">Connected to TV</h2>
-                            <p className="text-gray-400 text-xs leading-relaxed mb-6 px-1 font-normal text-center">
-                                Currently casting <span className="text-white font-medium">{channel.name}</span> to <span className="text-red-400 font-medium">{castingDevice || 'Chromecast Device'}</span>.
+                            <p className="text-white/55 text-xs leading-relaxed mb-5 px-1 font-normal text-center">
+                                Casting <span className="text-white font-medium">{channel.name}</span> to <span className="text-red-300 font-medium">{castingDevice || 'Chromecast Device'}</span>.
                             </p>
                             
                             <button 
                                 onClick={stopCasting} 
-                                className="w-full h-10 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-xl transition-all active:scale-95 shadow-lg flex items-center justify-center gap-1.5"
+                                className="w-full py-2.5 px-4 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200 font-semibold text-xs rounded-full transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                                 Stop Casting
                             </button>
@@ -643,31 +612,11 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
             {/* Bottom Controls Overlay */}
             <div className={`absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 md:px-6 pb-4 md:pb-6 pt-12 transition-all duration-150 ${showControls && !isMinimized ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-3 opacity-0 pointer-events-none'}`}>
                 <div className="flex flex-col gap-3 w-full">
-                    {/* Live Stream timeline bar & current program text */}
+                    {/* Live Stream timeline bar */}
                     <div className="flex flex-col gap-1.5 w-full text-left select-none">
                         <div className="w-full h-1 bg-white/15 rounded-full overflow-hidden relative">
-                            <div 
-                                className="absolute top-0 left-0 bottom-0 bg-red-500 transition-all duration-1000"
-                                style={{ width: `${epg ? epg.progress : 100}%` }}
-                            />
+                            <div className="absolute top-0 left-0 bottom-0 bg-red-500 w-full" />
                         </div>
-                        {epg && (
-                            <div className="flex items-center justify-between text-[11px] text-zinc-300 font-normal px-0.5 flex-wrap gap-x-3 gap-y-1">
-                                <div className="flex items-center gap-1.5 truncate max-w-full">
-                                    <Clock size={11} className="text-zinc-400 shrink-0" />
-                                    <span className="truncate">
-                                        Now: <span className="text-white font-medium">{epg.current.title}</span>
-                                    </span>
-                                    <span className="text-zinc-600">•</span>
-                                    <span className="text-zinc-400 shrink-0">Ends in {Math.round(epg.current.duration * (1 - epg.progress / 100))} min</span>
-                                </div>
-                                {epg.next && (
-                                    <span className="text-zinc-400 text-[10px] truncate hidden sm:inline-block">
-                                        Next: <span className="text-zinc-200 font-medium">{epg.next.title}</span> ({epg.next.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
-                                    </span>
-                                )}
-                            </div>
-                        )}
                     </div>
 
                     {/* Main Responsive Controls Bar */}
@@ -738,7 +687,7 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
 
                             {/* Server Selector Pills */}
                             {servers.length > 1 && (
-                                <div className="flex items-center gap-0.5 bg-white/[0.06] rounded-full p-0.5 select-none shrink-0">
+                                <div className="liquid-glass-pill flex items-center gap-0.5 rounded-full p-0.5 select-none shrink-0">
                                     {servers.map((s, idx) => (
                                         <button
                                             key={idx}
@@ -747,10 +696,10 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                                                 setError(null);
                                                 setLoading(true);
                                             }}
-                                            className={`px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-all duration-150 ${
+                                            className={`relative z-10 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-all duration-150 cursor-pointer ${
                                                 currentServerIndex === idx
-                                                    ? 'bg-white text-black font-semibold'
-                                                    : 'text-zinc-400 hover:text-white'
+                                                    ? 'liquid-glass-active'
+                                                    : 'text-white/60 hover:text-white'
                                             }`}
                                         >
                                             S{idx + 1}
@@ -803,13 +752,13 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                                     </button>
 
                                     {isQualityMenuOpen && (
-                                        <div className="absolute bottom-full right-0 mb-2 w-28 bg-[#09090b]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50 p-1 flex flex-col gap-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                        <div className="absolute bottom-full right-0 mb-2 w-28 liquid-glass-panel rounded-2xl overflow-hidden z-50 p-1.5 flex flex-col gap-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
                                             <button
                                                 onClick={() => { handleQualityChange(-1); setIsQualityMenuOpen(false); }}
-                                                className={`w-full px-3 py-1.5 text-[10px] font-medium rounded-lg text-left transition-colors ${
+                                                className={`w-full px-3 py-1.5 text-[11px] font-semibold rounded-xl text-left transition-colors cursor-pointer ${
                                                     selectedQuality === -1
-                                                        ? 'bg-white/20 text-white shadow-sm'
-                                                        : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                                                        ? 'liquid-glass-active'
+                                                        : 'text-white/65 hover:text-white hover:bg-white/[0.08]'
                                                 }`}
                                             >
                                                 Auto
@@ -818,10 +767,10 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                                                 <button
                                                     key={lvl.id}
                                                     onClick={() => { handleQualityChange(lvl.id); setIsQualityMenuOpen(false); }}
-                                                    className={`w-full px-3 py-1.5 text-[10px] font-medium rounded-lg text-left transition-colors ${
+                                                    className={`w-full px-3 py-1.5 text-[11px] font-semibold rounded-xl text-left transition-colors cursor-pointer ${
                                                         selectedQuality === lvl.id
-                                                            ? 'bg-white/20 text-white shadow-sm'
-                                                            : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                                                            ? 'liquid-glass-active'
+                                                            : 'text-white/65 hover:text-white hover:bg-white/[0.08]'
                                                     }`}
                                                 >
                                                     {lvl.name}
@@ -833,15 +782,7 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                             )}
 
                             <button 
-                                onClick={() => setShowEpgGuide(!showEpgGuide)} 
-                                className={`text-zinc-300 hover:text-white transition-all p-1.5 sm:p-2 hover:bg-white/10 rounded-full ${showEpgGuide ? 'text-white bg-white/15' : ''}`}
-                                title="TV Guide"
-                            >
-                                <List size={16} className="sm:w-[18px] sm:h-[18px]"/>
-                            </button>
-
-                            <button 
-                                onClick={toggleFullscreen} 
+                                onClick={toggleFullscreen}  
                                 className="text-zinc-300 hover:text-white transition-all p-1.5 sm:p-2 hover:bg-white/10 rounded-full"
                                 title="Fullscreen"
                             >
@@ -852,105 +793,6 @@ export const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({ channel, playlist = 
                 </div>
             </div>
 
-            {/* EPG Slide-out TV Guide Panel */}
-            <div className={`absolute top-0 right-0 bottom-0 w-80 max-w-full sm:w-[400px] bg-[#0b0c10]/95 backdrop-blur-2xl border-l border-white/[0.06] z-30 flex flex-col p-5 transition-transform duration-200 ease-out select-none shadow-[0_0_40px_rgba(0,0,0,0.8)] ${showEpgGuide ? 'translate-x-0' : 'translate-x-full'}`}>
-                {/* Panel Header */}
-                <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.06] mb-3.5 text-left">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-white/[0.06] flex items-center justify-center p-1 shrink-0">
-                            {channel.logo ? (
-                                <img src={channel.logo} className="max-w-[90%] max-h-[90%] object-contain" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }}/>
-                            ) : (
-                                <span className="text-sm font-semibold text-zinc-300">{cleanChannelName(channel.name).charAt(0)}</span>
-                            )}
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-semibold text-white tracking-tight truncate max-w-[200px]">
-                                {cleanChannelName(channel.name)}
-                            </h3>
-                            <p className="text-[11px] text-zinc-400 mt-0.5 font-normal">Today's Program Schedule</p>
-                        </div>
-                    </div>
-                    <button 
-                        onClick={() => setShowEpgGuide(false)}
-                        className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white flex items-center justify-center transition-all active:scale-95"
-                        title="Close Guide"
-                    >
-                        <X size={15} />
-                    </button>
-                </div>
-
-                {/* Schedule List */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1 text-left">
-                    {generateEPG(channel).map((program, idx) => {
-                        const nowTime = new Date().getTime();
-                        const isCurrent = nowTime >= program.startTime.getTime() && nowTime < program.endTime.getTime();
-                        const programProgress = isCurrent 
-                            ? Math.min(100, Math.max(0, ((nowTime - program.startTime.getTime()) / (program.endTime.getTime() - program.startTime.getTime())) * 100))
-                            : 0;
-                        
-                        return (
-                            <div 
-                                key={idx} 
-                                ref={isCurrent ? activeProgramRef : undefined}
-                                className={`rounded-xl transition-colors duration-150 p-3 relative overflow-hidden ${
-                                    isCurrent 
-                                        ? 'bg-white/[0.07] border border-white/[0.1]' 
-                                        : 'bg-white/[0.02] hover:bg-white/[0.045] border border-white/[0.04]'
-                                }`}
-                            >
-                                {isCurrent && (
-                                    <div className="absolute top-0 bottom-0 left-0 w-0.5 bg-red-500" />
-                                )}
-
-                                <div className="flex items-center justify-between gap-2 mb-1">
-                                    {isCurrent ? (
-                                        <div className="inline-flex items-center gap-1.5 text-red-400 text-[10px] font-semibold uppercase tracking-wider">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                                            <span>Live Now</span>
-                                        </div>
-                                    ) : (
-                                        <span className="text-[11px] font-medium text-zinc-400">
-                                            {program.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                        </span>
-                                    )}
-
-                                    <span className="text-[10px] font-normal text-zinc-500">
-                                        {program.genre}
-                                    </span>
-                                </div>
-
-                                <h4 className={`text-xs font-semibold leading-tight mb-1 truncate ${isCurrent ? 'text-white' : 'text-zinc-200'}`}>
-                                    {program.title}
-                                </h4>
-
-                                <p className="text-[10.5px] text-zinc-400 leading-snug font-normal line-clamp-1 mb-2">
-                                    {program.description}
-                                </p>
-
-                                <div className="flex items-center justify-between text-[10px] text-zinc-400 font-normal">
-                                    <span className="flex items-center gap-1.5">
-                                        <Clock size={11} className={isCurrent ? "text-zinc-300" : "text-zinc-500"} />
-                                        <span>
-                                            {program.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – {program.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                        </span>
-                                    </span>
-                                    <span className="text-zinc-500">{program.duration} min</span>
-                                </div>
-
-                                {isCurrent && (
-                                    <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden mt-2">
-                                        <div 
-                                            className="h-full bg-red-500 transition-all duration-1000"
-                                            style={{ width: `${programProgress}%` }}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
         </div>,
         document.body
     );

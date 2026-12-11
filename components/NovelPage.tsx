@@ -1753,69 +1753,137 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
       {!selectedNovel && (
         <>
           {/* 1. Spotlight Hero Banner */}
-          {!searchQuery && trendingNovels[heroIndex] && (
-            <div className="relative w-full h-[65vh] md:h-[75vh] overflow-hidden group mb-10 border-b border-white/5 select-none">
+          {!searchQuery && trendingNovels[heroIndex] && (() => {
+            const heroNovel = trendingNovels[heroIndex];
+            const hasBanner = Boolean(heroNovel.bannerImage);
+            const coverUrl = heroNovel.image;
+            const heroBgSrc = heroNovel.bannerImage || coverUrl;
+
+            return (
+            <div className="relative w-full h-[64vh] min-h-[490px] max-h-[580px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] overflow-hidden group mb-4 md:mb-10 select-none bg-[#030303]">
               <div className="absolute inset-0">
                 <img
-                  src={trendingNovels[heroIndex].bannerImage || trendingNovels[heroIndex].image}
-                  alt={trendingNovels[heroIndex].title}
+                  src={heroBgSrc}
+                  alt={heroNovel.title}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-85"
+                  className={`w-full h-full object-cover object-center transition-transform duration-1000 ${
+                    hasBanner
+                      ? 'opacity-75 group-hover:scale-[1.03]'
+                      : 'blur-[2px] opacity-65 brightness-95 group-hover:scale-[1.02]'
+                  }`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/45 to-transparent" />
+                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303]/92 via-[#030303]/55 to-transparent" />
+                <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
               </div>
 
-              <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col items-start gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
-                <span className="px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest bg-red-600 text-white shadow-lg shadow-red-600/30 flex items-center gap-1.5">
-                  <Sparkles size={11} fill="currentColor" /> Spotlight Novel
-                </span>
+              {/* Crisp Framed Portrait Cover on Right (Desktop) */}
+              <div className="hidden md:flex items-center justify-center absolute right-14 lg:right-24 top-1/2 -translate-y-[54%] z-20 pointer-events-none">
+                <div className="w-[220px] lg:w-[260px] aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.85)] ring-1 ring-white/10 transition-transform duration-700 group-hover:scale-[1.02]">
+                  <img
+                    src={coverUrl}
+                    alt={heroNovel.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
 
-                <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl text-left">
-                  {trendingNovels[heroIndex].title}
-                </h1>
-
-                <div className="flex flex-wrap items-center gap-3.5 text-xs font-bold text-gray-300">
-                  <span className="text-red-500 font-extrabold flex items-center gap-1 text-sm bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 uppercase">
-                    {trendingNovels[heroIndex].status || 'ongoing'}
-                  </span>
-                  {trendingNovels[heroIndex].year && (
-                    <>
-                      <span>•</span>
-                      <span>{trendingNovels[heroIndex].year} Year</span>
-                    </>
-                  )}
-                  <span>•</span>
-                  <span className="px-2 py-0.5 rounded bg-white/10 text-white text-[9px] tracking-wider font-extrabold uppercase">
-                    {trendingNovels[heroIndex].contentRating || 'Safe'}
-                  </span>
+              <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-3.5 md:max-w-2xl animate-in slide-in-from-bottom-8 duration-700 font-sans">
+                {/* Crisp Framed Portrait Cover (Mobile) */}
+                <div className="flex md:hidden items-center justify-center mb-1">
+                  <div className="w-[130px] sm:w-[150px] aspect-[2/3] rounded-2xl overflow-hidden shadow-[0_18px_45px_rgba(0,0,0,0.9)] ring-1 ring-white/15">
+                    <img
+                      src={coverUrl}
+                      alt={heroNovel.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
 
-                <p className="text-gray-300 text-xs md:text-sm line-clamp-3 max-w-2xl leading-relaxed text-left font-medium drop-shadow-md">
-                  {trendingNovels[heroIndex].description}
-                </p>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.12] tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] text-center md:text-left">
+                  {heroNovel.title}
+                </h1>
 
-                <div className="flex flex-row items-center gap-3 w-full sm:w-auto mt-2">
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs sm:text-sm font-medium text-white/90 drop-shadow-sm">
+                  {heroNovel.year && (
+                    <>
+                      <span>{heroNovel.year}</span>
+                      <span className="text-white/40">·</span>
+                    </>
+                  )}
+                  <span>Light Novel</span>
+                  {heroNovel.status && (
+                    <>
+                      <span className="text-white/40">·</span>
+                      <span className="capitalize">{heroNovel.status.toLowerCase()}</span>
+                    </>
+                  )}
+                  {heroNovel.contentRating && (
+                    <>
+                      <span className="text-white/40">·</span>
+                      <span className="capitalize text-white/85">{heroNovel.contentRating}</span>
+                    </>
+                  )}
+                </div>
+
+                {heroNovel.description && (
+                  <p className="text-white/80 text-xs sm:text-sm md:text-[15px] line-clamp-2 md:line-clamp-3 max-w-xl leading-relaxed text-center md:text-left drop-shadow-sm">
+                    {heroNovel.description}
+                  </p>
+                )}
+
+                <div className="flex flex-row items-center justify-center md:justify-start gap-3 w-full md:w-auto mt-1">
                   <TvFocusButton
-                    onClick={() => handleNovelSelect(trendingNovels[heroIndex])}
-                    className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-full font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+                    onClick={() => handleNovelSelect(heroNovel)}
+                    className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-lg bg-white text-black hover:bg-white/90"
                   >
-                    <BookOpen size={18} /> Read Now
+                    <BookOpen size={15} />
+                    <span>Read Now</span>
+                  </TvFocusButton>
+                  <TvFocusButton
+                    onClick={() => handleNovelSelect(heroNovel)}
+                    className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap bg-white/15 hover:bg-white/25 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
+                  >
+                    <Info size={15} />
+                    <span>More info</span>
                   </TvFocusButton>
                 </div>
               </div>
 
-              <div className="absolute right-6 bottom-12 z-30 flex flex-col gap-2">
+              {/* Bottom-Right Trending Badge + Carousel Dots (Desktop) */}
+              <div className="hidden md:flex flex-col items-end gap-3.5 absolute right-14 bottom-12 z-30">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md shadow-lg">
+                  <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-black tracking-wider text-white uppercase">TOP 10</span>
+                  <span className="text-xs font-medium text-white/90">#{heroIndex + 1} in Novels</span>
+                </div>
+                <div className="flex flex-row items-center gap-1.5 pr-1">
+                  {[...Array(Math.min(trendingNovels.length, 5))].map((_, i) => (
+                    <button
+                      key={i}
+                      aria-label={`Slide ${i + 1}`}
+                      onClick={() => setHeroIndex(i)}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/60'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Mobile Carousel Dots */}
+              <div className="flex md:hidden absolute left-1/2 -translate-x-1/2 bottom-2.5 z-30 flex-row items-center gap-1.5">
                 {[...Array(Math.min(trendingNovels.length, 5))].map((_, i) => (
                   <button
                     key={i}
+                    aria-label={`Slide ${i + 1}`}
                     onClick={() => setHeroIndex(i)}
-                    className={`w-2 h-2 rounded-full transition-all duration-300 ${heroIndex === i ? 'bg-white h-6 shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'bg-white/30 hover:bg-white/60'}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${heroIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
                   />
                 ))}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* 2. Novel Catalog Header with Server Selector */}
           {searchQuery ? (
@@ -1877,51 +1945,49 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
           ) : (
             <div className="space-y-6">
               {/* Catalog Section Header & Automatic Best Server Selector */}
-              <div className="flex items-center justify-between px-4 md:px-12 py-4 border-b border-white/5 mb-6 select-none">
-                <div className="flex items-center gap-3">
-                  <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight flex items-center gap-2.5 text-left">
-                    <span className="w-2.5 h-6 rounded-full bg-red-600" />
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-12 pt-3 pb-3 select-none">
+                <div className="flex items-center gap-3 min-w-0">
+                  <h2 className="text-lg md:text-2xl font-bold text-white/95 tracking-tight text-left whitespace-nowrap">
                     Novel Catalog
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
                   {/* NSFW Content Toggle Button */}
                   <button
                     onClick={() => setIncludeNsfw(prev => !prev)}
-                    className={`flex items-center gap-2 px-4 py-2 border rounded-full text-xs font-bold transition-all active:scale-95 shadow-lg backdrop-blur-md ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
                       includeNsfw
-                        ? 'bg-red-600/20 border-red-500/50 text-red-400 shadow-red-600/20'
-                        : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                        ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                        : 'bg-white/[0.06] text-white/70 hover:text-white hover:bg-white/[0.12]'
                     }`}
                     title="Toggle Explicit/NSFW content"
                   >
-                    <AlertTriangle size={14} className={includeNsfw ? 'text-red-400 animate-pulse' : 'text-zinc-500'} />
-                    <span>NSFW Content</span>
-                    <span className={`w-2 h-2 rounded-full ${includeNsfw ? 'bg-red-500' : 'bg-zinc-600'}`} />
+                    <AlertTriangle size={13} className={includeNsfw ? 'text-amber-400' : 'text-white/55'} />
+                    <span>NSFW<span className="hidden sm:inline"> Content</span></span>
                   </button>
 
                   {/* Server Selector Dropdown */}
                   <div className="relative group shrink-0">
                   <button
                     onClick={() => setIsServerDropdownOpen(!isServerDropdownOpen)}
-                    className="flex items-center gap-2.5 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/15 hover:border-white/25 rounded-full text-xs font-bold text-gray-200 transition-all active:scale-95 min-w-[170px] justify-between shadow-lg backdrop-blur-md"
+                    className="flex items-center gap-2 px-3.5 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] rounded-full text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95 justify-between whitespace-nowrap cursor-pointer"
                   >
-                    <div className="flex items-center gap-2">
-                      <Server size={14} className="text-red-500" />
-                      <span>
+                    <div className="flex items-center gap-1.5">
+                      <Server size={13} className="text-white/75 shrink-0" />
+                      <span className="truncate max-w-[140px] sm:max-w-none">
                         {readingSource === 'auto'
-                          ? (activeServerInfo.name ? `⚡ ${activeServerInfo.name}` : '⚡ Auto (Best Server)')
+                          ? (activeServerInfo.name ? activeServerInfo.name : 'Auto Server')
                           : (NOVEL_SERVERS.find(s => s.id === readingSource)?.name || readingSource)}
                       </span>
                     </div>
-                    <ChevronDown size={12} className="text-zinc-500 group-hover:text-white transition-colors" />
+                    <ChevronDown size={12} className={`text-white/55 group-hover:text-white transition-transform duration-200 ${isServerDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isServerDropdownOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setIsServerDropdownOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-52 bg-[#0c0c0e]/95 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden shadow-2xl transition-all origin-top-right z-50 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="absolute right-0 mt-2 w-52 liquid-glass-panel rounded-2xl overflow-hidden transition-all origin-top-right z-50 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200 max-h-72 overflow-y-auto hide-scrollbar">
                         {NOVEL_SERVERS.map(srv => (
                           <button
                             key={srv.id}
@@ -1929,10 +1995,10 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                               switchReadingSource(srv.id as any);
                               setIsServerDropdownOpen(false);
                             }}
-                            className={`w-full text-left px-3.5 py-2.5 text-xs font-bold rounded-xl transition-colors flex items-center justify-between ${
+                            className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
                               readingSource === srv.id
-                                ? 'bg-red-600 text-white shadow-md shadow-red-600/20'
-                                : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                ? 'liquid-glass-active'
+                                : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                             }`}
                           >
                             <span>{srv.name}</span>
@@ -1945,6 +2011,25 @@ const findBestMatchId = (searchData: any[], aniListMeta: any, originalTitle: str
                 </div>
               </div>
             </div>
+
+              {trendingNovels.length === 0 && popularNovels.length === 0 && topRatedNovels.length === 0 && bookmarks.length === 0 && (
+                <div className="px-4 py-16 flex items-center justify-center">
+                  <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center">
+                    <div className="w-12 h-12 rounded-full bg-white/[0.08] text-white/70 flex items-center justify-center mb-4">
+                      <BookOpen size={22} />
+                    </div>
+                    <h3 className="text-base font-bold text-white mb-1.5">Novel catalog unavailable</h3>
+                    <p className="text-xs text-white/55 leading-relaxed mb-5">Could not load light novels right now. Try refreshing or switching servers.</p>
+                    <button
+                      onClick={() => window.location.reload()}
+                      className="flex items-center gap-2 px-5 py-2.5 liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold rounded-full transition-all active:scale-95 cursor-pointer"
+                    >
+                      <RefreshCcw size={14} />
+                      <span>Retry Loading</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Horizontal Category Rails */}
               {bookmarks.length > 0 && (

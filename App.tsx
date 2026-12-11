@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { Search, Film, Menu, TrendingUp, Tv, Ghost, Calendar, Star, X, Sparkles, Settings, Globe, Bookmark, Heart, Folder, Languages, Filter, ChevronDown, Info, Plus, Cloud, CloudOff, Clock, Bell, History, Users, Tag, Dice5, Crown, Radio, LayoutGrid, Award, Baby, ChevronRight, PlayCircle, Play, Megaphone, CalendarDays, Compass, Home, Loader2, Trophy, RefreshCcw, Check, MonitorPlay, Layers, LogOut, Download, User, FileText, MessageSquare, Zap, ArrowLeft, Inbox, Flame, MoreHorizontal } from 'lucide-react';
 import { Movie, UserProfile, GENRES_MAP, GENRES_LIST, INDIAN_LANGUAGES, MaturityRating, Keyword } from './types';
-import { LogoLoader, MovieSkeleton, MovieCard, PersonCard, UserAvatar, TMDB_BASE_URL, TMDB_BACKDROP_BASE, TMDB_IMAGE_BASE, getTmdbKey, BrandLogo, getMovieVerseRating, MVRatingBadge, tvFetch, getMovieLogo, AnimeNavIcon, MangaNavIcon } from './components/Shared';
+import { LogoLoader, MovieSkeleton, MovieCard, PersonCard, UserAvatar, TMDB_BASE_URL, TMDB_BACKDROP_BASE, TMDB_IMAGE_BASE, getTmdbKey, BrandLogo, getMovieVerseRating, MVRatingBadge, tvFetch, getMovieLogo, AnimeNavIcon, MangaNavIcon, useSlidingPill } from './components/Shared';
 import { SearchDrawer } from './components/SearchDrawer';
 import { SearchPage } from './components/SearchPage';
 import { MoviePage } from './components/MovieDetails';
@@ -239,11 +239,10 @@ const ComingSoonCard = ({
                 {/* Bell Reminder toggle button */}
                 <button
                     onClick={(e) => { e.stopPropagation(); toggleReminder(movie.id); }}
-                    className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md shadow-md transition-all duration-200 active:scale-95 z-20 ${
-                        reminders.includes(movie.id)
-                            ? 'bg-red-600 text-white opacity-100'
-                            : 'bg-black/60 text-zinc-300 hover:bg-white hover:text-black opacity-0 group-hover:opacity-100'
-                    }`}
+                    className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md shadow-md transition-all duration-200 active:scale-95 z-20 ${reminders.includes(movie.id)
+                        ? 'bg-red-600 text-white opacity-100'
+                        : 'bg-black/60 text-zinc-300 hover:bg-white hover:text-black opacity-0 group-hover:opacity-100'
+                        }`}
                     title={reminders.includes(movie.id) ? "Reminder Set" : "Notify Me"}
                 >
                     <Bell size={11} fill={reminders.includes(movie.id) ? "currentColor" : "none"} />
@@ -665,7 +664,7 @@ const MovieRow = ({
                                 movie={movie}
                                 onClick={onMovieClick}
                                 isWatched={false}
-                                onToggleWatched={() => {}}
+                                onToggleWatched={() => { }}
                             />
                         ))}
                         {loadingMore && (
@@ -728,8 +727,8 @@ const ContinueWatchingCard = ({
 
                 {/* Progress Bar Overlay inside Poster */}
                 {progress > 0 && (
-                    <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/60 z-10 overflow-hidden">
-                        <div className="h-full bg-red-600 transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                    <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/15 z-10 overflow-hidden">
+                        <div className="h-full bg-red-500 transition-all duration-500 rounded-r-full" style={{ width: `${progress}%` }}></div>
                     </div>
                 )}
             </div>
@@ -761,13 +760,13 @@ const TrendingMovieItem = ({ movie, idx, onMovieClick }: { movie: Movie, idx: nu
     });
 
     return (
-        <div 
+        <div
             ref={ref}
-            key={movie.id} 
-            className="relative shrink-0 w-[130px] sm:w-[148px] md:w-[158px] flex items-end group cursor-pointer focus:outline-none select-none" 
+            key={movie.id}
+            className="relative shrink-0 w-[130px] sm:w-[148px] md:w-[158px] flex items-end group cursor-pointer focus:outline-none select-none"
             onClick={() => onMovieClick(movie)}
         >
-            <div 
+            <div
                 className="absolute bottom-0 left-0 z-0 text-[86px] sm:text-[102px] md:text-[116px] font-black leading-[0.9] select-none pointer-events-none transition-all duration-500 transform group-hover:scale-105 tracking-tighter"
                 style={{
                     transform: 'translateX(-18%)',
@@ -802,7 +801,7 @@ const RankingRow = ({ title, items, onMovieClick }: { title: string, items: Movi
         </div>
         <div className="flex gap-3 md:gap-6 overflow-x-auto overflow-y-hidden pb-6 pt-3 px-2 hide-scrollbar scroll-smooth">
             {items.map((movie, idx) => (
-                <TrendingMovieItem 
+                <TrendingMovieItem
                     key={movie.id}
                     movie={movie}
                     idx={idx}
@@ -1118,6 +1117,13 @@ export default function App() {
     const [expandedCategory, setExpandedCategory] = useState<{ title: string; items: Movie[]; endpoint?: string; mediaType?: 'movie' | 'tv' } | null>(null);
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [mobileNavReady, setMobileNavReady] = useState(false);
+    useEffect(() => {
+        const raf = requestAnimationFrame(() => {
+            requestAnimationFrame(() => setMobileNavReady(true));
+        });
+        return () => cancelAnimationFrame(raf);
+    }, []);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(true);
 
@@ -1268,6 +1274,16 @@ export default function App() {
     }, [selectedMangaId]);
 
     const [isBrowseOpen, setIsBrowseOpen] = useState(false);
+    const activeDesktopNavKey = (selectedCategory === "All" && !searchQuery && !isBrowseOpen)
+        ? "Home"
+        : selectedCategory === "Anime" && !isBrowseOpen
+            ? "Anime"
+            : selectedCategory === "Manga" && !isBrowseOpen
+                ? "Manga"
+                : (isBrowseOpen || ["Awards", "AnimeCommunity", "Family", "TV Shows", "Coming", "LiveTV", "WatchParty", "Novels", "Dramas"].includes(selectedCategory))
+                    ? "Browse"
+                    : null;
+    const desktopNavPill = useSlidingPill(activeDesktopNavKey, [isTV, selectedCategory, searchQuery, isBrowseOpen]);
     const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
     const [profileMenuTab, setProfileMenuTab] = useState<'menu' | 'notifications'>('menu');
     const [dropdownNotifications, setDropdownNotifications] = useState<any[]>([]);
@@ -1281,11 +1297,51 @@ export default function App() {
     useEffect(() => { favoritesRef.current = favorites; }, [favorites]);
     useEffect(() => { watchedRef.current = watched; }, [watched]);
 
+    const [librarySort, setLibrarySort] = useState<'recent' | 'oldest' | 'rating' | 'release_new' | 'title'>('recent');
+    const [isLibrarySortOpen, setIsLibrarySortOpen] = useState(false);
+
+    const sortLibraryList = useCallback((list: Movie[], sortKey: 'recent' | 'oldest' | 'rating' | 'release_new' | 'title') => {
+        const copy = [...list];
+        switch (sortKey) {
+            case 'oldest':
+                return copy
+                    .map((item, idx) => ({ item, idx, ts: Number(item?.last_watched_data?.updated_at || 0) }))
+                    .sort((a, b) => {
+                        if (a.ts && b.ts) return a.ts - b.ts;
+                        if (a.ts) return 1;
+                        if (b.ts) return -1;
+                        return b.idx - a.idx;
+                    })
+                    .map(x => x.item);
+            case 'rating':
+                return copy.sort((a, b) => Number(b.vote_average || 0) - Number(a.vote_average || 0));
+            case 'release_new':
+                return copy.sort((a, b) => {
+                    const da = (a.release_date || a.first_air_date || '0000').slice(0, 10);
+                    const db = (b.release_date || b.first_air_date || '0000').slice(0, 10);
+                    return db.localeCompare(da);
+                });
+            case 'title':
+                return copy.sort((a, b) => (a.title || a.name || '').localeCompare(b.title || b.name || ''));
+            case 'recent':
+            default:
+                return copy
+                    .map((item, idx) => ({ item, idx, ts: Number(item?.last_watched_data?.updated_at || 0) }))
+                    .sort((a, b) => {
+                        if (a.ts && b.ts) return b.ts - a.ts;
+                        if (a.ts) return -1;
+                        if (b.ts) return 1;
+                        return a.idx - b.idx;
+                    })
+                    .map(x => x.item);
+        }
+    }, []);
+
     useEffect(() => {
-        if (selectedCategory === "Watchlist") setMovies(watchlist);
-        if (selectedCategory === "Favorites") setMovies(favorites);
-        if (selectedCategory === "History") setMovies(watched);
-    }, [watchlist, favorites, watched, selectedCategory]);
+        if (selectedCategory === "Watchlist") setMovies(sortLibraryList(watchlist, librarySort));
+        if (selectedCategory === "Favorites") setMovies(sortLibraryList(favorites, librarySort));
+        if (selectedCategory === "History") setMovies(sortLibraryList(watched, librarySort));
+    }, [watchlist, favorites, watched, selectedCategory, librarySort, sortLibraryList]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1500,8 +1556,8 @@ export default function App() {
                                     data = await res.json();
                                     type = 'tv';
                                 }
-                            } catch (e) {}
-                            
+                            } catch (e) { }
+
                             if (!data || !data.id) {
                                 try {
                                     const res = await fetch(`${TMDB_BASE_URL}/movie/${movieId}?api_key=${apiKey}`);
@@ -1510,7 +1566,7 @@ export default function App() {
                                         data = await res.json();
                                         type = 'movie';
                                     }
-                                } catch (e) {}
+                                } catch (e) { }
                             }
 
                             if (data && data.id) {
@@ -1941,10 +1997,10 @@ export default function App() {
                     const lowerName = providerName.toLowerCase();
                     // Skip sub-channels, add-ons, and stores to keep it premium
                     if (
-                        lowerName.includes('channel') || 
-                        lowerName.includes('on prime') || 
-                        lowerName.includes('on apple') || 
-                        lowerName.includes('add-on') || 
+                        lowerName.includes('channel') ||
+                        lowerName.includes('on prime') ||
+                        lowerName.includes('on apple') ||
+                        lowerName.includes('add-on') ||
                         lowerName.includes('addon') ||
                         lowerName.includes('via') ||
                         lowerName.includes('subscription') ||
@@ -2081,9 +2137,9 @@ export default function App() {
     const accentBgLow = "bg-red-600/20";
 
     const hasHeroBanner = !!(
-        (!searchQuery && featuredMovie && !["People", "Coming", "Collections", "Franchise", "LiveTV", "Anime", "Manga"].includes(selectedCategory)) ||
+        (!searchQuery && featuredMovie && !["People", "Coming", "Collections", "Genres", "Franchise", "LiveTV", "Anime", "AnimeCommunity", "Manga", "Deep Dive", "Watchlist", "Favorites", "History"].includes(selectedCategory)) ||
         (selectedCategory === "Franchise" && franchiseList.length > 0) ||
-        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "Manga" || selectedCategory === "LiveTV"))
+        (!searchQuery && (selectedCategory === "Anime" || selectedCategory === "Manga" || selectedCategory === "LiveTV" || selectedCategory === "Dramas" || selectedCategory === "Novels"))
     );
 
     const matchingCollections = searchQuery
@@ -2199,7 +2255,7 @@ export default function App() {
     const handleBrowseAction = (action: () => void) => {
         action();
         setIsBrowseOpen(false);
-        };
+    };
 
     useEffect(() => {
         let authListener: any = null;
@@ -2413,8 +2469,23 @@ export default function App() {
         setIsAuthenticated(true);
     };
 
-    const handleLogout = async () => {
-        try { await signOut(); await new Promise((resolve) => setTimeout(resolve, 1500)); } catch (e) { } finally { resetAuthState(); window.location.reload(); }
+    const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    const handleLogout = () => {
+        setIsLogoutConfirmOpen(true);
+    };
+
+    const confirmLogout = async () => {
+        setIsLoggingOut(true);
+        try {
+            await signOut();
+            await new Promise((resolve) => setTimeout(resolve, 800));
+        } catch (e) {
+        } finally {
+            resetAuthState();
+            window.location.reload();
+        }
     };
 
     const saveSettings = (newTmdb: string) => {
@@ -2494,7 +2565,7 @@ export default function App() {
                                 }
                             }
                         }
-                    } catch (_) {}
+                    } catch (_) { }
                 }
 
                 // 2. Scan Movies recently watched for sequels in collections
@@ -2529,7 +2600,7 @@ export default function App() {
                                 }
                             }
                         }
-                    } catch (_) {}
+                    } catch (_) { }
                 }
 
                 setMissedSequels(list);
@@ -2587,15 +2658,15 @@ export default function App() {
                             variables: { search: cleanTitle }
                         })
                     })
-                    .then(res => res.json())
-                    .then(data => {
-                        const id = data.data?.Media?.id;
-                        if (id) {
-                            localStorage.setItem(`movieverse_anilist_map_${movie.id}`, String(id));
-                            syncWatchlistToAniList(id, userProfile.anilistToken);
-                        }
-                    })
-                    .catch(err => console.error("Background AniList lookup failed for sync:", err));
+                        .then(res => res.json())
+                        .then(data => {
+                            const id = data.data?.Media?.id;
+                            if (id) {
+                                localStorage.setItem(`movieverse_anilist_map_${movie.id}`, String(id));
+                                syncWatchlistToAniList(id, userProfile.anilistToken);
+                            }
+                        })
+                        .catch(err => console.error("Background AniList lookup failed for sync:", err));
                 }
             }
         }
@@ -2772,7 +2843,7 @@ export default function App() {
         setWatchPartyCurrentTime(0);
         setWatchPartyForceProgress(undefined);
         setWatchPartyGuestTime(0);
-        
+
         if (watchPartyHostId === currentUserId && activeWatchPartyRoom) {
             updateWatchPartyRoom(activeWatchPartyRoom, { season, episode, current_time: 0 });
         }
@@ -2819,7 +2890,7 @@ export default function App() {
         setFetchError(false);
         if (["Watchlist", "Favorites", "History"].includes(selectedCategory)) {
             const list = selectedCategory === "Watchlist" ? watchlistRef.current : selectedCategory === "Favorites" ? favoritesRef.current : watchedRef.current;
-            setMovies(sortMovies(list, sortOption));
+            setMovies(sortLibraryList(list, librarySort));
             setFeaturedMovie(selectedCategory === "Watchlist" ? list[0] : null);
             setHasMore(false); return;
         }
@@ -2845,7 +2916,7 @@ export default function App() {
                     params.append("certification.lte", maturityRating);
                 }
             }
-            
+
             const activeQuery = overrideQuery !== undefined ? overrideQuery : searchQuery;
 
             if (activeQuery) {
@@ -3306,7 +3377,7 @@ export default function App() {
         resetFilters();
         const genreMatch = Object.keys(GENRES_MAP).find(
             g => g.toLowerCase() === keyword.name.toLowerCase() ||
-                 (g === 'Sci-Fi' && keyword.name.toLowerCase().includes('sci'))
+                (g === 'Sci-Fi' && keyword.name.toLowerCase().includes('sci'))
         );
         if (genreMatch) {
             setSelectedCategory(genreMatch);
@@ -3314,7 +3385,7 @@ export default function App() {
             setActiveKeyword(keyword);
             setSelectedCategory("Deep Dive");
         }
-        };
+    };
     const handleCountryClick = (country: { code: string, name: string }) => { resetFilters(); setActiveCountry(country); setSelectedCategory("Countries"); };
     const handleSearchSubmit = (query: string) => {
         resetFilters();
@@ -4038,7 +4109,7 @@ export default function App() {
         { id: "Dramas", icon: Film, label: "Dramas", action: () => { resetFilters(); setSelectedDramaSlug(null); setSelectedCategory("Dramas"); } },
         { id: "LiveTV", icon: Tv, label: "Live TV", action: () => { resetFilters(); setSelectedCategory("LiveTV"); } },
         { id: "WatchParty", icon: Users, label: "Watch Party", action: () => { resetFilters(); setSelectedCategory("WatchParty"); } },
-        { id: "Coming", icon: CalendarDays, label: "Coming Soon", action: () => { resetFilters(); setSelectedCategory("Coming"); } },
+        { id: "Coming", icon: CalendarDays, label: "Coming Soon", action: () => { resetFilters(); setLoading(true); setSelectedCategory("Coming"); } },
         { id: "AnimeCommunity", icon: MessageSquare, label: "Anime Forum", action: () => { resetFilters(); setSelectedCategory("AnimeCommunity"); } },
         { id: "Novels", icon: BookOpen, label: "Novels", action: () => { resetFilters(); setSelectedCategory("Novels"); } }
     ];
@@ -4055,105 +4126,120 @@ export default function App() {
 
     return (
         <div className="min-h-screen bg-[#030303] text-white font-sans selection:bg-amber-500/30 selection:text-white">
-            
+
 
             {!(activeWatchPartyRoom && watchPartyMovie) && selectedCategory !== "Multiverse" && !selectedMovie && !selectedMangaId && !isWatching && !showDetailsCast && !showDetailsCrew && !activeMangaChapterId && (
-                <nav className={`fixed top-0 left-0 right-0 z-[60] h-16 ${isTV ? 'flex' : 'hidden md:flex'} items-center justify-center px-4 md:px-6 transition-all duration-300 ${
-                        isSearchOpen
-                            ? 'bg-[#0a0a0c] border-b-0 shadow-none'
-                            : (selectedMovie ? isMovieDetailsScrolled : isScrolled)
-                                ? 'bg-black/60 backdrop-blur-2xl backdrop-saturate-150 border-b-0 border-transparent shadow-lg'
-                                : 'bg-gradient-to-b from-black/50 via-black/15 to-transparent backdrop-blur-none border-b-0 border-transparent shadow-none'
+                <nav className={`fixed top-0 left-0 right-0 z-[60] h-20 ${isTV ? 'flex' : 'hidden md:flex'} items-center justify-center px-5 md:px-10 transition-all duration-300 ${(selectedMovie ? isMovieDetailsScrolled : isScrolled)
+                        ? 'bg-gradient-to-b from-black/60 via-black/20 to-transparent'
+                        : 'bg-gradient-to-b from-black/35 via-transparent to-transparent'
                     }`}>
-                    <div className="flex items-center justify-between w-full max-w-7xl gap-2 md:gap-4">
-                        {/* Brand Logo on the Left */}
-                        <div className="flex items-center gap-2 shrink-0">
-                            <div className="flex items-center justify-center cursor-pointer group relative select-none" onClick={resetToHome}>
-                                <div className="relative group flex items-center justify-center">
-                                    <BrandLogo size={34} variant="responsive" className="relative z-10 transition-all duration-300 group-hover:opacity-90 active:scale-95" />
+                    {/* Center: Unified Liquid Glass Pill Navbar */}
+                    <div className={`${isTV ? 'flex' : 'hidden md:flex'} items-center gap-1.5 liquid-glass-pill rounded-full px-2.5 py-2 shrink-0`}>
+                        {/* Brand Logo inside Pill */}
+                        <div
+                            className="relative z-10 flex items-center justify-center pl-2.5 pr-2 py-1 cursor-pointer group select-none"
+                            onClick={resetToHome}
+                            title="MovieVerse Home"
+                        >
+                            <BrandLogo size={24} variant="responsive" className="transition-all duration-300 group-hover:opacity-90 active:scale-95" />
+                        </div>
+
+                        <div className="relative z-10 w-px h-4.5 bg-white/15 mx-0.5" />
+
+                        {/* Sliding Pill Group for Home, Anime, Manga, Browse */}
+                        <div ref={desktopNavPill.containerRef} className="relative z-10 flex items-center gap-1">
+                            <div
+                                aria-hidden="true"
+                                className={`absolute top-0 bottom-0 left-0 rounded-full liquid-glass-active pointer-events-none ${desktopNavPill.indicatorClass}`}
+                                style={desktopNavPill.indicatorStyle}
+                            />
+                            <div ref={desktopNavPill.registerItem("Home")} className="relative z-10">
+                                <TvFocusButton onClick={resetToHome} className={`px-4.5 py-2 rounded-full text-[13px] font-semibold tracking-normal transition-colors duration-200 active:scale-95 gpu-layer ${activeDesktopNavKey === "Home" ? "text-white" : "text-white/65 hover:text-white hover:bg-white/[0.06]"}`}>
+                                    <span>Home</span>
+                                </TvFocusButton>
+                            </div>
+                            <div ref={desktopNavPill.registerItem("Anime")} className="relative z-10">
+                                <TvFocusButton onClick={() => { resetFilters(); setSelectedCategory("Anime"); }} className={`px-4.5 py-2 rounded-full text-[13px] font-semibold tracking-normal transition-colors duration-200 active:scale-95 gpu-layer ${activeDesktopNavKey === "Anime" ? "text-white" : "text-white/65 hover:text-white hover:bg-white/[0.06]"}`}>
+                                    <span>Anime</span>
+                                </TvFocusButton>
+                            </div>
+                            <div ref={desktopNavPill.registerItem("Manga")} className="relative z-10">
+                                <TvFocusButton onClick={() => { resetFilters(); setSelectedMangaId(null); setActiveMangaChapterId(null); setSelectedCategory("Manga"); }} className={`px-4.5 py-2 rounded-full text-[13px] font-semibold tracking-normal transition-colors duration-200 active:scale-95 gpu-layer ${activeDesktopNavKey === "Manga" ? "text-white" : "text-white/65 hover:text-white hover:bg-white/[0.06]"}`}>
+                                    <span>Manga</span>
+                                </TvFocusButton>
+                            </div>
+                            <div
+                                ref={desktopNavPill.registerItem("Browse")}
+                                className="relative z-10 flex items-center h-full"
+                                onMouseEnter={handleBrowseEnter}
+                                onMouseLeave={handleBrowseLeave}
+                            >
+                                <TvFocusButton onClick={() => setIsBrowseOpen(!isBrowseOpen)} className={`flex items-center gap-1.5 px-4.5 py-2 rounded-full text-[13px] font-semibold tracking-normal transition-colors duration-200 active:scale-95 gpu-layer ${activeDesktopNavKey === "Browse"
+                                    ? "text-white"
+                                    : "text-white/65 hover:text-white hover:bg-white/[0.06]"
+                                    }`}>
+                                    <span>Browse</span>
+                                    <ChevronDown size={13} className={`transition-transform duration-300 opacity-70 ${isBrowseOpen ? 'rotate-180' : ''}`} />
+                                </TvFocusButton>
+
+                                <div className={`absolute top-full left-1/2 -translate-x-1/2 w-[276px] h-[14px] bg-transparent z-[55] transition-opacity duration-200 ${isBrowseOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} />
+                                <div className={`absolute top-[calc(100%+0.65rem)] left-1/2 -translate-x-1/2 w-[276px] liquid-glass-panel rounded-3xl p-2 grid grid-cols-3 gap-1 z-[60] transition-all duration-300 transform origin-top select-none ${isBrowseOpen ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'}`}>
+                                    {browseOptions.map(opt => {
+                                        const isActive = selectedCategory === opt.id ||
+                                            (opt.id === "WatchParty" && (activeWatchPartyRoom !== null || isWatchPartyJoinOpen));
+
+                                        return (
+                                            <TvFocusButton
+                                                key={opt.id}
+                                                onClick={() => handleBrowseAction(opt.action)}
+                                                className={`relative z-10 group flex flex-col items-center justify-center gap-1.5 py-2.5 px-1.5 rounded-2xl transition-all duration-200 text-center cursor-pointer ${isActive
+                                                    ? 'bg-white/15 text-white'
+                                                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                                                    }`}
+                                            >
+                                                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${isActive
+                                                    ? 'liquid-glass-active'
+                                                    : 'bg-white/[0.08] text-white/85 group-hover:text-white group-hover:bg-white/[0.15] group-hover:scale-105'
+                                                    }`}>
+                                                    <opt.icon size={16} className="transition-transform duration-200" />
+                                                </div>
+                                                <span className={`text-[11px] font-medium tracking-normal truncate max-w-full transition-colors duration-200 ${isActive ? 'text-white' : 'text-white/75 group-hover:text-white'
+                                                    }`}>
+                                                    {opt.label}
+                                                </span>
+                                            </TvFocusButton>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
 
-                        {/* Right side: Nav options cleanly arranged */}
-                        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0 ml-auto">
-                            {/* Navigation Tabs (Home, Anime, Manga, Browse) */}
-                            <div className={`${isTV ? 'flex' : 'hidden md:flex'} items-center gap-1`}>
-                                <TvFocusButton onClick={resetToHome} className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-normal transition-all duration-200 active:scale-95 gpu-layer ${selectedCategory === "All" && !searchQuery ? "bg-white text-black shadow-sm" : "text-gray-300 hover:text-white hover:bg-white/5"}`}>
-                                    <span>Home</span>
-                                </TvFocusButton>
-                                <TvFocusButton onClick={() => { resetFilters(); setSelectedCategory("Anime"); }} className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-normal transition-all duration-200 active:scale-95 gpu-layer ${selectedCategory === "Anime" ? "bg-white text-black shadow-sm" : "text-gray-300 hover:text-white hover:bg-white/5"}`}>
-                                    <span>Anime</span>
-                                </TvFocusButton>
-                                <TvFocusButton onClick={() => { resetFilters(); setSelectedMangaId(null); setActiveMangaChapterId(null); setSelectedCategory("Manga"); }} className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-normal transition-all duration-200 active:scale-95 gpu-layer ${selectedCategory === "Manga" ? "bg-white text-black shadow-sm" : "text-gray-300 hover:text-white hover:bg-white/5"}`}>
-                                    <span>Manga</span>
-                                </TvFocusButton>
-                                <div
-                                    className="relative flex items-center h-full"
-                                    onMouseEnter={handleBrowseEnter}
-                                    onMouseLeave={handleBrowseLeave}
-                                >
-                                    <TvFocusButton onClick={() => setIsBrowseOpen(!isBrowseOpen)} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-normal transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 gpu-layer ${isBrowseOpen || ["Awards", "AnimeCommunity", "Family", "TV Shows", "Coming", "LiveTV", "WatchParty", "Novels", "Dramas"].includes(selectedCategory)
-                                            ? "bg-white text-black shadow-sm"
-                                            : "text-gray-300 hover:text-white hover:bg-white/5 border border-transparent"
-                                        }`}>
-                                        <span>Browse</span>
-                                        <ChevronDown size={12} className={`transition-transform duration-500 opacity-60 ${isBrowseOpen ? 'rotate-180' : ''}`} />
-                                    </TvFocusButton>
+                            {/* Subtle Divider */}
+                            <div className="relative z-10 w-px h-4.5 bg-white/15 mx-0.5" />
 
-                                    <div className={`absolute top-full left-1/2 -translate-x-1/2 w-[350px] h-[16px] bg-transparent z-[55] transition-opacity duration-200 ${isBrowseOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} />
-                                    <div className={`absolute top-[calc(100%+0.6rem)] left-1/2 -translate-x-1/2 w-[350px] bg-[#090a0e]/95 backdrop-blur-3xl border border-white/10 rounded-3xl shadow-[0_25px_60px_rgba(0,0,0,0.9)] p-3 grid grid-cols-3 gap-2.5 z-[60] transition-all duration-300 transform origin-top select-none ${isBrowseOpen ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'}`}>
-                                        {/* Popover Arrow */}
-                                        <div className="absolute -top-1.5 w-3 h-3 rotate-45 bg-[#090a0e] border-t border-l border-white/10 left-1/2 -translate-x-1/2 z-[-1]" />
-
-                                        {browseOptions.map(opt => {
-                                            const isActive = selectedCategory === opt.id ||
-                                                (opt.id === "WatchParty" && (activeWatchPartyRoom !== null || isWatchPartyJoinOpen));
-
-                                            return (
-                                                <TvFocusButton
-                                                    key={opt.id}
-                                                    onClick={() => handleBrowseAction(opt.action)}
-                                                    className={`group flex flex-col items-center justify-center gap-2.5 py-3.5 px-2 rounded-2xl transition-all duration-200 text-center cursor-pointer ${
-                                                        isActive
-                                                            ? 'text-white'
-                                                            : 'text-zinc-300 hover:text-white hover:bg-white/[0.04]'
-                                                    }`}
-                                                >
-                                                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
-                                                        isActive
-                                                            ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
-                                                            : 'bg-white/[0.05] text-zinc-300 group-hover:text-white group-hover:bg-white/[0.1] group-hover:scale-105'
-                                                    }`}>
-                                                        <opt.icon size={20} className="transition-transform duration-200 group-hover:scale-110" />
-                                                    </div>
-                                                    <span className={`text-xs font-normal tracking-normal truncate max-w-full transition-colors duration-200 ${
-                                                        isActive ? 'text-white font-medium' : 'text-gray-300 group-hover:text-white'
-                                                    }`}>
-                                                        {opt.label}
-                                                    </span>
-                                                </TvFocusButton>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Expanding Search Trigger Button */}
+                            {/* Search Icon inside Pill */}
                             <TvFocusButton
                                 onClick={() => setIsSearchOpen(!isSearchOpen)}
-                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${
-                                    isSearchOpen
-                                        ? 'bg-white/[0.1] text-white border border-white/20'
-                                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white border border-white/10'
-                                }`}
+                                className={`relative z-10 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${isSearchOpen
+                                    ? 'liquid-glass-active'
+                                    : 'text-white/65 hover:text-white hover:bg-white/[0.08]'
+                                    }`}
                                 title={isSearchOpen ? "Close Search (Esc)" : "Search (/ or Ctrl+K)"}
                             >
-                                {isSearchOpen ? <X size={17} /> : <Search size={16} />}
+                                {isSearchOpen ? <X size={16} /> : <Search size={16} />}
                             </TvFocusButton>
 
-                            {/* Profile Dropdown Container */}
-                            <div className="relative">
+                            {/* Settings Icon inside Pill */}
+                            <TvFocusButton
+                                onClick={() => setIsSettingsOpen(true)}
+                                className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all duration-200 cursor-pointer"
+                                title="Settings"
+                            >
+                                <Settings size={16} />
+                            </TvFocusButton>
+
+                            {/* Profile Dropdown inside Pill */}
+                            <div className="relative z-10 flex items-center ml-0.5">
                                 <button
                                     onClick={() => {
                                         if (isProfileDropdownOpen) {
@@ -4161,8 +4247,8 @@ export default function App() {
                                         }
                                         setIsProfileDropdownOpen(!isProfileDropdownOpen);
                                     }}
-                                    className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg transition-all duration-300 overflow-hidden hover:scale-105 ${isProfileDropdownOpen ? 'ring-2 ring-red-600 ring-offset-2 ring-offset-black' : ''
-                                        } ${userProfile.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-900 shadow-red-900/40'}`}
+                                    className={`relative w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white transition-all duration-300 overflow-hidden hover:scale-105 ${isProfileDropdownOpen ? 'ring-2 ring-white/60' : ''
+                                        } ${userProfile.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-900'}`}
                                 >
                                     <UserAvatar src={userProfile.avatar} name={userProfile.name} />
                                     {hasUnread && (
@@ -4180,122 +4266,120 @@ export default function App() {
                                     />
                                 )}
                                 <div className={`absolute top-[calc(100%+0.75rem)] right-0 ${profileMenuTab === 'notifications' ? 'w-[calc(100vw-2rem)] max-w-xs sm:w-80' : 'w-52'} bg-[#0c0c0e]/95 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-[0_20px_40px_rgba(0,0,0,0.8)] p-2.5 z-[70] transition-all duration-300 transform origin-top-right select-none ${isProfileDropdownOpen ? 'visible opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'invisible opacity-0 scale-95 -translate-y-2 pointer-events-none'}`}>
-                                        {/* Dropdown Arrow */}
-                                        <div className="absolute -top-1 right-3 w-2.5 h-2.5 rotate-45 bg-[#0c0c0e] border-t border-l border-white/10 z-[-1]" />
+                                    {/* Dropdown Arrow */}
+                                    <div className="absolute -top-1 right-3 w-2.5 h-2.5 rotate-45 bg-[#0c0c0e] border-t border-l border-white/10 z-[-1]" />
 
-                                        {profileMenuTab === 'menu' ? (
-                                            <div className="animate-in fade-in duration-200">
-                                                <div className="px-3 py-2 border-b border-white/5 mb-1 text-left">
-                                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Signed in as</p>
-                                                    <p className="text-xs font-semibold text-white truncate mt-0.5">{userProfile.name || 'Guest'}</p>
-                                                </div>
-
-                                                <button
-                                                    onClick={() => {
-                                                        setIsSettingsOpen(true);
-                                                        setIsProfileDropdownOpen(false);
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
-                                                >
-                                                    <User size={15} className="text-zinc-400" />
-                                                    Edit Profile
-                                                </button>
-
-                                                <button
-                                                    onClick={() => {
-                                                        setIsSettingsOpen(true);
-                                                        setIsProfileDropdownOpen(false);
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
-                                                >
-                                                    <Settings size={15} className="text-zinc-400" />
-                                                    Settings
-                                                </button>
-
-                                                <button
-                                                    onClick={async () => {
-                                                        setProfileMenuTab('notifications');
-                                                        setLoadingDropdownNotifs(true);
-                                                        const data = await getNotifications();
-                                                        setDropdownNotifications(data);
-                                                        setLoadingDropdownNotifs(false);
-                                                    }}
-                                                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
-                                                >
-                                                    <div className="flex items-center gap-2.5">
-                                                        <Bell size={15} className={hasUnread ? "text-red-500" : "text-zinc-400"} />
-                                                        <span>Notifications</span>
-                                                    </div>
-                                                    {hasUnread && (
-                                                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                                                    )}
-                                                </button>
+                                    {profileMenuTab === 'menu' ? (
+                                        <div className="animate-in fade-in duration-200">
+                                            <div className="px-3 py-2 border-b border-white/5 mb-1 text-left">
+                                                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Signed in as</p>
+                                                <p className="text-xs font-semibold text-white truncate mt-0.5">{userProfile.name || 'Guest'}</p>
                                             </div>
-                                        ) : (
-                                            <div className="animate-in fade-in duration-200">
-                                                <div className="flex items-center justify-between pb-2.5 border-b border-white/5 mb-2 px-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <button
-                                                            onClick={() => setProfileMenuTab('menu')}
-                                                            className="text-zinc-400 hover:text-white p-1 hover:bg-white/10 rounded-lg transition-all"
-                                                            title="Back to profile menu"
-                                                        >
-                                                            <ArrowLeft size={16} />
-                                                        </button>
-                                                        <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                                                            <Bell size={13} className="text-red-500" /> Notifications
-                                                        </h3>
-                                                    </div>
-                                                    {dropdownNotifications.some(n => !n.read) && (
-                                                        <button
-                                                            onClick={async () => {
-                                                                setDropdownNotifications(prev => prev.map(n => ({ ...n, read: true })));
-                                                                await markNotificationsRead();
-                                                                checkUnreadNotifications();
-                                                            }}
-                                                            className="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase tracking-wider hover:underline transition-all"
-                                                        >
-                                                            Mark all read
-                                                        </button>
-                                                    )}
-                                                </div>
 
-                                                <div className="max-h-72 overflow-y-auto custom-scrollbar space-y-1.5 mt-1 px-0.5">
-                                                    {loadingDropdownNotifs ? (
-                                                        <div className="space-y-2.5 py-3">
-                                                            {[...Array(3)].map((_, i) => (
-                                                                <div key={i} className="h-12 bg-white/5 rounded-xl animate-pulse" />
-                                                            ))}
-                                                        </div>
-                                                    ) : dropdownNotifications.length === 0 ? (
-                                                        <div className="py-8 flex flex-col items-center justify-center text-zinc-500 text-center">
-                                                            <Inbox size={22} className="mb-1.5 opacity-40 text-zinc-400" />
-                                                            <p className="text-xs font-medium text-zinc-400">Your inbox is empty</p>
-                                                            <p className="text-[10px] text-zinc-600 mt-0.5">No new notifications</p>
-                                                        </div>
-                                                    ) : (
-                                                        dropdownNotifications.map(n => (
-                                                            <div
-                                                                key={n.id}
-                                                                className={`p-2.5 rounded-xl border border-transparent transition-all relative flex flex-col text-left ${
-                                                                    !n.read ? 'bg-white/[0.06] border-l-2 border-l-red-600' : 'bg-transparent hover:bg-white/[0.04]'
+                                            <button
+                                                onClick={() => {
+                                                    setIsSettingsOpen(true);
+                                                    setIsProfileDropdownOpen(false);
+                                                }}
+                                                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
+                                            >
+                                                <User size={15} className="text-zinc-400" />
+                                                Edit Profile
+                                            </button>
+
+                                            <button
+                                                onClick={() => {
+                                                    setIsSettingsOpen(true);
+                                                    setIsProfileDropdownOpen(false);
+                                                }}
+                                                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
+                                            >
+                                                <Settings size={15} className="text-zinc-400" />
+                                                Settings
+                                            </button>
+
+                                            <button
+                                                onClick={async () => {
+                                                    setProfileMenuTab('notifications');
+                                                    setLoadingDropdownNotifs(true);
+                                                    const data = await getNotifications();
+                                                    setDropdownNotifications(data);
+                                                    setLoadingDropdownNotifs(false);
+                                                }}
+                                                className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 rounded-xl transition-all duration-200 text-left"
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <Bell size={15} className={hasUnread ? "text-red-500" : "text-zinc-400"} />
+                                                    <span>Notifications</span>
+                                                </div>
+                                                {hasUnread && (
+                                                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                                                )}
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="animate-in fade-in duration-200">
+                                            <div className="flex items-center justify-between pb-2.5 border-b border-white/5 mb-2 px-1">
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={() => setProfileMenuTab('menu')}
+                                                        className="text-zinc-400 hover:text-white p-1 hover:bg-white/10 rounded-lg transition-all"
+                                                        title="Back to profile menu"
+                                                    >
+                                                        <ArrowLeft size={16} />
+                                                    </button>
+                                                    <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                                                        <Bell size={13} className="text-red-500" /> Notifications
+                                                    </h3>
+                                                </div>
+                                                {dropdownNotifications.some(n => !n.read) && (
+                                                    <button
+                                                        onClick={async () => {
+                                                            setDropdownNotifications(prev => prev.map(n => ({ ...n, read: true })));
+                                                            await markNotificationsRead();
+                                                            checkUnreadNotifications();
+                                                        }}
+                                                        className="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase tracking-wider hover:underline transition-all"
+                                                    >
+                                                        Mark all read
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div className="max-h-72 overflow-y-auto custom-scrollbar space-y-1.5 mt-1 px-0.5">
+                                                {loadingDropdownNotifs ? (
+                                                    <div className="space-y-2.5 py-3">
+                                                        {[...Array(3)].map((_, i) => (
+                                                            <div key={i} className="h-12 bg-white/5 rounded-xl animate-pulse" />
+                                                        ))}
+                                                    </div>
+                                                ) : dropdownNotifications.length === 0 ? (
+                                                    <div className="py-8 flex flex-col items-center justify-center text-zinc-500 text-center">
+                                                        <Inbox size={22} className="mb-1.5 opacity-40 text-zinc-400" />
+                                                        <p className="text-xs font-medium text-zinc-400">Your inbox is empty</p>
+                                                        <p className="text-[10px] text-zinc-600 mt-0.5">No new notifications</p>
+                                                    </div>
+                                                ) : (
+                                                    dropdownNotifications.map(n => (
+                                                        <div
+                                                            key={n.id}
+                                                            className={`p-2.5 rounded-xl border border-transparent transition-all relative flex flex-col text-left ${!n.read ? 'bg-white/[0.06] border-l-2 border-l-red-600' : 'bg-transparent hover:bg-white/[0.04]'
                                                                 }`}
-                                                            >
-                                                                <div className="flex justify-between items-start gap-2 mb-0.5">
-                                                                    <p className={`text-xs leading-snug ${!n.read ? 'text-white font-bold' : 'text-zinc-300 font-medium'}`}>
-                                                                        {n.title}
-                                                                    </p>
-                                                                    {!n.read && <div className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1 shrink-0" />}
-                                                                </div>
-                                                                <p className="text-[11px] text-zinc-400 leading-normal line-clamp-2">{n.message}</p>
-                                                                <p className="text-[9px] text-zinc-600 mt-1 font-medium">{n.time}</p>
+                                                        >
+                                                            <div className="flex justify-between items-start gap-2 mb-0.5">
+                                                                <p className={`text-xs leading-snug ${!n.read ? 'text-white font-bold' : 'text-zinc-300 font-medium'}`}>
+                                                                    {n.title}
+                                                                </p>
+                                                                {!n.read && <div className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1 shrink-0" />}
                                                             </div>
-                                                        ))
-                                                    )}
-                                                </div>
+                                                            <p className="text-[11px] text-zinc-400 leading-normal line-clamp-2">{n.message}</p>
+                                                            <p className="text-[9px] text-zinc-600 mt-1 font-medium">{n.time}</p>
+                                                        </div>
+                                                    ))
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -4306,23 +4390,21 @@ export default function App() {
             <SearchDrawer
                 isOpen={isSearchOpen}
                 onClose={() => setIsSearchOpen(false)}
+                disableEscClose={!!selectedMovie || !!selectedPersonId}
                 apiKey={apiKey}
                 searchHistory={searchHistory}
                 onClearHistory={handleClearSearchHistory}
                 onRemoveHistoryItem={handleRemoveSearchHistoryItem}
                 onSelectMovie={(movie) => {
                     setSelectedMovie(movie);
-                    setIsSearchOpen(false);
                 }}
                 onSelectManga={(mangaId) => {
                     resetFilters();
                     setSelectedCategory("Manga");
                     setSelectedMangaId(mangaId);
-                    setIsSearchOpen(false);
                 }}
                 onSelectPerson={(personId) => {
                     setSelectedPersonId(personId);
-                    setIsSearchOpen(false);
                 }}
                 onSelectCollection={(collectionId) => {
                     handleTmdbCollectionClick(Number(collectionId));
@@ -4339,14 +4421,14 @@ export default function App() {
 
             <div className={`flex ${(hasHeroBanner || (activeWatchPartyRoom && watchPartyMovie) || (selectedCategory === "Manga" && activeMangaChapterId)) ? 'pt-0' : 'pt-safe pt-3 md:pt-16'}`}>
                 <main className={`flex-1 w-full ${(activeWatchPartyRoom && watchPartyMovie)
-                        ? 'h-screen overflow-hidden'
-                        : `min-h-[calc(100vh-4rem)] ${isTV ? 'pb-0' : 'pb-24 md:pb-0'}`
+                    ? 'h-screen overflow-hidden'
+                    : `min-h-[calc(100vh-4rem)] ${isTV ? 'pb-0' : 'pb-24 md:pb-0'}`
                     }`}>
                     {activeWatchPartyRoom && watchPartyMovie ? (
                         <div className={`relative w-full h-full bg-black overflow-hidden animate-in fade-in duration-500 ${isWatchPartyImmersive ? '' : 'flex flex-col lg:flex-row'}`}>
                             <div className={`bg-black transition-all duration-500 ${isWatchPartyImmersive
-                                    ? 'absolute inset-0 w-full h-full z-0'
-                                    : 'flex-1 relative h-[56.25vw] max-h-[60vh] lg:h-full lg:max-h-none overflow-y-auto custom-scrollbar'
+                                ? 'absolute inset-0 w-full h-full z-0'
+                                : 'flex-1 relative h-[56.25vw] max-h-[60vh] lg:h-full lg:max-h-none overflow-y-auto custom-scrollbar'
                                 }`}>
                                 <Suspense fallback={<div className="w-full h-full flex items-center justify-center bg-black"><Loader2 className="animate-spin text-red-600" size={32} /></div>}>
                                     <MoviePlayer
@@ -4395,8 +4477,8 @@ export default function App() {
                                 </Suspense>
                             </div>
                             <div className={`transition-all duration-500 ${isWatchPartyImmersive
-                                    ? 'absolute right-4 top-16 bottom-24 w-72 sm:w-80 z-50 rounded-2xl overflow-hidden border-none shadow-none opacity-40 hover:opacity-100'
-                                    : 'w-full lg:w-80 xl:w-96 shrink-0 h-[calc(100vh-4rem-56.25vw)] lg:h-full border-t lg:border-t-0 border-white/[0.08]'
+                                ? 'absolute right-4 top-16 bottom-24 w-72 sm:w-80 z-50 rounded-2xl overflow-hidden border-none shadow-none opacity-40 hover:opacity-100'
+                                : 'w-full lg:w-80 xl:w-96 shrink-0 h-[calc(100vh-4rem-56.25vw)] lg:h-full border-t lg:border-t-0 border-white/[0.08]'
                                 }`}>
                                 <WatchPartySection
                                     roomCode={activeWatchPartyRoom}
@@ -4426,596 +4508,644 @@ export default function App() {
                             className={`w-full min-h-full ${isNavigatingBack ? 'ios-page-enter-back' : 'ios-page-enter'}`}
                         >
                             {selectedCategory === "WatchParty" ? (
-                        <WatchPartyRoomsPage
-                            apiKey={apiKey}
-                            onJoinRoom={handleJoinWatchParty}
-                        />
-                    ) : (!searchQuery && GENRES_LIST.includes(selectedCategory) && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId) ? (
-                        <GenrePage
-                            genreName={selectedCategory}
-                            apiKey={apiKey}
-                            onMovieClick={setSelectedMovie}
-                            onClose={resetToHome}
-                            isExclusive={isExclusive}
-                        />
-                    ) : selectedCategory === "LiveTV" ? (<LiveTV userProfile={userProfile} searchQuery={searchQuery} />) : selectedCategory === "Anime" ? (
-                        <AnimePage
-                            apiKey={apiKey}
-                            onMovieClick={(m: any) => {
-                                if (m.initial_season) {
-                                    setWatchSeason(m.initial_season);
-                                    setWatchEpisode(1);
-                                }
-                                setSelectedMovie(m);
-                            }}
-                            searchQuery={searchQuery}
-                            onSearchClear={() => setSearchQuery('')}
-                            initialTab="catalog"
-                            isAiSearchActive={isAiSearchActive}
-                            disableEntryAnimation={isNavigatingBack}
-                            profile={userProfile}
-                        />
-                    ) : selectedCategory === "AnimeCommunity" ? (
-                        <AnimePage
-                            apiKey={apiKey}
-                            onMovieClick={(m: any) => {
-                                if (m.initial_season) {
-                                    setWatchSeason(m.initial_season);
-                                    setWatchEpisode(1);
-                                }
-                                setSelectedMovie(m);
-                            }}
-                            searchQuery={searchQuery}
-                            onSearchClear={() => setSearchQuery('')}
-                            initialTab="community"
-                            isAiSearchActive={isAiSearchActive}
-                            disableEntryAnimation={isNavigatingBack}
-                            profile={userProfile}
-                        />
-                    ) : selectedCategory === "Manga" ? (
-                        <MangaPage
-                            apiKey={apiKey}
-                            selectedMangaId={selectedMangaId}
-                            onMangaSelect={setSelectedMangaId}
-                            activeChapterId={activeMangaChapterId}
-                            onChapterSelect={setActiveMangaChapterId}
-                            onMovieClick={setSelectedMovie}
-                            onPersonClick={(id, name, isAniList) => {
-                                setSelectedPersonId(id);
-                                setSelectedPersonName(name || null);
-                                setIsPersonAniListStaff(!!isAniList);
-                            }}
-                            onCharacterClick={(id) => {
-                                setSelectedCharacterId(id);
-                            }}
-                            onStudioClick={(id, name, isAnime) => {
-                                setSelectedStudioId(id);
-                                setSelectedStudioName(name);
-                                setIsAnimeStudio(!!isAnime);
-                            }}
-                            searchQuery={searchQuery}
-                            onSearchClear={() => setSearchQuery('')}
-                            isAiSearchActive={isAiSearchActive}
-                            onCloseDetails={() => {
-                                 setSelectedMangaId(null);
-                                 setActiveMangaChapterId(null);
-                             }}
-                            disableEntryAnimation={isNavigatingBack}
-                            profile={userProfile}
-                        />
-                    ) : selectedCategory === "Novels" ? (
-                        <NovelPage
-                            searchQuery={searchQuery}
-                            onSearchClear={() => setSearchQuery('')}
-                        />
-                    ) : selectedCategory === "Dramas" ? (
-                        <DramaPage
-                            apiKey={apiKey}
-                            onMovieClick={(m: any) => {
-                                if (m.initial_season) {
-                                    setWatchSeason(m.initial_season);
-                                    setWatchEpisode(1);
-                                }
-                                setSelectedMovie(m);
-                            }}
-                            searchQuery={searchQuery}
-                            onSearchClear={() => setSearchQuery('')}
-                            isAiSearchActive={isAiSearchActive}
-                            disableEntryAnimation={isNavigatingBack}
-                        />
-                    ) : selectedCategory === "Franchise" ? (
-                        <div className="animate-in fade-in duration-750 min-h-screen pb-16 pt-2">
-                            {/* Hero Spotlight Collection */}
-                            {franchiseList.length > 0 && (
-                                (() => {
-                                    const heroFranchise = filteredFranchises.find(f => f.backdrop_path) || franchiseList.find(f => f.backdrop_path) || franchiseList[0];
-                                    if (!heroFranchise) return null;
-                                    return (
-                                        <div className="relative w-full h-[55vh] md:h-[65vh] overflow-hidden group mb-10 -mt-4 border-b border-white/5 shadow-inner">
-                                            <div className="absolute inset-0">
-                                                <img
-                                                    src={heroFranchise.backdrop_path ? `${TMDB_BACKDROP_BASE}${heroFranchise.backdrop_path}` : `${TMDB_IMAGE_BASE}${heroFranchise.poster_path}`}
-                                                    alt={heroFranchise.name}
-                                                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-103"
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent"></div>
-                                                <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
+                                <WatchPartyRoomsPage
+                                    apiKey={apiKey}
+                                    onJoinRoom={handleJoinWatchParty}
+                                />
+                            ) : (!searchQuery && selectedCategory !== "History" && GENRES_LIST.includes(selectedCategory) && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId) ? (
+                                <GenrePage
+                                    genreName={selectedCategory}
+                                    apiKey={apiKey}
+                                    onMovieClick={setSelectedMovie}
+                                    onClose={resetToHome}
+                                    isExclusive={isExclusive}
+                                />
+                            ) : selectedCategory === "LiveTV" ? (<LiveTV userProfile={userProfile} searchQuery={searchQuery} />) : selectedCategory === "Anime" ? (
+                                <AnimePage
+                                    apiKey={apiKey}
+                                    onMovieClick={(m: any) => {
+                                        if (m.initial_season) {
+                                            setWatchSeason(m.initial_season);
+                                            setWatchEpisode(1);
+                                        }
+                                        setSelectedMovie(m);
+                                    }}
+                                    searchQuery={searchQuery}
+                                    onSearchClear={() => setSearchQuery('')}
+                                    initialTab="catalog"
+                                    isAiSearchActive={isAiSearchActive}
+                                    disableEntryAnimation={isNavigatingBack}
+                                    profile={userProfile}
+                                />
+                            ) : selectedCategory === "AnimeCommunity" ? (
+                                <AnimePage
+                                    apiKey={apiKey}
+                                    onMovieClick={(m: any) => {
+                                        if (m.initial_season) {
+                                            setWatchSeason(m.initial_season);
+                                            setWatchEpisode(1);
+                                        }
+                                        setSelectedMovie(m);
+                                    }}
+                                    searchQuery={searchQuery}
+                                    onSearchClear={() => setSearchQuery('')}
+                                    initialTab="community"
+                                    isAiSearchActive={isAiSearchActive}
+                                    disableEntryAnimation={isNavigatingBack}
+                                    profile={userProfile}
+                                />
+                            ) : selectedCategory === "Manga" ? (
+                                <MangaPage
+                                    apiKey={apiKey}
+                                    selectedMangaId={selectedMangaId}
+                                    onMangaSelect={setSelectedMangaId}
+                                    activeChapterId={activeMangaChapterId}
+                                    onChapterSelect={setActiveMangaChapterId}
+                                    onMovieClick={setSelectedMovie}
+                                    onPersonClick={(id, name, isAniList) => {
+                                        setSelectedPersonId(id);
+                                        setSelectedPersonName(name || null);
+                                        setIsPersonAniListStaff(!!isAniList);
+                                    }}
+                                    onCharacterClick={(id) => {
+                                        setSelectedCharacterId(id);
+                                    }}
+                                    onStudioClick={(id, name, isAnime) => {
+                                        setSelectedStudioId(id);
+                                        setSelectedStudioName(name);
+                                        setIsAnimeStudio(!!isAnime);
+                                    }}
+                                    searchQuery={searchQuery}
+                                    onSearchClear={() => setSearchQuery('')}
+                                    isAiSearchActive={isAiSearchActive}
+                                    onCloseDetails={() => {
+                                        setSelectedMangaId(null);
+                                        setActiveMangaChapterId(null);
+                                    }}
+                                    disableEntryAnimation={isNavigatingBack}
+                                    profile={userProfile}
+                                />
+                            ) : selectedCategory === "Novels" ? (
+                                <NovelPage
+                                    searchQuery={searchQuery}
+                                    onSearchClear={() => setSearchQuery('')}
+                                />
+                            ) : selectedCategory === "Dramas" ? (
+                                <DramaPage
+                                    apiKey={apiKey}
+                                    onMovieClick={(m: any) => {
+                                        if (m.initial_season) {
+                                            setWatchSeason(m.initial_season);
+                                            setWatchEpisode(1);
+                                        }
+                                        setSelectedMovie(m);
+                                    }}
+                                    searchQuery={searchQuery}
+                                    onSearchClear={() => setSearchQuery('')}
+                                    isAiSearchActive={isAiSearchActive}
+                                    disableEntryAnimation={isNavigatingBack}
+                                />
+                            ) : selectedCategory === "Franchise" ? (
+                                <div className="animate-in fade-in duration-750 min-h-screen pb-16 pt-2">
+                                    {/* Hero Spotlight Collection */}
+                                    {franchiseList.length > 0 && (
+                                        (() => {
+                                            const heroFranchise = filteredFranchises.find(f => f.backdrop_path) || franchiseList.find(f => f.backdrop_path) || franchiseList[0];
+                                            if (!heroFranchise) return null;
+                                            return (
+                                                <div className="relative w-full h-[55vh] md:h-[65vh] overflow-hidden group mb-10 -mt-4 border-b border-white/5 shadow-inner">
+                                                    <div className="absolute inset-0">
+                                                        <img
+                                                            src={heroFranchise.backdrop_path ? `${TMDB_BACKDROP_BASE}${heroFranchise.backdrop_path}` : `${TMDB_IMAGE_BASE}${heroFranchise.poster_path}`}
+                                                            alt={heroFranchise.name}
+                                                            className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-103"
+                                                        />
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent"></div>
+                                                        <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
+                                                    </div>
+                                                    <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col items-start gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
+                                                        <span className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-red-600 text-white shadow-lg shadow-red-600/20">
+                                                            Spotlight Franchise
+                                                        </span>
+                                                        {/* Dynamic Collection Logo in Hero */}
+                                                        <FranchiseHeroLogo id={heroFranchise.id} fallbackName={heroFranchise.name} apiKey={apiKey} />
+                                                        <div className="flex items-center gap-3 text-xs font-bold text-gray-300">
+                                                            <span className="text-green-400 font-extrabold">{heroFranchise.parts?.length || 0} Films</span>
+                                                            <span>•</span>
+                                                            <span className="px-2 py-0.5 rounded bg-white/10 text-white uppercase text-[9px] tracking-wider">Ultimate Collection</span>
+                                                        </div>
+                                                        <p className="text-gray-300 text-xs md:text-sm line-clamp-3 md:line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md font-medium">
+                                                            {heroFranchise.overview || "Explore the ultimate collection of films in this cinematic universe."}
+                                                        </p>
+                                                        <div className="flex flex-row items-center gap-3 w-full sm:w-auto mt-2">
+                                                            <TvFocusButton
+                                                                onClick={() => handleTmdbCollectionClick(heroFranchise.id)}
+                                                                className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-md font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+                                                            >
+                                                                <Sparkles size={18} /> Deep Dive Universe
+                                                            </TvFocusButton>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()
+                                    )}
+
+                                    <div className="px-4 md:px-12 max-w-7xl mx-auto">
+                                        {/* Title and Search Section */}
+                                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b border-white/5 pb-6">
+                                            <div>
+                                                <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight flex items-center gap-3">
+                                                    <span className="w-2.5 h-8 rounded-full bg-red-600"></span>
+                                                    Explore Universes
+                                                </h2>
+                                                <p className="text-zinc-500 text-xs md:text-sm mt-1">Immerse yourself in cinema's most iconic and expansive film franchises.</p>
                                             </div>
-                                            <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col items-start gap-3.5 md:max-w-4xl animate-in slide-in-from-bottom-8 duration-700">
-                                                <span className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-red-600 text-white shadow-lg shadow-red-600/20">
-                                                    Spotlight Franchise
-                                                </span>
-                                                {/* Dynamic Collection Logo in Hero */}
-                                                <FranchiseHeroLogo id={heroFranchise.id} fallbackName={heroFranchise.name} apiKey={apiKey} />
-                                                <div className="flex items-center gap-3 text-xs font-bold text-gray-300">
-                                                    <span className="text-green-400 font-extrabold">{heroFranchise.parts?.length || 0} Films</span>
-                                                    <span>•</span>
-                                                    <span className="px-2 py-0.5 rounded bg-white/10 text-white uppercase text-[9px] tracking-wider">Ultimate Collection</span>
-                                                </div>
-                                                <p className="text-gray-300 text-xs md:text-sm line-clamp-3 md:line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md font-medium">
-                                                    {heroFranchise.overview || "Explore the ultimate collection of films in this cinematic universe."}
-                                                </p>
-                                                <div className="flex flex-row items-center gap-3 w-full sm:w-auto mt-2">
-                                                    <TvFocusButton
-                                                        onClick={() => handleTmdbCollectionClick(heroFranchise.id)}
-                                                        className="flex-1 sm:flex-none px-6 py-2.5 text-sm sm:text-base rounded-md font-bold flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
+
+                                            {/* Search bar inside the explorer */}
+                                            <div className="relative group w-full md:w-80">
+                                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-white transition-colors" size={16} />
+                                                <input
+                                                    type="text"
+                                                    value={franchiseSearchQuery}
+                                                    onChange={(e) => setFranchiseSearchQuery(e.target.value)}
+                                                    placeholder="Search franchises..."
+                                                    className="w-full bg-[#121214] border border-white/5 hover:border-white/10 rounded-full py-2.5 pl-10 pr-4 text-xs md:text-sm focus:outline-none focus:bg-[#161619] focus:border-white/20 transition-all placeholder-gray-500 text-white shadow-inner"
+                                                />
+                                                {franchiseSearchQuery && (
+                                                    <button
+                                                        onClick={() => setFranchiseSearchQuery("")}
+                                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white rounded-full bg-white/5 hover:bg-white/10 transition-colors"
                                                     >
-                                                        <Sparkles size={18} /> Deep Dive Universe
-                                                    </TvFocusButton>
-                                                </div>
+                                                        <X size={12} />
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
-                                    );
-                                })()
-                            )}
 
-                            <div className="px-4 md:px-12 max-w-7xl mx-auto">
-                                {/* Title and Search Section */}
-                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b border-white/5 pb-6">
-                                    <div>
-                                        <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-                                            <span className="w-2.5 h-8 rounded-full bg-red-600"></span>
-                                            Explore Universes
-                                        </h2>
-                                        <p className="text-zinc-500 text-xs md:text-sm mt-1">Immerse yourself in cinema's most iconic and expansive film franchises.</p>
-                                    </div>
+                                        {/* Apple-style Filter Chips */}
+                                        <div className="flex gap-2.5 overflow-x-auto pb-4 mb-8 -mx-2 px-2 hide-scrollbar select-none">
+                                            {[
+                                                { id: "All", label: "All Franchises" },
+                                                { id: "Superheroes", label: "Marvel & DC" },
+                                                { id: "Sci-Fi", label: "Sci-Fi & Space" },
+                                                { id: "Fantasy", label: "Fantasy & Magic" },
+                                                { id: "Action", label: "Action & Thrillers" },
+                                                { id: "Animation", label: "Animation & Family" }
+                                            ].map((chip) => (
+                                                <button
+                                                    key={chip.id}
+                                                    onClick={() => {
+                                                        setActiveFranchiseCategory(chip.id);
+                                                        setFranchiseSearchQuery("");
+                                                    }}
+                                                    className={`shrink-0 px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 border ${activeFranchiseCategory === chip.id
+                                                        ? 'bg-white border-white text-black shadow-lg shadow-white/10'
+                                                        : 'bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10 hover:border-white/10'
+                                                        }`}
+                                                >
+                                                    {chip.label}
+                                                </button>
+                                            ))}
+                                        </div>
 
-                                    {/* Search bar inside the explorer */}
-                                    <div className="relative group w-full md:w-80">
-                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-white transition-colors" size={16} />
-                                        <input
-                                            type="text"
-                                            value={franchiseSearchQuery}
-                                            onChange={(e) => setFranchiseSearchQuery(e.target.value)}
-                                            placeholder="Search franchises..."
-                                            className="w-full bg-[#121214] border border-white/5 hover:border-white/10 rounded-full py-2.5 pl-10 pr-4 text-xs md:text-sm focus:outline-none focus:bg-[#161619] focus:border-white/20 transition-all placeholder-gray-500 text-white shadow-inner"
-                                        />
-                                        {franchiseSearchQuery && (
-                                            <button
-                                                onClick={() => setFranchiseSearchQuery("")}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white rounded-full bg-white/5 hover:bg-white/10 transition-colors"
-                                            >
-                                                <X size={12} />
-                                            </button>
+                                        {/* Franchise Grid */}
+                                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 lg:gap-8">
+                                            {filteredFranchises.map((franchise, idx) => {
+                                                const isLast = idx === filteredFranchises.length - 1;
+                                                return (
+                                                    <FranchiseCard
+                                                        key={franchise.id}
+                                                        franchise={franchise}
+                                                        onClick={() => handleTmdbCollectionClick(franchise.id)}
+                                                        refProp={isLast ? lastMovieElementRef : null}
+                                                        apiKey={apiKey}
+                                                    />
+                                                );
+                                            })}
+
+                                            {/* Loading skeleton placeholders */}
+                                            {loading && [...Array(6)].map((_, i) => (
+                                                <div key={i} className="aspect-[16/10] bg-white/5 rounded-2xl animate-pulse border border-white/5"></div>
+                                            ))}
+                                        </div>
+
+                                        {/* Empty search results fallback */}
+                                        {!loading && filteredFranchises.length === 0 && (
+                                            <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in duration-500">
+                                                <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 text-zinc-500 border border-white/5">
+                                                    <Layers size={24} />
+                                                </div>
+                                                <h3 className="text-lg font-bold text-white mb-1">No collections found</h3>
+                                                <p className="text-zinc-500 text-xs md:text-sm max-w-sm">Try searching for other popular movie franchises or change the category filter.</p>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
-
-                                {/* Apple-style Filter Chips */}
-                                <div className="flex gap-2.5 overflow-x-auto pb-4 mb-8 -mx-2 px-2 hide-scrollbar select-none">
-                                    {[
-                                        { id: "All", label: "All Franchises" },
-                                        { id: "Superheroes", label: "Marvel & DC" },
-                                        { id: "Sci-Fi", label: "Sci-Fi & Space" },
-                                        { id: "Fantasy", label: "Fantasy & Magic" },
-                                        { id: "Action", label: "Action & Thrillers" },
-                                        { id: "Animation", label: "Animation & Family" }
-                                    ].map((chip) => (
-                                        <button
-                                            key={chip.id}
-                                            onClick={() => {
-                                                setActiveFranchiseCategory(chip.id);
-                                                setFranchiseSearchQuery("");
-                                            }}
-                                            className={`shrink-0 px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 border ${activeFranchiseCategory === chip.id
-                                                    ? 'bg-white border-white text-black shadow-lg shadow-white/10'
-                                                    : 'bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10 hover:border-white/10'
-                                                }`}
-                                        >
-                                            {chip.label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {/* Franchise Grid */}
-                                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 lg:gap-8">
-                                    {filteredFranchises.map((franchise, idx) => {
-                                        const isLast = idx === filteredFranchises.length - 1;
-                                        return (
-                                            <FranchiseCard
-                                                key={franchise.id}
-                                                franchise={franchise}
-                                                onClick={() => handleTmdbCollectionClick(franchise.id)}
-                                                refProp={isLast ? lastMovieElementRef : null}
-                                                apiKey={apiKey}
-                                            />
-                                        );
-                                    })}
-
-                                    {/* Loading skeleton placeholders */}
-                                    {loading && [...Array(6)].map((_, i) => (
-                                        <div key={i} className="aspect-[16/10] bg-white/5 rounded-2xl animate-pulse border border-white/5"></div>
-                                    ))}
-                                </div>
-
-                                {/* Empty search results fallback */}
-                                {!loading && filteredFranchises.length === 0 && (
-                                    <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in duration-500">
-                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 text-zinc-500 border border-white/5">
-                                            <Layers size={24} />
-                                        </div>
-                                        <h3 className="text-lg font-bold text-white mb-1">No collections found</h3>
-                                        <p className="text-zinc-500 text-xs md:text-sm max-w-sm">Try searching for other popular movie franchises or change the category filter.</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    ) : selectedCategory === "Coming" ? (
-                        <div className="animate-in fade-in duration-750 pl-20 sm:pl-24 md:pl-28 pr-4 sm:pr-8 md:pr-12 py-8 md:py-10">
-                            {/* Clean Minimalist Header */}
-                            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 pb-5 border-b border-white/5 text-left">
-                                <div>
-                                    <div className="flex items-center gap-2.5 mb-1.5">
-                                        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
-                                            Upcoming Releases
-                                        </h1>
-                                        <span className="px-2.5 py-0.5 rounded-full bg-red-600/15 border border-red-500/25 text-[10px] font-semibold text-red-400 uppercase tracking-wider ml-1">
-                                            Calendar
-                                        </span>
-                                    </div>
-                                    <p className="text-xs md:text-sm text-zinc-400 font-normal">
-                                        Track confirmed premiere schedules for upcoming cinematic releases worldwide.
-                                    </p>
-                                </div>
-
-                                {/* Stats Badges */}
-                                <div className="flex items-center gap-2.5 shrink-0">
-                                    <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-zinc-300 font-medium">
-                                        <CalendarDays size={13} className="text-red-500" />
-                                        <span>{movies.length} Premieres</span>
-                                    </div>
-                                    {reminders.length > 0 && (
-                                        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-xs text-red-300 font-medium">
-                                            <Bell size={12} className="text-red-400" fill="currentColor" />
-                                            <span>{reminders.length} Reminders</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Each Date Starts on a New Line */}
-                            <div className="flex flex-col gap-10 md:gap-14 pt-4">
-                                {(() => {
-                                    const sorted = [...movies].sort((a, b) => {
-                                        const dateA = a.release_date || "9999-99-99";
-                                        const dateB = b.release_date || "9999-99-99";
-                                        return dateA.localeCompare(dateB);
-                                    });
-
-                                    const groups: { date: string; formatted: any; list: Movie[] }[] = [];
-                                    sorted.forEach((m) => {
-                                        const d = m.release_date || "TBA";
-                                        const last = groups[groups.length - 1];
-                                        if (last && last.date === d) {
-                                            last.list.push(m);
-                                        } else {
-                                            groups.push({
-                                                date: d,
-                                                formatted: formatReleaseDate(d),
-                                                list: [m]
-                                            });
-                                        }
-                                    });
-
-                                    return groups.map((group) => (
-                                        <div
-                                            key={group.date}
-                                            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-x-6 sm:gap-x-8 md:gap-x-10 gap-y-10 md:gap-y-12"
-                                        >
-                                            {group.list.map((movie, idx) => (
-                                                <ComingSoonCard
-                                                    key={movie.id}
-                                                    movie={movie}
-                                                    reminders={reminders}
-                                                    toggleReminder={toggleReminder}
-                                                    setSelectedMovie={setSelectedMovie}
-                                                    apiKey={apiKey}
-                                                    isFirstOfDate={idx === 0}
-                                                    formattedDate={group.formatted}
-                                                />
-                                            ))}
-                                        </div>
-                                    ));
-                                })()}
-                            </div>
-
-                            {movies.length === 0 && !loading && (
-                                <div className="py-24 flex flex-col items-center justify-center text-center">
-                                    <CalendarDays size={48} className="text-zinc-600 mb-3" />
-                                    <h3 className="text-base font-semibold text-white">No upcoming releases scheduled</h3>
-                                    <p className="text-xs text-zinc-500 mt-1 max-w-sm">Check back soon as theatrical schedules update regularly.</p>
-                                </div>
-                            )}
-                        </div>
-                    ) : (
-                        <>
-                            {selectedCategory !== "Coming" && selectedCategory !== "Genres" && selectedCategory !== "Franchise" && (
-                                <>
-                                    {!searchQuery && featuredMovie && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive"].includes(selectedCategory) && (
-                                        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none overflow-hidden group select-none bg-black">
-                                            {/* Backdrop Background */}
-                                            <div className="absolute inset-0">
-                                                <img
-                                                    src={featuredMovie.backdrop_path ? `${TMDB_BACKDROP_BASE}${featuredMovie.backdrop_path}` : `${TMDB_IMAGE_BASE}${featuredMovie.poster_path}`}
-                                                    alt={featuredMovie.title || featuredMovie.name}
-                                                    className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent"></div>
-                                                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303] via-[#030303]/40 to-transparent"></div>
+                            ) : selectedCategory === "Coming" ? (
+                                <div className="animate-in fade-in duration-500 px-4 sm:px-8 md:px-12 py-4 md:py-10">
+                                    {/* Clean Minimalist Header */}
+                                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 pb-2 text-left">
+                                        <div>
+                                            <div className="flex items-center gap-2.5 mb-1.5">
+                                                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+                                                    Upcoming Releases
+                                                </h1>
+                                                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.07] text-[10px] font-semibold text-white/70 uppercase tracking-wider">
+                                                    Calendar
+                                                </span>
                                             </div>
-                                            {/* Foreground details overlay */}
-                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl animate-in slide-in-from-bottom-10 duration-700 font-sans">
-                                                {featuredLogo ? (
-                                                    <img 
-                                                        src={`https://image.tmdb.org/t/p/w500${featuredLogo}`} 
-                                                        alt={featuredMovie.title || featuredMovie.name} 
-                                                        className="max-h-12 md:max-h-24 max-w-[80%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 md:mb-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] animate-in fade-in duration-300" 
-                                                    />
-                                                ) : (
-                                                    <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-2xl">
-                                                        {featuredMovie.title || featuredMovie.name}
-                                                    </h1>
-                                                )}
+                                            <p className="text-xs md:text-sm text-white/55 font-normal">
+                                                Track confirmed premiere schedules for upcoming cinematic releases worldwide.
+                                            </p>
+                                        </div>
 
-                                                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-zinc-300">
-                                                    {featuredMovie.vote_average ? (
-                                                        <span className="flex items-center gap-1 font-bold text-amber-400">
-                                                            <Star size={13} fill="currentColor" /> {featuredMovie.vote_average.toFixed(1)}
-                                                        </span>
-                                                    ) : null}
-                                                    <span className="text-zinc-600">•</span>
-                                                    <span className="font-mono text-zinc-300">{featuredMovie.release_date?.split('-')[0] || featuredMovie.first_air_date?.split('-')[0] || 'TBA'}</span>
-                                                    <span className="text-zinc-600">•</span>
-                                                    <span className="text-zinc-300 font-medium">
-                                                        {(featuredMovie.genre_ids || []).map(id => GENRES_MAP[id]).filter(Boolean).slice(0, 3).join(' • ') || 'Feature Film'}
-                                                    </span>
-                                                </div>
-
-                                                <p className="text-gray-300 text-xs md:text-lg line-clamp-2 max-w-2xl leading-relaxed drop-shadow-md">
-                                                    {featuredMovie.overview}
-                                                </p>
-
-                                                <div className="flex flex-row items-center justify-center md:justify-start gap-2.5 sm:gap-3 w-full md:w-auto mt-1 md:mt-2">
-                                                    {isExclusive && (
-                                                        <TvFocusButton
-                                                            onClick={() => setSelectedMovie(featuredMovie)}
-                                                            className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 sm:gap-2.5 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-md bg-white text-black hover:bg-white/90"
-                                                        >
-                                                            <Play size={16} className="sm:w-[18px] sm:h-[18px]" fill="currentColor" />
-                                                            <span>Watch Now</span>
-                                                        </TvFocusButton>
-                                                    )}
-                                                    <TvFocusButton
-                                                        onClick={() => setSelectedMovie(featuredMovie)}
-                                                        className="px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-base rounded-full font-bold flex items-center justify-center gap-2 sm:gap-2.5 whitespace-nowrap bg-white/20 hover:bg-white/35 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
-                                                    >
-                                                        <Info size={16} className="sm:w-[18px] sm:h-[18px]" />
-                                                        <span>More Info</span>
-                                                    </TvFocusButton>
-                                                </div>
+                                        {/* Stats Badges */}
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] text-xs text-white/80 font-medium">
+                                                <CalendarDays size={13} className="text-red-400" />
+                                                <span>{loading && movies.length === 0 ? 'Loading...' : `${movies.length} Premieres`}</span>
                                             </div>
-
-                                            {/* Carousel Indicator Dots */}
-                                            {featuredMovies.length > 1 && (
-                                                <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 z-30 flex flex-row items-center gap-1.5">
-                                                    {featuredMovies.map((_, i) => (
-                                                        <button
-                                                            key={i}
-                                                            aria-label={`Slide ${i + 1}`}
-                                                            onClick={() => setFeaturedIndex(i)}
-                                                            className={`h-1.5 rounded-full transition-all duration-300 ${featuredIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
-                                                        />
-                                                    ))}
+                                            {reminders.length > 0 && (
+                                                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/15 text-xs text-red-300 font-medium">
+                                                    <Bell size={12} className="text-red-400" fill="currentColor" />
+                                                    <span>{reminders.length} Reminders</span>
                                                 </div>
                                             )}
                                         </div>
-                                    )}
+                                    </div>
 
-                                    {!searchQuery && !featuredMovie && loading && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive"].includes(selectedCategory) && (
-                                        <div className="relative w-full h-[52vh] min-h-[380px] max-h-[480px] md:h-[80vh] md:max-h-none bg-zinc-900/40 overflow-hidden animate-pulse">
-                                            <div className="absolute bottom-0 left-0 w-full px-5 pt-6 pb-8 md:p-12 md:pb-16 flex flex-col items-center text-center md:items-start md:text-left gap-2.5 md:gap-4 md:max-w-4xl">
-                                                <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
-                                                <div className="h-3.5 w-44 bg-white/10 rounded-full" />
-                                                <div className="space-y-1.5 w-full max-w-xl">
-                                                    <div className="h-3 w-full bg-white/[0.07] rounded" />
-                                                    <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
+                                    {loading && movies.length === 0 ? (
+                                        /* Proper Loading Skeleton */
+                                        <div className="space-y-8 pt-2 animate-pulse">
+                                            {[0, 1].map((g) => (
+                                                <div key={g} className="space-y-3.5">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="h-7 w-32 rounded-full bg-white/[0.08]" />
+                                                        <div className="h-4 w-16 rounded-full bg-white/[0.05]" />
+                                                    </div>
+                                                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-2.5 sm:gap-x-3.5 gap-y-5 sm:gap-y-6">
+                                                        {[...Array(6)].map((_, idx) => (
+                                                            <div key={idx} className="flex flex-col gap-2">
+                                                                <div className="w-full aspect-[2/3] rounded-2xl bg-white/[0.06]" />
+                                                                <div className="h-3.5 w-3/4 rounded-full bg-white/[0.06]" />
+                                                                <div className="h-3 w-1/2 rounded-full bg-white/[0.04]" />
+                                                            </div>
+                                                        ))}
+                                                    </div>
                                                 </div>
-                                                <div className="flex items-center justify-center md:justify-start gap-2.5 pt-1">
-                                                    <div className="h-10 w-32 bg-white/15 rounded-full" />
-                                                    <div className="h-10 w-28 bg-white/10 rounded-full" />
-                                                </div>
-                                            </div>
-                                            <div className="absolute left-1/2 -translate-x-1/2 bottom-2.5 md:bottom-5 flex items-center gap-1.5">
-                                                <div className="h-1.5 w-5 bg-white/25 rounded-full" />
-                                                <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
-                                                <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
-                                            </div>
+                                            ))}
                                         </div>
-                                    )}
+                                    ) : movies.length > 0 ? (
+                                        /* Date-Segregated Release Groups */
+                                        <div className="flex flex-col gap-8 md:gap-10 pt-2">
+                                            {(() => {
+                                                const sorted = [...movies].sort((a, b) => {
+                                                    const dateA = a.release_date || "9999-99-99";
+                                                    const dateB = b.release_date || "9999-99-99";
+                                                    return dateA.localeCompare(dateB);
+                                                });
 
+                                                const groups: { date: string; formatted: any; list: Movie[] }[] = [];
+                                                sorted.forEach((m) => {
+                                                    const d = m.release_date || "TBA";
+                                                    const last = groups[groups.length - 1];
+                                                    if (last && last.date === d) {
+                                                        last.list.push(m);
+                                                    } else {
+                                                        groups.push({
+                                                            date: d,
+                                                            formatted: formatReleaseDate(d),
+                                                            list: [m]
+                                                        });
+                                                    }
+                                                });
 
+                                                return groups.map((group) => (
+                                                    <div key={group.date} className="space-y-3.5">
+                                                        {/* Explicit Date Section Header */}
+                                                        <div className="flex items-center gap-2.5 select-none">
+                                                            <span className="px-3.5 py-1 rounded-full bg-white/[0.08] text-xs font-bold text-white tracking-tight">
+                                                                {group.formatted?.day && group.formatted.day !== 'TBA'
+                                                                    ? `${group.formatted.day} ${group.formatted.month} ${group.formatted.year}`
+                                                                    : 'TBA'}
+                                                            </span>
+                                                            <span className="text-xs text-white/45 font-medium">
+                                                                {group.list.length} {group.list.length === 1 ? 'Release' : 'Releases'}
+                                                            </span>
+                                                        </div>
 
-                                    <div className="px-4 md:px-12 pt-3 pb-8 md:py-8 space-y-8 relative z-10">
-                                        {fetchError && !loading && !searchQuery && movies.length === 0 && (
-                                            <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in">
-                                                <CloudOff size={48} className="text-red-500 mb-4 opacity-80" />
-                                                <h3 className="text-xl font-bold text-white mb-2">Connection Issues</h3>
-                                                <p className="text-gray-400 mb-6 max-w-md">We're having trouble reaching the movie database. Your internet might be unstable.</p>
-                                                <button onClick={() => fetchMovies(1, false)} className="flex items-center gap-2 px-6 py-2 bg-white/10 hover:bg-white/20 rounded-full text-white font-bold transition-all active:scale-95">
-                                                    <RefreshCcw size={16} /> Retry Connection
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {!searchQuery && selectedCategory === "All" && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId ? (
-                                            <div className="space-y-4 animate-in fade-in duration-700 -mx-4 md:-mx-12">
-                                                {topMovies.length === 0 && loading ? (
-                                                    <div className="mb-8 px-4 md:px-12 animate-pulse">
-                                                        <div className="h-5 w-48 bg-white/10 rounded mb-4" />
-                                                        <div className="flex gap-3 md:gap-6 overflow-hidden pb-4">
-                                                            {[...Array(7)].map((_, i) => (
-                                                                <div key={i} className="w-[105px] sm:w-[120px] md:w-[128px] shrink-0 aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl" />
+                                                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-2.5 sm:gap-x-3.5 gap-y-5 sm:gap-y-6">
+                                                            {group.list.map((movie) => (
+                                                                <ComingSoonCard
+                                                                    key={movie.id}
+                                                                    movie={movie}
+                                                                    reminders={reminders}
+                                                                    toggleReminder={toggleReminder}
+                                                                    setSelectedMovie={setSelectedMovie}
+                                                                    apiKey={apiKey}
+                                                                    isFirstOfDate={false}
+                                                                    formattedDate={group.formatted}
+                                                                />
                                                             ))}
                                                         </div>
                                                     </div>
-                                                ) : topMovies.length > 0 && (
-                                                    <RankingRow title="Today's Top 10 Movies" items={topMovies} icon={TrendingUp} onMovieClick={setSelectedMovie} />
-                                                )}
-                                                {topShows.length > 0 && (
-                                                    <RankingRow title="Global Trending TV Series" items={topShows} icon={Tv} onMovieClick={setSelectedMovie} />
-                                                )}
+                                                ));
+                                            })()}
+                                        </div>
+                                    ) : (
+                                        <div className="py-16 flex items-center justify-center">
+                                            <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center">
+                                                <div className="w-12 h-12 rounded-full bg-white/[0.08] text-white/70 flex items-center justify-center mb-4">
+                                                    <CalendarDays size={22} />
+                                                </div>
+                                                <h3 className="text-base font-bold text-white mb-1.5">No upcoming releases scheduled</h3>
+                                                <p className="text-xs text-white/55 leading-relaxed">Check back soon as theatrical schedules update regularly.</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <>
+                                    {selectedCategory !== "Coming" && selectedCategory !== "Genres" && selectedCategory !== "Franchise" && (
+                                        <>
+                                            {!searchQuery && featuredMovie && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive", "Watchlist", "Favorites", "History"].includes(selectedCategory) && (
+                                                <div className="relative w-full h-[54vh] min-h-[400px] max-h-[500px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] overflow-hidden group select-none bg-[#030303]">
+                                                    {/* Backdrop Background */}
+                                                    <div className="absolute inset-0">
+                                                        <img
+                                                            src={featuredMovie.backdrop_path ? `${TMDB_BACKDROP_BASE}${featuredMovie.backdrop_path}` : `${TMDB_IMAGE_BASE}${featuredMovie.poster_path}`}
+                                                            alt={featuredMovie.title || featuredMovie.name}
+                                                            className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-[1.03]"
+                                                        />
+                                                        {/* Clean Cinematic Scrims */}
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/35 to-transparent" />
+                                                        <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#030303]/90 via-[#030303]/45 to-transparent" />
+                                                        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
+                                                    </div>
 
-                                                {/* OTT Platforms Hub Row */}
-                                                {ottPlatforms.length > 0 && (
-                                                    <div className="mb-10 px-4 md:px-12">
-                                                        <div className="flex items-center mb-4">
-                                                            <h3 className="text-lg font-bold text-white tracking-tight select-none">
-                                                                Your Platforms
-                                                            </h3>
-                                                        </div>
-                                                        {loadingPlatforms ? (
-                                                            <div className="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
-                                                                {[...Array(6)].map((_, i) => (
-                                                                    <div key={i} className="shrink-0 w-20 h-20 bg-white/5 rounded-2xl animate-pulse border border-white/5"></div>
-                                                                ))}
-                                                            </div>
+                                                    {/* Foreground Details Overlay */}
+                                                    <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 z-20 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-3.5 md:max-w-2xl animate-in slide-in-from-bottom-8 duration-700 font-sans">
+                                                        {featuredLogo ? (
+                                                            <img
+                                                                src={`https://image.tmdb.org/t/p/w500${featuredLogo}`}
+                                                                alt={featuredMovie.title || featuredMovie.name}
+                                                                className="max-h-14 md:max-h-24 max-w-[78%] md:max-w-[85%] object-contain object-center md:object-left mx-auto md:mx-0 mb-0.5 drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] animate-in fade-in duration-300"
+                                                            />
                                                         ) : (
-                                                            <div className="flex gap-4 overflow-x-auto pb-4 hide-scrollbar scroll-smooth">
-                                                                {ottPlatforms.map(platform => (
-                                                                    <OttPlatformItem
-                                                                        key={platform.provider_id}
-                                                                        platform={platform}
-                                                                        onClick={() => {
-                                                                            setActiveOtt(platform.provider_id);
-                                                                            setActiveProvider(platform);
-                                                                        }}
+                                                            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white leading-[1.08] tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+                                                                {featuredMovie.title || featuredMovie.name}
+                                                            </h1>
+                                                        )}
+
+                                                        {/* Clean Metadata Row */}
+                                                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs sm:text-sm font-medium text-white/90 drop-shadow-sm">
+                                                            {featuredMovie.vote_average ? (
+                                                                <>
+                                                                    <span className="flex items-center gap-1 font-semibold text-white">
+                                                                        <Star size={13} className="text-amber-400" fill="currentColor" />
+                                                                        {featuredMovie.vote_average.toFixed(1)}
+                                                                    </span>
+                                                                    <span className="text-white/40">·</span>
+                                                                </>
+                                                            ) : null}
+                                                            <span>{featuredMovie.release_date?.split('-')[0] || featuredMovie.first_air_date?.split('-')[0] || 'TBA'}</span>
+                                                            <span className="text-white/40">·</span>
+                                                            <span>{featuredMovie.media_type === 'tv' || (!featuredMovie.release_date && featuredMovie.first_air_date) ? 'TV Series' : 'Movie'}</span>
+                                                            {(() => {
+                                                                const genres = (featuredMovie.genre_ids || []).map(id => GENRES_MAP[id]).filter(Boolean).slice(0, 2);
+                                                                return genres.length > 0 ? (
+                                                                    <>
+                                                                        <span className="text-white/40">·</span>
+                                                                        <span className="text-white/85">{genres.join(', ')}</span>
+                                                                    </>
+                                                                ) : null;
+                                                            })()}
+                                                        </div>
+
+                                                        {/* Concise Overview */}
+                                                        <p className="text-white/80 text-xs sm:text-sm md:text-[15px] line-clamp-2 md:line-clamp-3 max-w-xl leading-relaxed drop-shadow-sm">
+                                                            {featuredMovie.overview}
+                                                        </p>
+
+                                                        {/* Action Buttons */}
+                                                        <div className="flex flex-row items-center justify-center md:justify-start gap-3 w-full md:w-auto mt-1">
+                                                            {isExclusive && (
+                                                                <TvFocusButton
+                                                                    onClick={() => setSelectedMovie(featuredMovie)}
+                                                                    className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] active:scale-95 shadow-lg bg-white text-black hover:bg-white/90"
+                                                                >
+                                                                    <Play size={15} fill="currentColor" />
+                                                                    <span>Play</span>
+                                                                </TvFocusButton>
+                                                            )}
+                                                            <TvFocusButton
+                                                                onClick={() => setSelectedMovie(featuredMovie)}
+                                                                className="px-5 sm:px-6 py-2.5 text-xs sm:text-sm rounded-full font-semibold flex items-center justify-center gap-2 whitespace-nowrap bg-white/15 hover:bg-white/25 backdrop-blur-md text-white transition-all hover:scale-[1.02] active:scale-95"
+                                                            >
+                                                                <Info size={15} />
+                                                                <span>More info</span>
+                                                            </TvFocusButton>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Bottom-Right Trending Badge + Carousel Dots */}
+                                                    <div className="hidden md:flex flex-col items-end gap-3.5 absolute right-14 bottom-12 z-30">
+                                                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md shadow-lg">
+                                                            <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-black tracking-wider text-white uppercase">TOP 10</span>
+                                                            <span className="text-xs font-medium text-white/90">#{featuredIndex + 1} in Trending</span>
+                                                        </div>
+                                                        {featuredMovies.length > 1 && (
+                                                            <div className="flex flex-row items-center gap-1.5 pr-1">
+                                                                {featuredMovies.map((_, i) => (
+                                                                    <button
+                                                                        key={i}
+                                                                        aria-label={`Slide ${i + 1}`}
+                                                                        onClick={() => setFeaturedIndex(i)}
+                                                                        className={`h-1.5 rounded-full transition-all duration-300 ${featuredIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/60'}`}
                                                                     />
                                                                 ))}
                                                             </div>
                                                         )}
                                                     </div>
-                                                )}
 
-                                                <ContinueWatchingRow 
-                                                    watchedMovies={watched} 
-                                                    onMovieClick={setSelectedMovie} 
-                                                    onExpand={() => setExpandedCategory({ title: "Continue Watching", items: watched.filter(m => m.play_progress && m.play_progress > 0 && m.play_progress < 95) })}
-                                                />
+                                                    {/* Mobile Carousel Dots */}
+                                                    {featuredMovies.length > 1 && (
+                                                        <div className="flex md:hidden absolute left-1/2 -translate-x-1/2 bottom-2.5 z-30 flex-row items-center gap-1.5">
+                                                            {featuredMovies.map((_, i) => (
+                                                                <button
+                                                                    key={i}
+                                                                    aria-label={`Slide ${i + 1}`}
+                                                                    onClick={() => setFeaturedIndex(i)}
+                                                                    className={`h-1.5 rounded-full transition-all duration-300 ${featuredIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/55'}`}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
 
-                                                {missedSequels.length > 0 && (
-                                                    <MovieRow
-                                                        title="Missed Sequels & Next Seasons"
-                                                        movies={missedSequels}
-                                                        onMovieClick={setSelectedMovie}
-                                                        sortOption={sortOption}
-                                                        selectedLanguage={selectedLanguage}
-                                                        onExpand={() => setExpandedCategory({ title: "Missed Sequels & Next Seasons", items: missedSequels })}
-                                                    />
-                                                )}
-
-                                                {watched.length > 0 && (
-                                                    <MovieRow
-                                                        title="Watch Again"
-                                                        movies={watched.filter(m => !m.play_progress || m.play_progress >= 95)}
-                                                        onMovieClick={setSelectedMovie}
-                                                        sortOption={sortOption}
-                                                        selectedLanguage={selectedLanguage}
-                                                        onExpand={() => setExpandedCategory({ title: "Watch Again", items: watched.filter(m => !m.play_progress || m.play_progress >= 95) })}
-                                                    />
-                                                )}
-
-                                                {recBaseMovie && recommendations.length > 0 && (
-                                                    <MovieRow
-                                                        title={`Because You Watched ${recBaseMovie.title || recBaseMovie.name}`}
-                                                        movies={recommendations}
-                                                        onMovieClick={setSelectedMovie}
-                                                        sortOption={sortOption}
-                                                        selectedLanguage={selectedLanguage}
-                                                        onExpand={() => setExpandedCategory({
-                                                            title: `Because You Watched ${recBaseMovie.title || recBaseMovie.name}`,
-                                                            items: recommendations,
-                                                            endpoint: `${TMDB_BASE_URL}/${recBaseMovie.media_type || (recBaseMovie.first_air_date ? 'tv' : 'movie')}/${recBaseMovie.id}/recommendations`,
-                                                            mediaType: recBaseMovie.media_type || (recBaseMovie.first_air_date ? 'tv' : 'movie')
-                                                        })}
-                                                    />
-                                                )}
-
-                                                <PopularGenresRow apiKey={apiKey} onGenreSelect={(genreName) => { resetFilters(); setSelectedCategory(genreName); }} />
-
-                                                {activeCategories.slice(2).map(cat => {
-                                                    if (cat.type === 'header') {
-                                                        return (
-                                                            <div key={cat.id} className="pt-10 pb-1 px-4 md:px-12 animate-in fade-in duration-500 text-left">
-                                                                <h2 className="text-xs md:text-sm font-semibold tracking-[0.25em] text-zinc-500 uppercase">
-                                                                    {cat.title}
-                                                                </h2>
-                                                            </div>
-                                                        );
-                                                    }
-                                                    return (
-                                                        <MovieRow
-                                                            key={cat.id}
-                                                            title={cat.title}
-                                                            endpoint={cat.endpoint}
-                                                            mediaType={cat.mediaType}
-                                                            apiKey={apiKey}
-                                                            onMovieClick={setSelectedMovie}
-                                                            sortOption={sortOption}
-                                                            selectedLanguage={selectedLanguage}
-                                                            onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
-                                                        />
-                                                    );
-                                                })}
-                                                {/* Category Row Skeletons as Loader at the bottom */}
-                                                <div className="space-y-4 animate-pulse mt-8 pb-10">
-                                                    <div className="flex items-center gap-2 px-4 md:px-12 mb-4">
-                                                        <div className="w-1.5 h-5 bg-zinc-800 rounded-full"></div>
-                                                        <div className="h-5 w-40 bg-zinc-800 rounded-full"></div>
+                                            {!searchQuery && !featuredMovie && loading && !tmdbCollectionId && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Deep Dive", "Watchlist", "Favorites", "History"].includes(selectedCategory) && (
+                                                <div className="relative w-full h-[54vh] min-h-[400px] max-h-[500px] md:h-[84vh] md:min-h-[580px] md:max-h-[820px] bg-zinc-900/40 overflow-hidden animate-pulse">
+                                                    <div className="absolute bottom-8 md:bottom-16 left-0 w-full px-5 sm:px-8 md:px-14 lg:px-16 flex flex-col items-center text-center md:items-start md:text-left gap-3 md:gap-3.5 md:max-w-2xl">
+                                                        <div className="h-10 md:h-16 w-56 md:w-96 bg-white/10 rounded-xl" />
+                                                        <div className="h-3.5 w-48 bg-white/10 rounded-full" />
+                                                        <div className="space-y-1.5 w-full max-w-xl">
+                                                            <div className="h-3 w-full bg-white/[0.07] rounded" />
+                                                            <div className="h-3 w-4/5 mx-auto md:mx-0 bg-white/[0.07] rounded" />
+                                                        </div>
+                                                        <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
+                                                            <div className="h-10 w-28 bg-white/15 rounded-full" />
+                                                            <div className="h-10 w-32 bg-white/10 rounded-full" />
+                                                        </div>
                                                     </div>
-                                                    <div className="flex gap-5 overflow-hidden px-4 md:px-12">
-                                                         {[...Array(6)].map((_, i) => (
-                                                             <div key={i} className="w-[125px] sm:w-[145px] md:w-[150px] shrink-0 aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl"></div>
-                                                         ))}
+                                                    <div className="hidden md:flex items-center gap-1.5 absolute right-14 bottom-12">
+                                                        <div className="h-1.5 w-5 bg-white/25 rounded-full" />
+                                                        <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
+                                                        <div className="h-1.5 w-1.5 bg-white/10 rounded-full" />
                                                     </div>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-8">
-                                                {!searchQuery && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Watchlist", "Favorites", "History"].includes(selectedCategory) && !tmdbCollectionId ? (
+                                            )}
+
+
+
+                                            <div className="px-4 md:px-12 pt-3 pb-8 md:py-8 space-y-8 relative z-10">
+                                                {fetchError && !loading && !searchQuery && movies.length === 0 && (
+                                                    <div className="px-4 py-20 flex items-center justify-center">
+                                                        <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-300">
+                                                            <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-4">
+                                                                <CloudOff size={22} />
+                                                            </div>
+                                                            <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mb-1.5">Connection Issues</h3>
+                                                            <p className="text-xs text-white/55 leading-relaxed mb-5">We're having trouble reaching the movie database. Your internet might be unstable.</p>
+                                                            <button onClick={() => fetchMovies(1, false)} className="flex items-center gap-2 px-5 py-2.5 liquid-glass-active hover:bg-white/[0.16] rounded-full text-xs font-semibold transition-all active:scale-95 cursor-pointer">
+                                                                <RefreshCcw size={14} />
+                                                                <span>Retry Connection</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {!searchQuery && selectedCategory === "All" && !currentCollection && !activeCountry && !activeKeyword && !tmdbCollectionId ? (
                                                     <div className="space-y-4 animate-in fade-in duration-700 -mx-4 md:-mx-12">
-                                                        {activeCategoryRows.map(cat => (
+                                                        {topMovies.length === 0 && loading ? (
+                                                            <div className="mb-8 px-4 md:px-12 animate-pulse">
+                                                                <div className="h-5 w-48 bg-white/10 rounded mb-4" />
+                                                                <div className="flex gap-3 md:gap-6 overflow-hidden pb-4">
+                                                                    {[...Array(7)].map((_, i) => (
+                                                                        <div key={i} className="w-[105px] sm:w-[120px] md:w-[128px] shrink-0 aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl" />
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        ) : topMovies.length > 0 && (
+                                                            <RankingRow title="Today's Top 10 Movies" items={topMovies} icon={TrendingUp} onMovieClick={setSelectedMovie} />
+                                                        )}
+                                                        {topShows.length > 0 && (
+                                                            <RankingRow title="Global Trending TV Series" items={topShows} icon={Tv} onMovieClick={setSelectedMovie} />
+                                                        )}
+
+                                                        {/* OTT Platforms Hub Row */}
+                                                        {ottPlatforms.length > 0 && (
+                                                            <div className="mb-10 px-4 md:px-12">
+                                                                <div className="flex items-center mb-4">
+                                                                    <h3 className="text-lg font-bold text-white tracking-tight select-none">
+                                                                        Your Platforms
+                                                                    </h3>
+                                                                </div>
+                                                                {loadingPlatforms ? (
+                                                                    <div className="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
+                                                                        {[...Array(6)].map((_, i) => (
+                                                                            <div key={i} className="shrink-0 w-20 h-20 bg-white/5 rounded-2xl animate-pulse border border-white/5"></div>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="flex gap-4 overflow-x-auto pb-4 hide-scrollbar scroll-smooth">
+                                                                        {ottPlatforms.map(platform => (
+                                                                            <OttPlatformItem
+                                                                                key={platform.provider_id}
+                                                                                platform={platform}
+                                                                                onClick={() => {
+                                                                                    setActiveOtt(platform.provider_id);
+                                                                                    setActiveProvider(platform);
+                                                                                }}
+                                                                            />
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        <ContinueWatchingRow
+                                                            watchedMovies={watched}
+                                                            onMovieClick={setSelectedMovie}
+                                                            onExpand={() => setExpandedCategory({ title: "Continue Watching", items: watched.filter(m => m.play_progress && m.play_progress > 0 && m.play_progress < 95) })}
+                                                        />
+
+                                                        {missedSequels.length > 0 && (
                                                             <MovieRow
-                                                                key={cat.id}
-                                                                title={cat.title}
-                                                                endpoint={cat.endpoint}
-                                                                mediaType={cat.mediaType}
-                                                                apiKey={apiKey}
+                                                                title="Missed Sequels & Next Seasons"
+                                                                movies={missedSequels}
                                                                 onMovieClick={setSelectedMovie}
                                                                 sortOption={sortOption}
                                                                 selectedLanguage={selectedLanguage}
-                                                                onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
+                                                                onExpand={() => setExpandedCategory({ title: "Missed Sequels & Next Seasons", items: missedSequels })}
                                                             />
-                                                        ))}
+                                                        )}
+
+                                                        {watched.length > 0 && (
+                                                            <MovieRow
+                                                                title="Watch Again"
+                                                                movies={watched.filter(m => !m.play_progress || m.play_progress >= 95)}
+                                                                onMovieClick={setSelectedMovie}
+                                                                sortOption={sortOption}
+                                                                selectedLanguage={selectedLanguage}
+                                                                onExpand={() => setExpandedCategory({ title: "Watch Again", items: watched.filter(m => !m.play_progress || m.play_progress >= 95) })}
+                                                            />
+                                                        )}
+
+                                                        {recBaseMovie && recommendations.length > 0 && (
+                                                            <MovieRow
+                                                                title={`Because You Watched ${recBaseMovie.title || recBaseMovie.name}`}
+                                                                movies={recommendations}
+                                                                onMovieClick={setSelectedMovie}
+                                                                sortOption={sortOption}
+                                                                selectedLanguage={selectedLanguage}
+                                                                onExpand={() => setExpandedCategory({
+                                                                    title: `Because You Watched ${recBaseMovie.title || recBaseMovie.name}`,
+                                                                    items: recommendations,
+                                                                    endpoint: `${TMDB_BASE_URL}/${recBaseMovie.media_type || (recBaseMovie.first_air_date ? 'tv' : 'movie')}/${recBaseMovie.id}/recommendations`,
+                                                                    mediaType: recBaseMovie.media_type || (recBaseMovie.first_air_date ? 'tv' : 'movie')
+                                                                })}
+                                                            />
+                                                        )}
+
+                                                        <PopularGenresRow apiKey={apiKey} onGenreSelect={(genreName) => { resetFilters(); setSelectedCategory(genreName); }} />
+
+                                                        {activeCategories.slice(2).map(cat => {
+                                                            if (cat.type === 'header') {
+                                                                return (
+                                                                    <div key={cat.id} className="pt-10 pb-1 px-4 md:px-12 animate-in fade-in duration-500 text-left">
+                                                                        <h2 className="text-xs md:text-sm font-semibold tracking-[0.25em] text-zinc-500 uppercase">
+                                                                            {cat.title}
+                                                                        </h2>
+                                                                    </div>
+                                                                );
+                                                            }
+                                                            return (
+                                                                <MovieRow
+                                                                    key={cat.id}
+                                                                    title={cat.title}
+                                                                    endpoint={cat.endpoint}
+                                                                    mediaType={cat.mediaType}
+                                                                    apiKey={apiKey}
+                                                                    onMovieClick={setSelectedMovie}
+                                                                    sortOption={sortOption}
+                                                                    selectedLanguage={selectedLanguage}
+                                                                    onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
+                                                                />
+                                                            );
+                                                        })}
+                                                        {/* Category Row Skeletons as Loader at the bottom */}
                                                         <div className="space-y-4 animate-pulse mt-8 pb-10">
                                                             <div className="flex items-center gap-2 px-4 md:px-12 mb-4">
                                                                 <div className="w-1.5 h-5 bg-zinc-800 rounded-full"></div>
@@ -5029,88 +5159,244 @@ export default function App() {
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <>
-                                                        {searchQuery ? (
-                                                            <SearchPage
-                                                                initialQuery={searchQuery}
-                                                                onQueryChange={(q) => {
-                                                                    setSearchQuery(q);
-                                                                    setSearchInput(q);
-                                                                }}
-                                                                onClearSearch={() => {
-                                                                    resetFilters();
-                                                                    resetToHome();
-                                                                }}
-                                                                apiKey={apiKey}
-                                                                isAiSearchActive={isAiSearchActive}
-                                                                onToggleAiSearch={() => setIsAiSearchActive(!isAiSearchActive)}
-                                                                onSelectMovie={setSelectedMovie}
-                                                                onSelectManga={(mangaId) => {
-                                                                    resetFilters();
-                                                                    setSelectedCategory("Manga");
-                                                                    setSelectedMangaId(mangaId);
-                                                                }}
-                                                                onSelectPerson={(personId) => setSelectedPersonId(personId)}
-                                                                onSelectCollection={(colId) => handleTmdbCollectionClick(Number(colId))}
-                                                                watched={watched}
-                                                                onToggleWatched={handleToggleWatched}
-                                                            />
-                                                        ) : (
-                                                            <>
-                                                                {matchingCollections.length > 0 && (
-                                                                    <div className="space-y-6 -mx-4 md:-mx-12">
-                                                                        {matchingCollections.map(cat => (
-                                                                            <MovieRow
-                                                                                key={cat.id}
-                                                                                title={cat.title}
-                                                                                endpoint={cat.endpoint}
-                                                                                mediaType={cat.mediaType}
-                                                                                apiKey={apiKey}
-                                                                                onMovieClick={setSelectedMovie}
-                                                                                sortOption={sortOption}
-                                                                                selectedLanguage={selectedLanguage}
-                                                                                onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
-                                                                            />
+                                                    <div className="space-y-8">
+                                                        {!searchQuery && !["People", "Coming", "Collections", "Genres", "Franchise", "Anime", "AnimeCommunity", "Manga", "Watchlist", "Favorites", "History"].includes(selectedCategory) && !tmdbCollectionId ? (
+                                                            <div className="space-y-4 animate-in fade-in duration-700 -mx-4 md:-mx-12">
+                                                                {activeCategoryRows.map(cat => (
+                                                                    <MovieRow
+                                                                        key={cat.id}
+                                                                        title={cat.title}
+                                                                        endpoint={cat.endpoint}
+                                                                        mediaType={cat.mediaType}
+                                                                        apiKey={apiKey}
+                                                                        onMovieClick={setSelectedMovie}
+                                                                        sortOption={sortOption}
+                                                                        selectedLanguage={selectedLanguage}
+                                                                        onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
+                                                                    />
+                                                                ))}
+                                                                <div className="space-y-4 animate-pulse mt-8 pb-10">
+                                                                    <div className="flex items-center gap-2 px-4 md:px-12 mb-4">
+                                                                        <div className="w-1.5 h-5 bg-zinc-800 rounded-full"></div>
+                                                                        <div className="h-5 w-40 bg-zinc-800 rounded-full"></div>
+                                                                    </div>
+                                                                    <div className="flex gap-5 overflow-hidden px-4 md:px-12">
+                                                                        {[...Array(6)].map((_, i) => (
+                                                                            <div key={i} className="w-[125px] sm:w-[145px] md:w-[150px] shrink-0 aspect-[2/3] bg-zinc-900 border border-white/5 rounded-xl"></div>
                                                                         ))}
                                                                     </div>
-                                                                )}
-                                                                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8 animate-in fade-in duration-700">
-                                                                    {movies.map((movie, idx) => (
-                                                                        <div key={`${movie.id}-${idx}`} ref={idx === movies.length - 1 ? lastMovieElementRef : null} className="animate-in fade-in zoom-in-95 duration-500" style={{ animationDelay: `${idx * 50}ms` }}>
-                                                                            {selectedCategory !== "People" ? (
-                                                                                <MovieCard
-                                                                                    movie={movie}
-                                                                                    onClick={setSelectedMovie}
-                                                                                    isWatched={watched.some(m => m.id === movie.id)}
-                                                                                    onToggleWatched={handleToggleWatched}
-                                                                                    horizontal={false}
-                                                                                />
-                                                                            ) : (
-                                                                                <PersonCard person={movie} onClick={(id) => setSelectedPersonId(id)} />
-                                                                            )}
-                                                                        </div>
-                                                                    ))}
-                                                                    {loading && [...Array(12)].map((_, i) => <MovieSkeleton key={`skel-${i}`} isAi={isAiSearchActive} />)}
                                                                 </div>
+                                                            </div>
+                                                        ) : (
+                                                            <>
+                                                                {searchQuery ? (
+                                                                    <SearchPage
+                                                                        initialQuery={searchQuery}
+                                                                        onQueryChange={(q) => {
+                                                                            setSearchQuery(q);
+                                                                            setSearchInput(q);
+                                                                        }}
+                                                                        onClearSearch={() => {
+                                                                            resetFilters();
+                                                                            resetToHome();
+                                                                        }}
+                                                                        apiKey={apiKey}
+                                                                        isAiSearchActive={isAiSearchActive}
+                                                                        onToggleAiSearch={() => setIsAiSearchActive(!isAiSearchActive)}
+                                                                        onSelectMovie={setSelectedMovie}
+                                                                        onSelectManga={(mangaId) => {
+                                                                            resetFilters();
+                                                                            setSelectedCategory("Manga");
+                                                                            setSelectedMangaId(mangaId);
+                                                                        }}
+                                                                        onSelectPerson={(personId) => setSelectedPersonId(personId)}
+                                                                        onSelectCollection={(colId) => handleTmdbCollectionClick(Number(colId))}
+                                                                        watched={watched}
+                                                                        onToggleWatched={handleToggleWatched}
+                                                                    />
+                                                                ) : (
+                                                                    <>
+                                                                        {matchingCollections.length > 0 && (
+                                                                            <div className="space-y-6 -mx-4 md:-mx-12">
+                                                                                {matchingCollections.map(cat => (
+                                                                                    <MovieRow
+                                                                                        key={cat.id}
+                                                                                        title={cat.title}
+                                                                                        endpoint={cat.endpoint}
+                                                                                        mediaType={cat.mediaType}
+                                                                                        apiKey={apiKey}
+                                                                                        onMovieClick={setSelectedMovie}
+                                                                                        sortOption={sortOption}
+                                                                                        selectedLanguage={selectedLanguage}
+                                                                                        onExpand={() => setExpandedCategory({ title: cat.title, items: [], endpoint: cat.endpoint, mediaType: cat.mediaType })}
+                                                                                    />
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+                                                                        {["Watchlist", "Favorites", "History"].includes(selectedCategory) && (
+                                                                            <div className="relative z-30 mb-6 pt-2 md:pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in fade-in duration-300">
+                                                                                <div className="flex items-center gap-3.5">
+                                                                                    <div className="w-10 h-10 rounded-full bg-white/[0.08] text-white/85 flex items-center justify-center shrink-0">
+                                                                                        {selectedCategory === "Watchlist" ? <Bookmark size={18} /> : selectedCategory === "Favorites" ? <Heart size={18} /> : <History size={18} />}
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <div className="flex items-center gap-2.5">
+                                                                                            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                                                                                                {selectedCategory === "Watchlist" ? "My Watchlist" : selectedCategory === "Favorites" ? "My Favorites" : "Watch History"}
+                                                                                            </h1>
+                                                                                            <span className="px-2.5 py-0.5 rounded-full bg-white/[0.07] text-[11px] font-semibold text-white/70">
+                                                                                                {movies.length}
+                                                                                            </span>
+                                                                                        </div>
+                                                                                        <p className="text-xs text-white/50 mt-0.5">
+                                                                                            {selectedCategory === "Watchlist"
+                                                                                                ? "Titles you saved to watch later"
+                                                                                                : selectedCategory === "Favorites"
+                                                                                                    ? "Your favorite movies and series"
+                                                                                                    : "Recently watched titles"}
+                                                                                        </p>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                                                    <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                                                                                        {(["Watchlist", "Favorites", "History"] as const).map((tab) => {
+                                                                                            const active = selectedCategory === tab;
+                                                                                            return (
+                                                                                                <button
+                                                                                                    key={tab}
+                                                                                                    onClick={() => { resetFilters(); setSelectedCategory(tab); }}
+                                                                                                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${active
+                                                                                                        ? 'liquid-glass-active'
+                                                                                                        : 'bg-white/[0.06] text-white/65 hover:text-white hover:bg-white/[0.12]'
+                                                                                                        }`}
+                                                                                                >
+                                                                                                    {tab}
+                                                                                                </button>
+                                                                                            );
+                                                                                        })}
+                                                                                    </div>
+
+                                                                                    {/* Library Sort Dropdown */}
+                                                                                    <div className="relative shrink-0">
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() => setIsLibrarySortOpen(!isLibrarySortOpen)}
+                                                                                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white/85 hover:text-white transition-all active:scale-95 cursor-pointer"
+                                                                                        >
+                                                                                            <Filter size={12} className="text-white/65" />
+                                                                                            <span>
+                                                                                                {librarySort === 'recent'
+                                                                                                    ? 'Newest'
+                                                                                                    : librarySort === 'oldest'
+                                                                                                        ? 'Oldest'
+                                                                                                        : librarySort === 'rating'
+                                                                                                            ? 'Top Rated'
+                                                                                                            : librarySort === 'release_new'
+                                                                                                                ? 'Release Year'
+                                                                                                                : 'A–Z'}
+                                                                                            </span>
+                                                                                            <ChevronDown size={12} className={`text-white/55 transition-transform duration-200 ${isLibrarySortOpen ? 'rotate-180' : ''}`} />
+                                                                                        </button>
+
+                                                                                        {isLibrarySortOpen && (
+                                                                                            <>
+                                                                                                <div className="fixed inset-0 z-40" onClick={() => setIsLibrarySortOpen(false)} />
+                                                                                                <div className="absolute right-0 mt-2 w-48 liquid-glass-panel rounded-2xl p-1.5 z-50 flex flex-col gap-0.5 animate-in fade-in slide-in-from-top-2 duration-200 origin-top-right">
+                                                                                                    {[
+                                                                                                        { id: 'recent' as const, label: 'Newest to Oldest' },
+                                                                                                        { id: 'oldest' as const, label: 'Oldest to Newest' },
+                                                                                                        { id: 'rating' as const, label: 'Highest Rated' },
+                                                                                                        { id: 'release_new' as const, label: 'Release Year' },
+                                                                                                        { id: 'title' as const, label: 'Title (A–Z)' },
+                                                                                                    ].map((opt) => (
+                                                                                                        <button
+                                                                                                            key={opt.id}
+                                                                                                            type="button"
+                                                                                                            onClick={() => {
+                                                                                                                setLibrarySort(opt.id);
+                                                                                                                setIsLibrarySortOpen(false);
+                                                                                                            }}
+                                                                                                            className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
+                                                                                                                librarySort === opt.id
+                                                                                                                    ? 'liquid-glass-active'
+                                                                                                                    : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
+                                                                                                            }`}
+                                                                                                        >
+                                                                                                            <span>{opt.label}</span>
+                                                                                                            {librarySort === opt.id && <Check size={12} />}
+                                                                                                        </button>
+                                                                                                    ))}
+                                                                                                </div>
+                                                                                            </>
+                                                                                        )}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+                                                                        {["Watchlist", "Favorites", "History"].includes(selectedCategory) && movies.length === 0 ? (
+                                                                            <div className="py-16 flex items-center justify-center">
+                                                                                <div className="liquid-glass-panel rounded-3xl p-7 max-w-sm w-full flex flex-col items-center text-center">
+                                                                                    <div className="w-12 h-12 rounded-full bg-white/[0.08] text-white/70 flex items-center justify-center mb-4">
+                                                                                        {selectedCategory === "Watchlist" ? <Bookmark size={20} /> : selectedCategory === "Favorites" ? <Heart size={20} /> : <History size={20} />}
+                                                                                    </div>
+                                                                                    <h3 className="text-base font-bold text-white mb-1.5">
+                                                                                        No {selectedCategory.toLowerCase()} yet
+                                                                                    </h3>
+                                                                                    <p className="text-xs text-white/55 leading-relaxed mb-5">
+                                                                                        {selectedCategory === "Watchlist"
+                                                                                            ? "Save movies and shows to your watchlist to find them easily here."
+                                                                                            : selectedCategory === "Favorites"
+                                                                                                ? "Heart your favorite titles and they will appear here."
+                                                                                                : "Titles you watch will show up in your history."}
+                                                                                    </p>
+                                                                                    <button
+                                                                                        onClick={resetToHome}
+                                                                                        className="px-5 py-2 rounded-full liquid-glass-active hover:bg-white/[0.16] text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+                                                                                    >
+                                                                                        Explore Titles
+                                                                                    </button>
+                                                                                </div>
+                                                                            </div>
+                                                                        ) : (
+                                                                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-2.5 sm:gap-x-3.5 gap-y-5 sm:gap-y-6 animate-in fade-in duration-700">
+                                                                            {movies.map((movie, idx) => (
+                                                                                <div key={`${movie.id}-${idx}`} ref={idx === movies.length - 1 ? lastMovieElementRef : null} className="animate-in fade-in zoom-in-95 duration-500" style={{ animationDelay: `${Math.min(idx, 12) * 30}ms` }}>
+                                                                                    {selectedCategory !== "People" ? (
+                                                                                        <MovieCard
+                                                                                            movie={movie}
+                                                                                            onClick={setSelectedMovie}
+                                                                                            isWatched={watched.some(m => m.id === movie.id)}
+                                                                                            onToggleWatched={handleToggleWatched}
+                                                                                            horizontal={false}
+                                                                                            className="w-full"
+                                                                                        />
+                                                                                    ) : (
+                                                                                        <PersonCard person={movie} onClick={(id) => setSelectedPersonId(id)} />
+                                                                                    )}
+                                                                                </div>
+                                                                            ))}
+                                                                            {loading && [...Array(12)].map((_, i) => <MovieSkeleton key={`skel-${i}`} isAi={isAiSearchActive} />)}
+                                                                        </div>
+                                                                        )}
+                                                                    </>
+                                                                )}
                                                             </>
                                                         )}
-                                                    </>
+                                                    </div>
+                                                )}
+
+                                                {!loading && !fetchError && !searchQuery && movies.length === 0 && !["Watchlist", "Favorites", "History"].includes(selectedCategory) && (
+                                                    <div className="text-center py-20 opacity-50 flex flex-col items-center animate-in fade-in zoom-in">
+                                                        <Ghost size={48} className="mb-4 text-white/20" /> <p>No results found.</p>
+                                                    </div>
                                                 )}
                                             </div>
-                                        )}
-
-                                        {!loading && !fetchError && !searchQuery && movies.length === 0 && (
-                                            <div className="text-center py-20 opacity-50 flex flex-col items-center animate-in fade-in zoom-in">
-                                                <Ghost size={48} className="mb-4 text-white/20" /> <p>No results found.</p>
-                                            </div>
-                                        )}
-                                    </div>
+                                        </>
+                                    )}
                                 </>
                             )}
-                        </>
+                        </div>
                     )}
-                </div>
-            )}
                 </main>
             </div>
 
@@ -5154,8 +5440,8 @@ export default function App() {
                         setSelectedStudioName(name);
                         setIsAnimeStudio(!!isAnime);
                     }}
-                    onCharacterClick={(id) => { 
-                        setSelectedCharacterId(id); 
+                    onCharacterClick={(id) => {
+                        setSelectedCharacterId(id);
                     }}
                     onToggleWatchlist={(m) => toggleList(watchlist, setWatchlist, 'movieverse_watchlist', m)}
                     isWatchlisted={watchlist.some(m => m.id === selectedMovie.id)}
@@ -5199,9 +5485,9 @@ export default function App() {
                     onShowFullCrewChange={setShowDetailsCrew}
                 />
             )}
-            <PersonPage 
-                key={(selectedPersonId || 0) + (selectedPersonName || '')} 
-                personId={selectedPersonId || 0} 
+            <PersonPage
+                key={(selectedPersonId || 0) + (selectedPersonName || '')}
+                personId={selectedPersonId || 0}
                 personName={selectedPersonName}
                 isAniListStaff={isPersonAniListStaff}
                 onClose={() => {
@@ -5209,8 +5495,8 @@ export default function App() {
                     setSelectedPersonName(null);
                     setIsPersonAniListStaff(false);
                 }}
-                apiKey={apiKey} 
-                onMovieClick={(m) => { setSelectedPersonId(null); setSelectedPersonName(null); setIsPersonAniListStaff(false); setSelectedMovie(m); }} 
+                apiKey={apiKey}
+                onMovieClick={(m) => { setSelectedPersonId(null); setSelectedPersonName(null); setIsPersonAniListStaff(false); setSelectedMovie(m); }}
                 onCharacterClick={(id) => { setSelectedPersonId(null); setSelectedPersonName(null); setIsPersonAniListStaff(false); setSelectedCharacterId(id); }}
                 onMangaSelect={(id) => {
                     setSelectedPersonId(null);
@@ -5360,32 +5646,32 @@ export default function App() {
 
             {/* Mobile More Sheet Backdrop */}
             <div
-                className={`fixed inset-0 z-[75] ${isTV ? 'hidden' : 'md:hidden'} transition-all duration-300 ${isBrowseOpen ? 'visible opacity-100 pointer-events-auto bg-black/70 backdrop-blur-sm' : 'invisible opacity-0 pointer-events-none bg-black/0 backdrop-blur-none'}`}
+                className={`fixed inset-0 z-[75] ${isTV ? 'hidden' : 'md:hidden'} transition-all duration-300 ${isBrowseOpen ? 'visible opacity-100 pointer-events-auto bg-black/55 backdrop-blur-sm' : 'invisible opacity-0 pointer-events-none bg-black/0 backdrop-blur-none'}`}
                 onClick={() => setIsBrowseOpen(false)}
             />
 
             {/* Mobile Merged "More" Sheet (Browse + Profile & Library) */}
-            <div 
+            <div
                 style={{
-                    bottom: 'calc(5.25rem + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))'
+                    bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))'
                 }}
-                className={`fixed left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[390px] z-[85] max-h-[75vh] overflow-y-auto ${isTV ? 'hidden' : 'md:hidden'} bg-[#0e0e11]/98 backdrop-blur-3xl border border-white/[0.05] rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] p-5 pb-6 space-y-5 transition-all duration-300 transform origin-bottom select-none custom-scrollbar ${isBrowseOpen ? 'visible opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'invisible opacity-0 scale-95 translate-y-4 pointer-events-none'}`}
+                className={`fixed left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[380px] z-[85] max-h-[74vh] overflow-y-auto hide-scrollbar ${isTV ? 'hidden' : 'md:hidden'} liquid-glass-panel rounded-3xl p-4 pb-5 space-y-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] transform origin-bottom select-none ${isBrowseOpen ? 'visible opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'invisible opacity-0 scale-95 translate-y-4 pointer-events-none'}`}
             >
                 {/* Drag Handle */}
-                <div className="w-10 h-1 rounded-full bg-white/15 mx-auto -mt-1 mb-2" />
+                <div className="w-9 h-1 rounded-full bg-white/15 mx-auto -mt-0.5 mb-1" />
 
                 {/* 1. Profile Header Card */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.04]">
+                <div className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.06]">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm text-white overflow-hidden shrink-0 shadow-md ${userProfile?.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-950'}`}>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white overflow-hidden shrink-0 ${userProfile?.avatarBackground || 'bg-gradient-to-br from-red-600 to-red-950'}`}>
                             <UserAvatar src={userProfile?.avatar} name={userProfile?.name} />
                         </div>
                         <div className="flex flex-col min-w-0">
-                            <span className="text-sm font-bold text-white truncate">
+                            <span className="text-sm font-semibold text-white truncate">
                                 {userProfile?.name || 'MovieVerse Member'}
                             </span>
-                            <span className="text-xs text-zinc-400 truncate">
-                                {userProfile?.genres?.slice(0, 2).join(' • ') || 'Cinephile Explorer'}
+                            <span className="text-xs text-white/55 truncate">
+                                {userProfile?.genres?.slice(0, 2).join(' · ') || 'Cinephile Explorer'}
                             </span>
                         </div>
                     </div>
@@ -5394,10 +5680,10 @@ export default function App() {
                             setIsBrowseOpen(false);
                             setIsSettingsOpen(true);
                         }}
-                        className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition-all cursor-pointer shrink-0 border border-white/[0.04]"
+                        className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-white/75 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
                         title="Settings"
                     >
-                        <Settings size={17} />
+                        <Settings size={16} />
                     </button>
                 </div>
 
@@ -5441,25 +5727,24 @@ export default function App() {
                         <button
                             key={item.label}
                             onClick={item.action}
-                            className={`flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border transition-all text-center cursor-pointer ${
-                                item.active
-                                    ? 'bg-white/12 text-white border-white/10 shadow-sm'
-                                    : 'bg-white/[0.025] text-zinc-300 hover:text-white hover:bg-white/[0.05] border-white/[0.03]'
-                            }`}
+                            className={`flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl transition-all text-center cursor-pointer active:scale-95 ${item.active
+                                ? 'liquid-glass-active'
+                                : 'bg-white/[0.05] text-white/75 hover:text-white hover:bg-white/[0.1]'
+                                }`}
                         >
-                            <item.icon size={16} className={item.active ? 'text-white' : 'text-zinc-400'} />
+                            <item.icon size={15} className={item.active ? 'text-white' : 'text-white/60'} />
                             <span className="text-[11px] font-medium leading-none">{item.label}</span>
-                            <span className="text-[10px] text-zinc-500 font-mono leading-none">({item.count})</span>
+                            <span className="text-[10px] text-white/45 leading-none">{item.count}</span>
                         </button>
                     ))}
                 </div>
 
                 {/* 3. Explore Categories Grid */}
-                <div className="space-y-2.5">
-                    <span className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase px-1">
+                <div className="space-y-2">
+                    <span className="text-[10px] font-bold tracking-wider text-white/45 uppercase px-1">
                         EXPLORE CATEGORIES
                     </span>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5">
                         {browseOptions.map(opt => {
                             const isActive = selectedCategory === opt.id ||
                                 (opt.id === "WatchParty" && (activeWatchPartyRoom !== null || selectedCategory === "WatchParty"));
@@ -5471,22 +5756,19 @@ export default function App() {
                                         handleBrowseAction(opt.action);
                                         setIsBrowseOpen(false);
                                     }}
-                                    className={`group flex flex-col items-center justify-center gap-2 py-3 px-1.5 rounded-2xl transition-all duration-200 text-center active:scale-95 cursor-pointer ${
-                                        isActive
-                                            ? 'text-white'
-                                            : 'text-zinc-300 hover:text-white hover:bg-white/[0.04]'
-                                    }`}
+                                    className={`group flex flex-col items-center justify-center gap-1.5 py-2.5 px-1.5 rounded-2xl transition-all duration-200 text-center active:scale-95 cursor-pointer ${isActive
+                                        ? 'bg-white/10 text-white'
+                                        : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
+                                        }`}
                                 >
-                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
-                                        isActive
-                                            ? 'bg-white text-black shadow-md'
-                                            : 'bg-white/[0.04] text-zinc-300 group-hover:bg-white/[0.08]'
-                                    }`}>
-                                        <opt.icon size={19} className="transition-transform duration-200" />
+                                    <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${isActive
+                                        ? 'liquid-glass-active'
+                                        : 'bg-white/[0.08] text-white/80 group-hover:text-white group-hover:bg-white/[0.15] group-hover:scale-105'
+                                        }`}>
+                                        <opt.icon size={16} className="transition-transform duration-200" />
                                     </div>
-                                    <span className={`text-[11px] font-semibold tracking-wide truncate max-w-full ${
-                                        isActive ? 'text-white' : 'text-zinc-300'
-                                    }`}>
+                                    <span className={`text-[11px] font-medium tracking-normal truncate max-w-full ${isActive ? 'text-white' : 'text-white/75 group-hover:text-white'
+                                        }`}>
                                         {opt.label}
                                     </span>
                                 </button>
@@ -5496,13 +5778,13 @@ export default function App() {
                 </div>
 
                 {/* 4. Account Actions (Sign Out) */}
-                <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between">
+                <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
                     <button
                         onClick={() => {
                             setIsBrowseOpen(false);
                             handleLogout();
                         }}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all cursor-pointer"
                     >
                         <LogOut size={14} />
                         <span>Sign Out</span>
@@ -5585,24 +5867,24 @@ export default function App() {
                 ];
 
                 return (
-                    <div 
+                    <div
                         style={{
-                            bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px) + var(--mobile-viewport-offset, 0px))'
+                            bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))'
                         }}
-                        className={`fixed left-1/2 -translate-x-1/2 z-[80] ${(isTV || activeMangaChapterId || isWatching) ? 'hidden' : 'md:hidden'} w-[calc(100%-2rem)] max-w-[380px] h-[60px] p-1 bg-[#101013]/92 backdrop-blur-2xl border border-white/[0.04] rounded-full shadow-[0_16px_40px_rgba(0,0,0,0.9),0_2px_8px_rgba(0,0,0,0.6)] select-none`}
+                        className={`fixed left-1/2 -translate-x-1/2 z-[80] ${(isTV || activeMangaChapterId || isWatching) ? 'hidden' : 'md:hidden'} w-[calc(100%-1.5rem)] max-w-[380px] h-[58px] p-1.5 liquid-glass-panel rounded-full select-none`}
                     >
                         <div className="relative h-full w-full flex items-center justify-between">
                             {/* Smooth sliding active indicator */}
                             <div
                                 aria-hidden="true"
-                                className="absolute top-0 bottom-0 pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] p-0.5"
+                                className={`absolute top-0 bottom-0 pointer-events-none ${mobileNavReady ? 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform' : 'transition-none'}`}
                                 style={{
                                     width: '20%',
                                     left: 0,
-                                    transform: `translateX(${activeBottomTabIndex * 100}%)`,
+                                    transform: `translate3d(${activeBottomTabIndex * 100}%, 0, 0)`,
                                 }}
                             >
-                                <div className="w-full h-full rounded-full bg-white/[0.12] backdrop-blur-md" />
+                                <div className="w-full h-full rounded-full liquid-glass-active" />
                             </div>
 
                             {/* Nav Tab Buttons */}
@@ -5618,13 +5900,11 @@ export default function App() {
                                     >
                                         <Icon
                                             size={18}
-                                            className={`transition-all duration-200 ${
-                                                isActive ? 'scale-105 text-white' : 'text-zinc-400 group-hover:text-zinc-200'
-                                            }`}
+                                            className={`transition-all duration-200 ${isActive ? 'scale-105 text-white' : 'text-zinc-400 group-hover:text-zinc-200'
+                                                }`}
                                         />
-                                        <span className={`text-[10px] mt-0.5 tracking-tight transition-colors duration-200 ${
-                                            isActive ? 'font-semibold text-white' : 'font-medium text-zinc-400 group-hover:text-zinc-200'
-                                        }`}>
+                                        <span className={`text-[10px] mt-0.5 tracking-tight transition-colors duration-200 ${isActive ? 'font-semibold text-white' : 'font-medium text-zinc-400 group-hover:text-zinc-200'
+                                            }`}>
                                             {tab.label}
                                         </span>
                                     </button>
@@ -5643,6 +5923,60 @@ export default function App() {
             )}
 
             <InstallAppPrompt disabled={isTV || isWatching || !!activeMangaChapterId} />
+
+            {/* Liquid-Glass Sign Out Confirmation Modal */}
+            {isLogoutConfirmOpen && (
+                <div
+                    className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+                    onClick={() => { if (!isLoggingOut) setIsLogoutConfirmOpen(false); }}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Confirm Sign Out"
+                        onClick={(e) => e.stopPropagation()}
+                        className="liquid-glass-panel rounded-3xl p-6 max-w-sm w-full flex flex-col items-center text-center animate-in zoom-in-95 fade-in duration-200"
+                    >
+                        <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-4">
+                            <LogOut size={20} />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mb-1.5">
+                            Sign out of MovieVerse?
+                        </h3>
+                        <p className="text-xs text-white/55 leading-relaxed mb-6">
+                            Your watchlist, favorites, and viewing history remain safely synced to your account.
+                        </p>
+                        <div className="flex items-center gap-2.5 w-full">
+                            <button
+                                type="button"
+                                disabled={isLoggingOut}
+                                onClick={() => setIsLogoutConfirmOpen(false)}
+                                className="flex-1 px-4 py-2.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isLoggingOut}
+                                onClick={confirmLogout}
+                                className="flex-1 px-4 py-2.5 rounded-full bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-300 hover:text-red-200 transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                {isLoggingOut ? (
+                                    <>
+                                        <Loader2 size={14} className="animate-spin" />
+                                        <span>Signing out...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <LogOut size={14} />
+                                        <span>Sign Out</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
