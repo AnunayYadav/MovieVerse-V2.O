@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      match /{subcollection=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    match /watch_parties/{roomId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+    match /support_tickets/{ticketId} {
+      allow create: if true;
+      allow read: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+  }
+}

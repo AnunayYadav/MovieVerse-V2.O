@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "watch_parties": {
+      ".read": true,
+      "$roomCode": {
+        ".write": "auth != null"
+      }
+    }
+  }
+}
