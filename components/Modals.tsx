@@ -4,7 +4,7 @@ import { UserCircle, X, ListPlus, Plus, Check, Loader2, Film, AlertCircle, Brain
 import { UserProfile, Movie, GENRES_LIST, PersonDetails, AppNotification, MovieDetails, ProductionCompanyDetails } from '../types';
 import { TMDB_BASE_URL, TMDB_IMAGE_BASE, TMDB_BACKDROP_BASE, formatCurrency, MovieSkeleton, ImageLightbox, tvFetch } from './Shared';
 import { generateSmartRecommendations } from '../services/gemini';
-import { getNotifications, markNotificationsRead } from '../services/supabase';
+import { getNotifications, markNotificationsRead } from '../services/firebase';
 
 const fetch = tvFetch;
 

@@ -10,6 +10,9 @@ service cloud.firestore {
     match /watch_parties/{roomId} {
       allow read: if true;
       allow create, update, delete: if request.auth != null;
+      match /{subcollection=**} {
+        allow read, write: if true;
+      }
     }
     match /support_tickets/{ticketId} {
       allow create: if true;

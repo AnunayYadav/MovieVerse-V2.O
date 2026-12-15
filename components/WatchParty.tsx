@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Send, Users, LogOut, Copy, Check, MessageSquare, RefreshCw, Maximize2, Minimize2, ChevronDown, Tv } from 'lucide-react';
 import { PROVIDERS } from './Providers';
-import { triggerSystemNotification } from '../services/supabase';
+import {
+  triggerSystemNotification,
+  subscribeWatchPartyRoom,
+  updateWatchPartyRoom,
+  sendWatchPartyMessage,
+  subscribeWatchPartyMessages,
+  setWatchPartyPresence,
+  removeWatchPartyPresence,
+  subscribeWatchPartyPresence,
+} from '../services/firebase';
 
 interface Message {
   id: string;
@@ -16,7 +25,7 @@ interface WatchPartySectionProps {
   hostId: string;
   currentUserId: string;
   currentUserName: string;
-  supabaseClient: any;
+  supabaseClient?: any;
   currentTime: number;       // Host's broadcasted time (for host: their own time)
   guestCurrentTime: number;  // Guest's own local playback time from iframe
   onSyncProgress: (time: number) => void;
@@ -138,244 +147,183 @@ export const WatchPartySection: React.FC<WatchPartySectionProps> = ({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  // ─── Channel Setup (once on mount) ────────────────────────────────
-  useEffect(() => {
-    if (!supabaseClient || !roomCode) return;
+  // ─── Firestore Realtime Setup (once on mount) ─────────────────────
+  const prevParticipantsRef = useRef<Map<string, string>>(new Map());
+  const lastSyncSeqRef = useRef<number>(0);
 
-    // Create the channel using stable key (normalize code to uppercase)
-    const channel = supabaseClient.channel(`watch_party:${roomCode.toUpperCase()}`, {
-      config: {
-        presence: {
-          key: presenceKeyRef.current,
-        },
-      },
+  useEffect(() => {
+    if (!roomCode) return;
+
+    // 1. Register Presence
+    setWatchPartyPresence(roomCode, {
+      userId: presenceKeyRef.current,
+      name: currentUserName || 'Guest',
+      isHost,
+      joinedAt: Date.now(),
+    }).catch((e) => console.warn('Presence set error:', e));
+
+    // 2. Listen to Room Sync Updates
+    const unsubRoom = subscribeWatchPartyRoom(roomCode, (room) => {
+      if (!room) return;
+      if (!isHost && typeof room.current_time === 'number') {
+        setHostLatestTime(room.current_time);
+
+        if (room.provider_id && room.provider_id !== selectedProviderIdRef.current) {
+          onProviderChangeRef.current(room.provider_id);
+        }
+
+        if (room.season !== undefined && room.episode !== undefined && room.season !== null && room.episode !== null) {
+          if (room.season !== seasonRef.current || room.episode !== episodeRef.current) {
+            onSyncEpisodeRef.current(room.season, room.episode);
+          }
+        }
+
+        if (room.sync_type === 'seek' && room.sync_seq && room.sync_seq !== lastSyncSeqRef.current) {
+          lastSyncSeqRef.current = room.sync_seq;
+          onSyncProgressRef.current(room.current_time);
+          setShowSyncButton(false);
+          setDrift(0);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `sys-${Date.now()}-${getRandId()}`,
+              sender: 'System',
+              text: `🔄 Host synced playback position: ${formatTime(room.current_time)}`,
+              timestamp: Date.now(),
+            },
+          ]);
+        } else {
+          if (typeof room.is_playing === 'boolean' && onSyncStateRef.current) {
+            onSyncStateRef.current(room.is_playing ? 'play' : 'pause');
+          }
+          const guestTime = guestCurrentTimeRef.current;
+          if (guestTime > 0 && Math.abs(room.current_time - guestTime) > SEEK_THRESHOLD_SECS) {
+            onSyncProgressRef.current(room.current_time);
+          }
+        }
+      }
     });
 
-    channelRef.current = channel;
+    // 3. Listen to Chat Messages
+    const unsubMessages = subscribeWatchPartyMessages(roomCode, (chatMsgs) => {
+      setMessages((prev) => {
+        const systemMsgs = prev.filter((m) => m.sender === 'System');
+        const combined = [
+          ...systemMsgs,
+          ...chatMsgs.map((m) => ({
+            id: m.id,
+            sender: m.senderName || m.sender || 'Guest',
+            text: m.text,
+            timestamp: m.timestamp,
+          })),
+        ];
+        combined.sort((a, b) => a.timestamp - b.timestamp);
+        return combined;
+      });
+    });
 
-    // 1. Listen to Broadcast Events
-    channel
-      .on('broadcast', { event: 'chat' }, ({ payload }: { payload: any }) => {
-        setMessages(prev => [
-          ...prev,
-          {
-            id: payload.id,
-            sender: payload.sender,
-            text: payload.text,
-            timestamp: payload.timestamp,
-          },
-        ]);
-      })
-      .on('broadcast', { event: 'request_sync' }, () => {
-        // Host responds to request_sync by broadcasting their current state immediately
-        if (isHost && channelRef.current) {
-          const time = lastBroadcastTimeRef.current;
-          channelRef.current.send({
-            type: 'broadcast',
-            event: 'sync',
-            payload: { 
-              time: time >= 0 ? time : 0, 
-              providerId: selectedProviderIdRef.current, 
-              syncType: 'seek',
-              season: seasonRef.current,
-              episode: episodeRef.current
-            },
-          }).catch((e: any) => console.error("Host response to request_sync error:", e));
+    // 4. Listen to Presence
+    const unsubPresence = subscribeWatchPartyPresence(roomCode, (list) => {
+      const usersList: { id: string; name: string }[] = [];
+      let hostFound = false;
+      const nextMap = new Map<string, string>();
+
+      list.forEach((p: any) => {
+        const pid = p.userId || p.id;
+        const pname = p.name || 'Guest';
+        nextMap.set(pid, pname);
+        if (pid !== presenceKeyRef.current) {
+          usersList.push({ id: pid, name: pname });
         }
-      })
-      .on('broadcast', { event: 'sync' }, ({ payload }: { payload: any }) => {
-        // Guests receive host's updates (both heartbeat and seek)
-        if (!isHost && typeof payload.time === 'number') {
-          setHostLatestTime(payload.time);
-
-          // Sync provider if sent by the host
-          if (payload.syncType === 'seek' || payload.syncType === 'heartbeat' || payload.syncType === 'play' || payload.syncType === 'pause') {
-            if (payload.providerId && payload.providerId !== selectedProviderIdRef.current) {
-              onProviderChangeRef.current(payload.providerId);
-            }
-          }
-
-          // Sync season/episode if sent by host
-          if (payload.season !== undefined && payload.episode !== undefined) {
-            if (payload.season !== seasonRef.current || payload.episode !== episodeRef.current) {
-              onSyncEpisodeRef.current(payload.season, payload.episode);
-            }
-          }
-
-          if (payload.syncType === 'seek') {
-            // Host explicitly seeked — force sync the guest
-            onSyncProgressRef.current(payload.time);
-            setShowSyncButton(false);
-            setDrift(0);
-            setMessages(prev => [
-              ...prev,
-              {
-                id: `sys-${Date.now()}-${getRandId()}`,
-                sender: 'System',
-                text: `🔄 Host synced playback position: ${formatTime(payload.time)}`,
-                timestamp: Date.now(),
-              },
-            ]);
-          } else {
-            // For 'play', 'pause', 'heartbeat':
-            if (payload.syncType === 'play' || payload.syncType === 'pause') {
-              if (onSyncStateRef.current) {
-                onSyncStateRef.current(payload.syncType);
-              }
-            }
-            // Auto sync if time drift is too large
-            const guestTime = guestCurrentTimeRef.current;
-            if (guestTime > 0 && Math.abs(payload.time - guestTime) > SEEK_THRESHOLD_SECS) {
-              onSyncProgressRef.current(payload.time);
-            }
-          }
+        if (p.isHost || (hostId && (pid === hostId || pid.startsWith(hostId + '-')))) {
+          hostFound = true;
         }
       });
 
-    // 2. Track Presence
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const presenceState = channel.presenceState();
-        console.log("Supabase presence state synced:", presenceState);
-        const usersList: { id: string; name: string }[] = [];
-        
-        let hostFound = false;
-
-        Object.keys(presenceState).forEach(key => {
-          const userPresences = presenceState[key] as any[];
-          if (userPresences && userPresences[0]) {
-            const isSelf = key === presenceKeyRef.current || key.startsWith('self');
-            const displayName = userPresences[0].name || 'Anonymous User';
-            usersList.push({
-              id: key,
-              name: isSelf ? `${displayName} (You)` : displayName,
-            });
-            
-            if (key === hostId || (hostId && key.startsWith(hostId + '-'))) {
-              hostFound = true;
-            }
-          }
+      if (!usersList.some((u) => u.id === presenceKeyRef.current)) {
+        usersList.unshift({
+          id: presenceKeyRef.current,
+          name: `${currentUserName} (You)`,
         });
-
-        // Fallback: If current user is not found, guarantee they are displayed
-        const hasSelf = usersList.some(u => u.id === presenceKeyRef.current);
-        if (!hasSelf && currentUserName) {
-          usersList.push({
-            id: presenceKeyRef.current || 'self-guest',
-            name: `${currentUserName} (You)`
-          });
-          if (presenceKeyRef.current === hostId || (hostId && presenceKeyRef.current.startsWith(hostId + '-'))) {
-            hostFound = true;
-          }
+        if (isHost || (hostId && (presenceKeyRef.current === hostId || presenceKeyRef.current.startsWith(hostId + '-')))) {
+          hostFound = true;
         }
+      }
 
-        setParticipants(usersList);
-
-        // Host Absence Closure Logic (guests only)
-        if (!isHost) {
-          if (!hostFound) {
-            if (!hostAbsenceTimeoutRef.current) {
-              console.log("Host left. Starting 15s watch party close timeout...");
-              hostAbsenceTimeoutRef.current = setTimeout(() => {
-                triggerSystemNotification("Watch Party Closed", "The host has left the room and the watch party is closed.");
-                alert("The host has left or disconnected. Leaving watch party...");
-                onLeaveParty();
-              }, 15000);
-            }
-          } else {
-            if (hostAbsenceTimeoutRef.current) {
-              console.log("Host returned. Clearing watch party close timeout.");
-              clearTimeout(hostAbsenceTimeoutRef.current);
-              hostAbsenceTimeoutRef.current = null;
-            }
-          }
-        }
-      })
-      .on('presence', { event: 'join' }, ({ newPresences }: { newPresences: any[] }) => {
-        newPresences.forEach(pres => {
-          if (pres.id && pres.id !== presenceKeyRef.current) {
-            setMessages(prev => [
+      // System join/leave announcements
+      if (prevParticipantsRef.current.size > 0) {
+        nextMap.forEach((pname, pid) => {
+          if (pid !== presenceKeyRef.current && !prevParticipantsRef.current.has(pid)) {
+            setMessages((prev) => [
               ...prev,
               {
                 id: `sys-join-${Date.now()}-${getRandId()}`,
                 sender: 'System',
-                text: `👋 ${pres.name || 'A user'} joined the party!`,
+                text: `👋 ${pname} joined the party!`,
                 timestamp: Date.now(),
               },
             ]);
           }
         });
-      })
-      .on('presence', { event: 'leave' }, ({ leftPresences }: { leftPresences: any[] }) => {
-        leftPresences.forEach(pres => {
-          if (pres.id && pres.id !== presenceKeyRef.current) {
-            setMessages(prev => [
+        prevParticipantsRef.current.forEach((pname, pid) => {
+          if (pid !== presenceKeyRef.current && !nextMap.has(pid)) {
+            setMessages((prev) => [
               ...prev,
               {
                 id: `sys-leave-${Date.now()}-${getRandId()}`,
                 sender: 'System',
-                text: `🚶 ${pres.name || 'A user'} left the party.`,
+                text: `🚶 ${pname} left the party.`,
                 timestamp: Date.now(),
               },
             ]);
           }
         });
-      });
+      }
+      prevParticipantsRef.current = nextMap;
 
-    // Subscribe
-    channel.subscribe(async (status: string) => {
-      console.log(`Supabase Watch Party channel status: ${status}`);
-      if (status === 'SUBSCRIBED') {
-        const trackResult = await channel.track({ 
-          id: presenceKeyRef.current,
-          name: currentUserName
-        });
-        console.log(`Supabase Watch Party track result:`, trackResult);
+      setParticipants(usersList);
 
-        // If guest, request state immediately upon subscribing
-        if (!isHost) {
-          channel.send({
-            type: 'broadcast',
-            event: 'request_sync',
-            payload: { requesterId: presenceKeyRef.current }
-          }).catch((e: any) => console.error("Request sync broadcast error:", e));
+      if (!isHost) {
+        if (!hostFound) {
+          if (!hostAbsenceTimeoutRef.current) {
+            hostAbsenceTimeoutRef.current = setTimeout(() => {
+              triggerSystemNotification('Watch Party Closed', 'The host has left the room and the watch party is closed.');
+              alert('The host has left or disconnected. Leaving watch party...');
+              onLeaveParty();
+            }, 15000);
+          }
+        } else if (hostAbsenceTimeoutRef.current) {
+          clearTimeout(hostAbsenceTimeoutRef.current);
+          hostAbsenceTimeoutRef.current = null;
         }
       }
     });
 
-    // Clean up
     return () => {
-      channel.unsubscribe();
-      supabaseClient.removeChannel(channel);
-      channelRef.current = null;
+      unsubRoom();
+      unsubMessages();
+      unsubPresence();
+      removeWatchPartyPresence(roomCode, presenceKeyRef.current);
       if (hostAbsenceTimeoutRef.current) {
         clearTimeout(hostAbsenceTimeoutRef.current);
       }
     };
-  }, [supabaseClient, roomCode, currentUserId, currentUserName, isHost, hostId]);
+  }, [roomCode, currentUserId, currentUserName, isHost, hostId]);
 
   // ─── Host: Periodic Heartbeat Broadcast ───────────────────────────
   useEffect(() => {
-    if (!isHost || !supabaseClient || !roomCode) return;
+    if (!isHost || !roomCode) return;
 
-    // Send heartbeat every 10s with current time
     heartbeatIntervalRef.current = setInterval(() => {
-      const channel = channelRef.current;
-      if (!channel) return;
-
       const time = lastBroadcastTimeRef.current;
       if (typeof time === 'number' && time >= 0) {
-        channel.send({
-          type: 'broadcast',
-          event: 'sync',
-          payload: { 
-            time, 
-            providerId: selectedProviderIdRef.current,
-            syncType: 'heartbeat',
-            season: seasonRef.current,
-            episode: episodeRef.current
-          },
-        }).catch((e: any) => console.error("Heartbeat broadcast error:", e));
+        updateWatchPartyRoom(roomCode, {
+          current_time: time,
+          provider_id: selectedProviderIdRef.current,
+          sync_type: 'heartbeat',
+          season: seasonRef.current,
+          episode: episodeRef.current,
+        });
       }
     }, HEARTBEAT_INTERVAL_MS);
 
@@ -385,110 +333,85 @@ export const WatchPartySection: React.FC<WatchPartySectionProps> = ({
         heartbeatIntervalRef.current = null;
       }
     };
-  }, [isHost, supabaseClient, roomCode]);
+  }, [isHost, roomCode]);
 
   // ─── Host: Detect Seek (large time jump) and broadcast immediately ─
   useEffect(() => {
-    if (!isHost || !supabaseClient || !roomCode || typeof currentTime !== 'number') return;
+    if (!isHost || !roomCode || typeof currentTime !== 'number') return;
 
     const prevTime = lastBroadcastTimeRef.current;
     const timeDiff = Math.abs(currentTime - prevTime);
 
     if (timeDiff > SEEK_THRESHOLD_SECS && prevTime > 0) {
-      // Host seeked — broadcast immediately
-      const channel = channelRef.current;
-      if (channel) {
-        channel.send({
-          type: 'broadcast',
-          event: 'sync',
-          payload: { 
-            time: currentTime, 
-            providerId: selectedProviderIdRef.current,
-            syncType: 'seek',
-            season: seasonRef.current,
-            episode: episodeRef.current
-          },
-        }).catch((e: any) => console.error("Seek broadcast error:", e));
-      }
+      updateWatchPartyRoom(roomCode, {
+        current_time: currentTime,
+        provider_id: selectedProviderIdRef.current,
+        sync_type: 'seek',
+        sync_seq: Date.now(),
+        season: seasonRef.current,
+        episode: episodeRef.current,
+      });
     }
 
     lastBroadcastTimeRef.current = currentTime;
-  }, [currentTime, isHost, supabaseClient, roomCode]);
+  }, [currentTime, isHost, roomCode]);
 
   // ─── Host: Detect Provider Change and broadcast immediately ──────
   const lastBroadcastProviderRef = useRef<string>(selectedProviderId);
   useEffect(() => {
-    if (!isHost || !supabaseClient || !roomCode || !selectedProviderId) return;
+    if (!isHost || !roomCode || !selectedProviderId) return;
 
     if (lastBroadcastProviderRef.current !== selectedProviderId) {
-      const channel = channelRef.current;
-      if (channel) {
-        const time = lastBroadcastTimeRef.current;
-        channel.send({
-          type: 'broadcast',
-          event: 'sync',
-          payload: { 
-            time: time >= 0 ? time : 0, 
-            providerId: selectedProviderId, 
-            syncType: 'seek',
-            season: seasonRef.current,
-            episode: episodeRef.current
-          },
-        }).catch((e: any) => console.error("Provider change broadcast error:", e));
-      }
+      const time = lastBroadcastTimeRef.current;
+      updateWatchPartyRoom(roomCode, {
+        current_time: time >= 0 ? time : 0,
+        provider_id: selectedProviderId,
+        sync_type: 'seek',
+        sync_seq: Date.now(),
+        season: seasonRef.current,
+        episode: episodeRef.current,
+      });
       lastBroadcastProviderRef.current = selectedProviderId;
     }
-  }, [selectedProviderId, isHost, supabaseClient, roomCode]);
+  }, [selectedProviderId, isHost, roomCode]);
 
   // ─── Host: Detect Play/Pause and broadcast immediately ────────────
   const lastBroadcastStateRef = useRef<'play' | 'pause'>('play');
   useEffect(() => {
-    if (!isHost || !supabaseClient || !roomCode || !hostPlayerState) return;
+    if (!isHost || !roomCode || !hostPlayerState) return;
 
     if (lastBroadcastStateRef.current !== hostPlayerState) {
-      const channel = channelRef.current;
-      if (channel) {
-        channel.send({
-          type: 'broadcast',
-          event: 'sync',
-          payload: { 
-            time: currentTime, 
-            providerId: selectedProviderIdRef.current,
-            syncType: hostPlayerState,
-            season: seasonRef.current,
-            episode: episodeRef.current
-          },
-        }).catch((e: any) => console.error("Play/pause broadcast error:", e));
-      }
+      updateWatchPartyRoom(roomCode, {
+        current_time: currentTime,
+        provider_id: selectedProviderIdRef.current,
+        is_playing: hostPlayerState === 'play',
+        sync_type: hostPlayerState,
+        season: seasonRef.current,
+        episode: episodeRef.current,
+      });
       lastBroadcastStateRef.current = hostPlayerState;
     }
-  }, [hostPlayerState, currentTime, isHost, supabaseClient, roomCode]);
+  }, [hostPlayerState, currentTime, isHost, roomCode]);
 
   // ─── Host: Detect Season/Episode change and broadcast immediately ─
   const lastBroadcastSeasonRef = useRef<number>(season);
   const lastBroadcastEpisodeRef = useRef<number>(episode);
   useEffect(() => {
-    if (!isHost || !supabaseClient || !roomCode) return;
+    if (!isHost || !roomCode) return;
 
     if (lastBroadcastSeasonRef.current !== season || lastBroadcastEpisodeRef.current !== episode) {
-      const channel = channelRef.current;
-      if (channel) {
-        channel.send({
-          type: 'broadcast',
-          event: 'sync',
-          payload: { 
-            time: 0,
-            providerId: selectedProviderIdRef.current,
-            syncType: 'seek',
-            season,
-            episode
-          },
-        }).catch((e: any) => console.error("Episode change broadcast error:", e));
-      }
+      updateWatchPartyRoom(roomCode, {
+        current_time: 0,
+        provider_id: selectedProviderIdRef.current,
+        sync_type: 'seek',
+        sync_seq: Date.now(),
+        season,
+        episode,
+      });
       lastBroadcastSeasonRef.current = season;
       lastBroadcastEpisodeRef.current = episode;
     }
-  }, [season, episode, isHost, supabaseClient, roomCode]);
+  }, [season, episode, isHost, roomCode]);
 
   // ─── Guest: Calculate Drift ───────────────────────────────────────
   useEffect(() => {
@@ -537,27 +460,16 @@ export const WatchPartySection: React.FC<WatchPartySectionProps> = ({
   // ─── Send Chat Message ────────────────────────────────────────────
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !supabaseClient || !roomCode) return;
+    if (!inputText.trim() || !roomCode) return;
 
-    const randSuffix = Math.random().toString(36).substring(2, 9);
-    const messagePayload = {
-      id: `msg-${Date.now()}-${randSuffix}`,
-      sender: currentUserName,
-      text: inputText,
-      timestamp: Date.now(),
-    };
-
-    const channel = channelRef.current;
-    if (channel) {
-      await channel.send({
-        type: 'broadcast',
-        event: 'chat',
-        payload: messagePayload,
-      });
-    }
-
-    setMessages(prev => [...prev, messagePayload]);
+    const text = inputText;
     setInputText('');
+    await sendWatchPartyMessage(roomCode, {
+      senderId: currentUserId || presenceKeyRef.current,
+      senderName: currentUserName || 'Guest',
+      text,
+      timestamp: Date.now(),
+    });
   };
 
   const handleCopyCode = () => {

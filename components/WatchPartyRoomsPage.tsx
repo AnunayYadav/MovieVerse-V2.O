@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Tv, Play, Search, Loader2, RefreshCw, Key, ShieldAlert } from 'lucide-react';
-import { getSupabase } from '../services/supabase';
+import { listWatchPartyRooms, subscribeWatchPartyPresence } from '../services/firebase';
 import { TMDB_BASE_URL, getTmdbKey } from './Shared';
 
 interface Room {
@@ -30,24 +30,15 @@ export const WatchPartyRoomsPage: React.FC<WatchPartyRoomsPageProps> = ({ apiKey
   const [joining, setJoining] = useState(false);
 
   const fetchRooms = async () => {
-    const supabase = getSupabase();
-    if (!supabase) {
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
     try {
       // Fetch rooms updated in the last 12 hours
-      const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from('watch_parties')
-        .select('*')
-        .gt('updated_at', twelveHoursAgo)
-        .order('updated_at', { ascending: false });
-
-      if (error) throw error;
-      setRooms(data || []);
+      const twelveHoursAgo = Date.now() - 12 * 60 * 60 * 1000;
+      const allRooms = await listWatchPartyRooms(30);
+      const recentRooms = (allRooms || []).filter((r: any) => {
+        const ts = r.updated_at ? new Date(r.updated_at).getTime() : 0;
+        return ts > twelveHoursAgo;
+      });
+      setRooms(recentRooms as Room[]);
     } catch (e) {
       console.error("Error fetching watch party rooms:", e);
     } finally {
@@ -204,24 +195,10 @@ const WatchPartyRoomCard: React.FC<WatchPartyRoomCardProps> = ({ room, apiKey, o
 
   // Passive Presence Viewer Count Listener
   useEffect(() => {
-    const supabase = getSupabase();
-    if (!supabase) return;
-
-    // Use passive client identifier to avoid polluting room's presence list
-    const channel = supabase.channel(`watch_party:passive:${room.id}`);
-
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const presenceState = channel.presenceState();
-        const totalViewers = Object.keys(presenceState).length;
-        setViewerCount(totalViewers);
-      })
-      .subscribe();
-
-    return () => {
-      channel.unsubscribe();
-      supabase.removeChannel(channel);
-    };
+    const unsub = subscribeWatchPartyPresence(room.id, (participants) => {
+      setViewerCount(participants.length);
+    });
+    return () => unsub();
   }, [room.id]);
 
   if (loading) {

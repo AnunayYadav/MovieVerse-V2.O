@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { UserCircle, X, Check, Settings, ShieldCheck, RefreshCcw, HelpCircle, FileText, Lock, LogOut, Calendar, Mail, User, BrainCircuit, Pencil, CheckCheck, Loader2, ChevronDown, ChevronUp, Fingerprint, Copy, Crown, History, Trash2, Search, Clock, ArrowLeft, Upload, Dice5, PaintBucket, AlertCircle, Sparkles, Bookmark, Heart, Download, Smartphone } from 'lucide-react';
 import { triggerInstallPromptModal, isStandaloneMode } from './InstallAppPrompt';
 import { UserProfile, MaturityRating, Movie, GENRES_LIST } from '../types';
-import { getSupabase, submitSupportTicket } from '../services/supabase';
+import { getCurrentUser, resetPassword, submitSupportTicket } from '../services/firebase';
 import { TMDB_IMAGE_BASE, UserAvatar } from './Shared';
 
 interface SettingsPageProps {
@@ -88,29 +88,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             setAnilistToken(profile.anilistToken || "");
             setMalUsername(profile.malUsername || "");
 
-            // Fetch real user data from Supabase
+            // Fetch real user data from Firebase Auth
             const fetchUser = async () => {
-                const supabase = getSupabase();
-                if (supabase) {
-                    const { data: { session } } = await supabase.auth.getSession();
-                    const user = session?.user;
-                    if (user) {
-                        setUserEmail(user.email || "No Email");
-                        setUserId(user.id);
-                        setJoinDate(new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
-                        setProvider(user.app_metadata?.provider || "Email");
-                    } else {
-                        // Guest Fallback
-                        setUserEmail("guest@movieverse.ai");
-                        setUserId("guest-session-" + Math.floor(Math.random() * 10000));
-                        setJoinDate("Just Now");
-                        setProvider("Local Session");
-                    }
+                const user = getCurrentUser();
+                if (user) {
+                    setUserEmail(user.email || "No Email");
+                    setUserId(user.uid);
+                    const created = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+                    setJoinDate(created.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+                    const providerId = user.providerData?.[0]?.providerId || "Email";
+                    setProvider(providerId === 'google.com' ? 'Google' : providerId === 'password' ? 'Email' : providerId);
                 } else {
-                     setUserEmail("guest@movieverse.ai");
-                     setUserId("guest-session-" + Math.floor(Math.random() * 10000));
-                     setJoinDate("Just Now");
-                     setProvider("Local Session");
+                    // Guest Fallback
+                    setUserEmail("guest@movieverse.ai");
+                    setUserId("guest-session-" + Math.floor(Math.random() * 10000));
+                    setJoinDate("Just Now");
+                    setProvider("Local Session");
                 }
             };
             fetchUser();
@@ -396,13 +389,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             </div>
                             <button 
                                 onClick={async () => {
-                                    const supabase = getSupabase();
-                                    if (supabase && userEmail) {
+                                    const user = getCurrentUser();
+                                    if (user && userEmail && userEmail !== "guest@movieverse.ai") {
                                         try {
-                                            const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
-                                                redirectTo: window.location.origin
-                                            });
-                                            if (error) throw error;
+                                            await resetPassword(userEmail);
                                             alert("Password reset email sent to " + userEmail);
                                         } catch (e: any) {
                                             alert("Error sending password reset: " + e.message);

@@ -6,7 +6,7 @@ import { Movie, MovieDetails, Season, UserProfile, Keyword, Review, CastMember, 
 import { TMDB_BASE_URL, TMDB_IMAGE_BASE, TMDB_BACKDROP_BASE, formatCurrency, ImageLightbox, PersonCard, MovieCard, tvFetch, useSlidingPill } from '../components/Shared';
 import { AwardBadge, FamilyFriendlyBadge, CreditSceneBadge } from './MovieBadges';
 import { FullCreditsModal } from './Modals';
-import { triggerSystemNotification } from '../services/supabase';
+import { triggerSystemNotification } from '../services/firebase';
 import { useTvFocus, TvFocusButton } from '../tvNavigation';
 
 const fetch = tvFetch;

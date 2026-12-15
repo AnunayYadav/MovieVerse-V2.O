@@ -9,7 +9,7 @@ import { PersonPage, NotificationModal, ComparisonModal, ExpandedCategoryModal, 
 import { CollectionPage } from './components/CollectionPage';
 import { SettingsPage } from './components/SettingsModal';
 import { LoginPage } from './components/LoginPage';
-import { getSupabase, syncUserData, fetchUserData, signOut, getNotifications, markNotificationsRead, triggerSystemNotification, upsertWatchProgress, createWatchPartyRoom, getWatchPartyRoom, updateWatchPartyRoom, deleteWatchPartyRoom } from './services/supabase';
+import { getCurrentUserId, onFirebaseAuthStateChanged, syncUserData, fetchUserData, signOut, getNotifications, markNotificationsRead, triggerSystemNotification, upsertWatchProgress, createWatchPartyRoom, getWatchPartyRoom, updateWatchPartyRoom, deleteWatchPartyRoom } from './services/firebase';
 import { WatchPartySection } from './components/WatchParty';
 import { WatchPartyRoomsPage } from './components/WatchPartyRoomsPage';
 import { InstallAppPrompt } from './components/InstallAppPrompt';
@@ -2275,25 +2275,19 @@ export default function App() {
                     if (savedProfile) setUserProfile(JSON.parse(savedProfile));
                     setDataLoaded(true);
                 };
-                const handleSessionFound = async (session: any) => {
-                    if (loadedUserIdRef.current === session.user.id) return;
-                    loadedUserIdRef.current = session.user.id;
+                const handleUserFound = async (user: any) => {
+                    if (loadedUserIdRef.current === user.uid) return;
+                    loadedUserIdRef.current = user.uid;
                     setIsAuthenticated(true);
-                    setCurrentUserId(session.user.id);
-
-                    // Clean up OAuth hash fragment from URL after successful auth
-                    if (window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.includes('token_type='))) {
-                        // Remove the OAuth hash fragment, keep the current pathname
-                        history.replaceState(null, '', window.location.pathname);
-                    }
+                    setCurrentUserId(user.uid);
 
                     try {
                         const cloudData = await fetchUserData();
                         let profileToSet = { name: "Guest", age: "", genres: [], enableHistory: true } as UserProfile;
                         if (cloudData) {
-                            setWatchlist(cloudData.watchlist);
-                            setFavorites(cloudData.favorites);
-                            setWatched(cloudData.watched);
+                            setWatchlist(cloudData.watchlist || []);
+                            setFavorites(cloudData.favorites || []);
+                            setWatched(cloudData.watched || []);
                             setSearchHistory(cloudData.searchHistory || []);
                             if (cloudData.profile) {
                                 profileToSet = cloudData.profile;
@@ -2308,20 +2302,19 @@ export default function App() {
                             }
                             setIsCloudSync(true);
 
-                            const meta = session.user.user_metadata;
-                            if (meta) {
-                                if (profileToSet.name === "Guest" || !profileToSet.name) {
-                                    profileToSet.name = meta.full_name || meta.name || profileToSet.name;
-                                }
-                                if (!profileToSet.avatar) {
-                                    profileToSet.avatar = meta.avatar_url || meta.picture;
-                                }
+                            if (profileToSet.name === "Guest" || !profileToSet.name) {
+                                profileToSet.name = user.displayName || user.email?.split('@')[0] || profileToSet.name;
+                            }
+                            if (!profileToSet.avatar && user.photoURL) {
+                                profileToSet.avatar = user.photoURL;
                             }
                             setUserProfile(profileToSet);
                         } else {
-                            console.warn("Failed to retrieve user data from cloud (cloudData was null). Falling back to local storage and disabling cloud sync to prevent data overwrite.");
-                            loadLocalState();
-                            setIsCloudSync(false);
+                            // New user on Firebase or no Firestore doc yet: initialize profile from Firebase Auth user
+                            if (user.displayName) profileToSet.name = user.displayName;
+                            if (user.photoURL) profileToSet.avatar = user.photoURL;
+                            setUserProfile(profileToSet);
+                            setIsCloudSync(true);
                         }
                     } catch (err) {
                         console.error("Cloud fetch error", err);
@@ -2331,66 +2324,21 @@ export default function App() {
                     setDataLoaded(true);
                     setAuthChecking(false);
                 };
-                const supabase = getSupabase();
-                if (supabase) {
-                    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-                        if (session) {
-                            handleSessionFound(session);
-                        } else if (event === 'SIGNED_OUT') {
-                            resetAuthState();
-                            setAuthChecking(false);
-                        }
-                    });
-                    authListener = subscription;
-                    // Check if we're in an OAuth callback — the hash contains access_token
-                    // With pathname routing, Supabase OAuth tokens arrive in the hash fragment
-                    // while the app routes live in the pathname — no conflict.
-                    const isOAuthCallback = window.location.hash.includes('access_token=');
 
-                    try {
-                        const { data: { session } } = await supabase.auth.getSession();
-                        if (session) {
-                            handleSessionFound(session);
-                        } else if (isOAuthCallback) {
-                            // OAuth callback: Supabase's onAuthStateChange will fire shortly
-                            // with the session parsed from the hash fragment.
-                            // Keep authChecking = true so we show the loader, not the login page.
-                            setTimeout(() => {
-                                setAuthChecking(prev => prev ? false : prev);
-                            }, 8000);
-                        } else {
-                            const localAuth = localStorage.getItem('movieverse_auth');
-                            if (localAuth) {
-                                loadLocalState();
-                                setIsAuthenticated(true);
-                            }
-                            setAuthChecking(false);
-                        }
-                    } catch (supaError) {
+                authListener = onFirebaseAuthStateChanged((user) => {
+                    if (user) {
+                        handleUserFound(user);
+                    } else {
                         const localAuth = localStorage.getItem('movieverse_auth');
                         if (localAuth) {
                             loadLocalState();
                             setIsAuthenticated(true);
+                        } else if (loadedUserIdRef.current) {
+                            resetAuthState();
                         }
                         setAuthChecking(false);
                     }
-
-                    // Daily Keep-Alive Ping for Supabase
-                    const lastPing = localStorage.getItem('movieverse_supabase_ping');
-                    const todayStr = new Date().toDateString();
-                    if (lastPing !== todayStr) {
-                        supabase.from('user_data').select('id').limit(1).then(({ error }) => {
-                            if (!error) localStorage.setItem('movieverse_supabase_ping', todayStr);
-                        });
-                    }
-                } else {
-                    const localAuth = localStorage.getItem('movieverse_auth');
-                    if (localAuth) {
-                        loadLocalState();
-                        setIsAuthenticated(true);
-                    }
-                    setAuthChecking(false);
-                }
+                });
                 const params = new URLSearchParams(window.location.search);
                 const movieId = params.get('movie');
                 if (movieId && getTmdbKey()) {
@@ -2401,7 +2349,7 @@ export default function App() {
             }
         };
         initApp();
-        return () => { if (authListener) authListener.unsubscribe(); };
+        return () => { if (typeof authListener === 'function') authListener(); else if (authListener?.unsubscribe) authListener.unsubscribe(); };
     }, [resetAuthState]);
 
 
@@ -2733,12 +2681,7 @@ export default function App() {
         const isTv = movie.media_type === 'tv' || movie.first_air_date;
         const code = await createWatchPartyRoom(movie.id, isTv ? 'tv' : 'movie', season, episode);
         if (code) {
-            const supabase = getSupabase();
-            let hostId = currentUserId;
-            if (supabase && !hostId) {
-                const { data: { session } } = await supabase.auth.getSession();
-                hostId = session?.user?.id || '';
-            }
+            const hostId = currentUserId || getCurrentUserId() || '';
 
             setActiveWatchPartyRoom(code);
             setWatchPartyHostId(hostId || null);
@@ -2813,12 +2756,7 @@ export default function App() {
     const handleLeaveWatchParty = async () => {
         if (!activeWatchPartyRoom) return;
 
-        const supabase = getSupabase();
-        let hostId = currentUserId;
-        if (supabase && !hostId) {
-            const { data: { session } } = await supabase.auth.getSession();
-            hostId = session?.user?.id || '';
-        }
+        const hostId = currentUserId || getCurrentUserId() || '';
 
         if (hostId && hostId === watchPartyHostId) {
             await deleteWatchPartyRoom(activeWatchPartyRoom);
@@ -4486,7 +4424,6 @@ export default function App() {
                                     hostId={watchPartyHostId || ''}
                                     currentUserId={currentUserId}
                                     currentUserName={userProfile.name || 'Guest'}
-                                    supabaseClient={getSupabase()}
                                     currentTime={watchPartyCurrentTime}
                                     guestCurrentTime={watchPartyGuestTime}
                                     onSyncProgress={handleWatchPartySync}
