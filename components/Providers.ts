@@ -213,6 +213,13 @@ export const PROVIDERS: Provider[] = [
     supportsLanguage: true
   },
   {
+    id: 'peachify_net',
+    name: 'Peachify Backup',
+    getMovieUrl: (tmdbId) => `https://peachify.net/embed/movie/${tmdbId}`,
+    getTvUrl: (tmdbId, season, episode) => `https://peachify.net/embed/tv/${tmdbId}/${season}/${episode}`,
+    supportsPostMessage: false
+  },
+  {
     id: 'vaplayer',
     name: 'VaPlayer',
     getMovieUrl: (tmdbId) => `https://vaplayer.ru/embed/movie/${tmdbId}`,

@@ -2970,7 +2970,7 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
           }
 
           // Handle Peachify & VidFast PLAYER_EVENTs / MEDIA_DATAs
-          if (event.origin === 'https://peachify.pro' || event.origin === 'https://vidfast.vc' || parsed.type === 'PLAYER_EVENT' || parsed.type === 'MEDIA_DATA') {
+          if (event.origin === 'https://peachify.pro' || event.origin === 'https://peachify.net' || event.origin === 'https://vidfast.vc' || parsed.type === 'PLAYER_EVENT' || parsed.type === 'MEDIA_DATA') {
             const type = parsed.type;
             const rawData = parsed.data;
             if (type === 'MEDIA_DATA' && rawData) {
@@ -3615,6 +3615,7 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
                 title="Media Player"
                 frameBorder="0"
                 allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen={true}
                 webkitallowfullscreen="true"
                 mozallowfullscreen="true"
@@ -5469,7 +5470,7 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
     if (id === 'megaplay_rapid') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_mirror') return { label: 'Backup' };
     if (id === 'vidnest_animepahe' || id.startsWith('megaplay')) return { label: 'Fast', isFast: true };
-    if (id === '2embed') return { label: 'Backup' };
+    if (id === '2embed' || id === 'peachify_net') return { label: 'Backup' };
     return index % 2 === 0 ? { label: 'HD' } : { label: 'Fast', isFast: true };
   };
 
