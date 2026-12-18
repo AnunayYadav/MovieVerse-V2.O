@@ -196,22 +196,6 @@ export const PROVIDERS: Provider[] = [
   {
     id: 'peachify',
     name: 'Peachify',
-    getMovieUrl: (tmdbId, color, progress, isAnime, anilistId, animeLanguage, language, subtitle) => {
-      const dubVal = language || 'Hindi';
-      const subVal = subtitle === 'None' ? '' : (subtitle || 'English');
-      return `https://peachify.pro/embed/movie/${tmdbId}?accent=${color.replace('#', '')}&dub=${dubVal}&sub=${subVal}&quality=1080&showNextBtn=true&autoPlay=true${progress && progress > 0 ? `&startAt=${Math.floor(progress)}` : ''}`;
-    },
-    getTvUrl: (tmdbId, season, episode, color, progress, isAnime, anilistId, animeLanguage, language, subtitle) => {
-      const dubVal = language || 'Hindi';
-      const subVal = subtitle === 'None' ? '' : (subtitle || 'English');
-      return `https://peachify.pro/embed/tv/${tmdbId}/${season}/${episode}?accent=${color.replace('#', '')}&dub=${dubVal}&sub=${subVal}&quality=1080&autoNext=30&showNextBtn=true&autoPlay=true${progress && progress > 0 ? `&startAt=${Math.floor(progress)}` : ''}`;
-    },
-    supportsPostMessage: false,
-    supportsLanguage: true
-  },
-  {
-    id: 'peachify_net',
-    name: 'Peachify Backup',
     getMovieUrl: (tmdbId) => `https://peachify.net/embed/movie/${tmdbId}`,
     getTvUrl: (tmdbId, season, episode) => `https://peachify.net/embed/tv/${tmdbId}/${season}/${episode}`,
     supportsPostMessage: false

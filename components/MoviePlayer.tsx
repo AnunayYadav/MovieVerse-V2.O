@@ -5471,7 +5471,6 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
     if (id === 'megaplay_rapid') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_mirror') return { label: 'Backup' };
     if (id === 'vidnest_animepahe' || id.startsWith('megaplay')) return { label: 'Fast', isFast: true };
-    if (id === 'peachify_net') return { label: 'Backup' };
     return index % 2 === 0 ? { label: 'HD' } : { label: 'Fast', isFast: true };
   };
 
