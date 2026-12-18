@@ -5465,12 +5465,13 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
   const getServerBadge = (id: string, index: number) => {
     if (id === 'auto') return { label: 'Fast', isFast: true };
     if (id === 'cinesrc' || id === 'vidfast' || id === 'vidstuck') return { label: 'Fast', isFast: true };
-    if (id === 'videasy_adfree' || id === 'vidsrc' || id === 'peachify') return { label: 'HD' };
+    if (id === 'vidmeth' || id === 'vidsrc' || id === 'peachify' || id === 'cinezo') return { label: 'HD' };
+    if (id === 'vidbolt') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_hd') return { label: 'HD', isFast: true };
     if (id === 'megaplay_rapid') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_mirror') return { label: 'Backup' };
     if (id === 'vidnest_animepahe' || id.startsWith('megaplay')) return { label: 'Fast', isFast: true };
-    if (id === '2embed' || id === 'peachify_net') return { label: 'Backup' };
+    if (id === 'peachify_net') return { label: 'Backup' };
     return index % 2 === 0 ? { label: 'HD' } : { label: 'Fast', isFast: true };
   };
 

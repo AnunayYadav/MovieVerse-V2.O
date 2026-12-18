@@ -77,20 +77,17 @@ export const PROVIDERS: Provider[] = [
     supportsLanguage: true
   },
   {
-    id: 'videasy_adfree',
-    name: 'VidEasy',
-    getMovieUrl: (tmdbId, color, progress) => {
+    id: 'vidmeth',
+    name: 'VidMeth',
+    getMovieUrl: (tmdbId, color) => {
       const colorParam = color ? color.replace('#', '') : 'EF4444';
-      const progressParam = progress && progress > 0 ? `&progress=${Math.floor(progress)}` : '';
-      return `https://player.videasy.net/movie/${tmdbId}?overlay=false&color=${colorParam}&autoplay=true${progressParam}`;
+      return `https://vidmeth.pro/embed/movie/${tmdbId}?back=0&color=${colorParam}`;
     },
-    getTvUrl: (tmdbId, season, episode, color, progress) => {
+    getTvUrl: (tmdbId, season, episode, color) => {
       const colorParam = color ? color.replace('#', '') : 'EF4444';
-      const progressParam = progress && progress > 0 ? `&progress=${Math.floor(progress)}` : '';
-      return `https://player.videasy.net/tv/${tmdbId}/${season}/${episode}?nextEpisode=true&autoplayNextEpisode=true&episodeSelector=true&overlay=false&color=${colorParam}&autoplay=true${progressParam}`;
+      return `https://vidmeth.pro/embed/tv/${tmdbId}/${season}/${episode}?back=0&color=${colorParam}`;
     },
-    supportsPostMessage: false,
-    supportsLanguage: true
+    supportsPostMessage: false
   },
   {
     id: 'megaplay_hd',
@@ -244,11 +241,40 @@ export const PROVIDERS: Provider[] = [
   },
 
   {
-    id: '2embed',
-    name: '2Embed',
-    getMovieUrl: (tmdbId) => `https://www.2embed.cc/embed/movie/${tmdbId}`,
-    getTvUrl: (tmdbId, season, episode) => `https://www.2embed.cc/embed/tv/${tmdbId}/${season}/${episode}`,
-    supportsPostMessage: false
+    id: 'vidbolt',
+    name: 'VidBolt',
+    getMovieUrl: (tmdbId, _color, _progress, isAnime, anilistId) =>
+      isAnime && anilistId
+        ? `https://vidbolt.st/anime/${anilistId}/1`
+        : `https://vidbolt.st/movie/${tmdbId}`,
+    getTvUrl: (tmdbId, season, episode, _color, _progress, isAnime, anilistId) =>
+      isAnime && anilistId
+        ? `https://vidbolt.st/anime/${anilistId}/${episode}`
+        : `https://vidbolt.st/tv/${tmdbId}/${season}/${episode}`,
+    supportsPostMessage: true,
+    supportsLanguage: true
+  },
+  {
+    id: 'cinezo',
+    name: 'Cinezo',
+    getMovieUrl: (tmdbId, color = 'EF4444', _progress, isAnime, anilistId, animeLanguage = 'sub', language) => {
+      const primary = (color || 'EF4444').replace('#', '');
+      const baseParams = `primarycolor=${primary}&secondarycolor=09090b&iconcolor=ffffff&autoplay=true&poster=true&chromecast=true&servericon=true&setting=true&pip=true&download=true${language ? `&server=${encodeURIComponent(language.toLowerCase())}` : ''}`;
+      if (isAnime && anilistId) {
+        return `https://player.cinezo.live/embed/anime/${anilistId}/1?dub=${animeLanguage === 'dub' ? 'true' : 'false'}&${baseParams}`;
+      }
+      return `https://player.cinezo.live/embed/movie/${tmdbId}?${baseParams}`;
+    },
+    getTvUrl: (tmdbId, season, episode, color = 'EF4444', _progress, isAnime, anilistId, animeLanguage = 'sub', language) => {
+      const primary = (color || 'EF4444').replace('#', '');
+      const baseParams = `primarycolor=${primary}&secondarycolor=09090b&iconcolor=ffffff&autoplay=true&poster=true&chromecast=true&servericon=true&setting=true&pip=true&download=true${language ? `&server=${encodeURIComponent(language.toLowerCase())}` : ''}`;
+      if (isAnime && anilistId) {
+        return `https://player.cinezo.live/embed/anime/${anilistId}/${episode}?dub=${animeLanguage === 'dub' ? 'true' : 'false'}&${baseParams}`;
+      }
+      return `https://player.cinezo.live/embed/tv/${tmdbId}/${season}/${episode}?${baseParams}`;
+    },
+    supportsPostMessage: true,
+    supportsLanguage: true
   },
 ];
 
@@ -280,7 +306,7 @@ export const getFilteredProviders = (isAnime: boolean, isWatchParty: boolean = f
       const getPriority = (id: string) => {
         if (id === 'vidstuck') return 1000;
         if (id === 'auto') return 950;
-        if (id === 'videasy_adfree') return 900;
+        if (id === 'vidmeth') return 900;
         return 0;
       };
       return getPriority(b.id) - getPriority(a.id);
