@@ -2969,11 +2969,45 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
             return;
           }
 
-          // Handle Peachify & VidFast PLAYER_EVENTs / MEDIA_DATAs
-          if (event.origin === 'https://peachify.pro' || event.origin === 'https://peachify.net' || event.origin === 'https://vidfast.vc' || parsed.type === 'PLAYER_EVENT' || parsed.type === 'MEDIA_DATA') {
+          // Handle Viduki all-servers-failed fallback (API 1 -> API 2 -> API 4)
+          if (event.origin === 'https://www.viduki.net' && parsed?.type === 'viduki:all-servers-failed') {
+            setEmbedUrl((prev) => {
+              if (!prev || !prev.includes('viduki.net/')) return prev;
+              if (prev.includes('viduki.net/1/')) return prev.replace('viduki.net/1/', 'viduki.net/2/');
+              if (prev.includes('viduki.net/2/')) return prev.replace('viduki.net/2/', 'viduki.net/4/');
+              return prev;
+            });
+            return;
+          }
+
+          // Handle Peachify, VidFast & Viduki PLAYER_EVENTs / MEDIA_DATAs
+          if (event.origin === 'https://peachify.pro' || event.origin === 'https://peachify.net' || event.origin === 'https://vidfast.vc' || event.origin === 'https://www.viduki.net' || parsed.type === 'PLAYER_EVENT' || parsed.type === 'MEDIA_DATA') {
             const type = parsed.type;
             const rawData = parsed.data;
             if (type === 'MEDIA_DATA' && rawData) {
+              if (event.origin === 'https://www.viduki.net') {
+                localStorage.setItem('vidukinet-Progress', JSON.stringify(rawData));
+                const entry = rawData[String(tmdbId)] || Object.values(rawData)[0] as any;
+                const prog = entry?.type === 'tv'
+                  ? entry?.show_progress?.[`s${currentSeason}e${currentEpisode}`]?.progress
+                  : entry?.progress;
+                if (prog && typeof prog.watched === 'number') {
+                  currentProgressRef.current = prog.watched;
+                  if (!isSeekingRef.current) setPlayerCurrentTime(prog.watched);
+                  if (typeof prog.duration === 'number' && prog.duration > 0) setPlayerDuration(prog.duration);
+                  if (onProgress) {
+                    const isComplete = prog.duration > 0 && (prog.watched / prog.duration) >= 0.95;
+                    onProgress({
+                      currentTime: prog.watched,
+                      duration: prog.duration || 0,
+                      event: isComplete ? 'complete' : 'time',
+                      season: currentSeason,
+                      episode: currentEpisode
+                    });
+                  }
+                }
+                return;
+              }
               localStorage.setItem('peachifyProgress', JSON.stringify(rawData));
               return;
             }
@@ -5466,7 +5500,7 @@ export const MoviePlayer: React.FC<MoviePlayerProps> = ({
     if (id === 'auto') return { label: 'Fast', isFast: true };
     if (id === 'cinesrc' || id === 'vidfast' || id === 'vidstuck') return { label: 'Fast', isFast: true };
     if (id === 'vidmeth' || id === 'vidsrc' || id === 'peachify' || id === 'cinezo') return { label: 'HD' };
-    if (id === 'vidbolt') return { label: 'Fast', isFast: true };
+    if (id === 'vidbolt' || id === 'viduki') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_hd') return { label: 'HD', isFast: true };
     if (id === 'megaplay_rapid') return { label: 'Fast', isFast: true };
     if (id === 'megaplay_mirror') return { label: 'Backup' };

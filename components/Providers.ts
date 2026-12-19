@@ -260,6 +260,23 @@ export const PROVIDERS: Provider[] = [
     supportsPostMessage: true,
     supportsLanguage: true
   },
+  {
+    id: 'viduki',
+    name: 'Viduki',
+    getMovieUrl: (tmdbId, color = 'EF4444', _progress, _isAnime, _anilistId, _animeLanguage, language) => {
+      const colorParam = (color || 'EF4444').replace('#', '');
+      // Use API 2 (Multi language) if user picked a non-English audio language, otherwise API 1 (Multi server)
+      const apiEngine = language && language !== 'English' ? 2 : 1;
+      return `https://www.viduki.net/${apiEngine}/movie/${tmdbId}?color=${colorParam}&subtitle-ad=${encodeURIComponent('MovieVerse')}`;
+    },
+    getTvUrl: (tmdbId, season, episode, color = 'EF4444', _progress, _isAnime, _anilistId, _animeLanguage, language) => {
+      const colorParam = (color || 'EF4444').replace('#', '');
+      const apiEngine = language && language !== 'English' ? 2 : 1;
+      return `https://www.viduki.net/${apiEngine}/tv/${tmdbId}/${season}/${episode}?color=${colorParam}&subtitle-ad=${encodeURIComponent('MovieVerse')}`;
+    },
+    supportsPostMessage: true,
+    supportsLanguage: true
+  },
 ];
 
 export const getFilteredProviders = (isAnime: boolean, isWatchParty: boolean = false, isAnimeDirect: boolean = false) => {
